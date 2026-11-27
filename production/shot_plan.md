@@ -1,25 +1,16 @@
-# Shot plan (awaiting script)
+# Shot plan — sample pilot "THE LANTERN ISLE"
 
-No target script or VO was supplied with the reference pack, so no project shot plan or pilot exists yet. When you provide a script (and VO, if any), the `krz` skill fills this file with one card per shot in the format below. It also writes `production/cues.json` (the T8 cue schema in `.claude/skills/krz/references/templates.md`) and builds a 45–60 s pilot at 1920×1080/24 fps (unless you ask for another format) in your chosen stack: After Effects + JSX, Animate + JSFL, or Remotion.
+An original fictional story, written only to demonstrate the `krz` techniques. It is not a real place or people.
+Format: 1920×1080, 24 fps, 54.3 s (1,303 frames). VO is a scratch TTS placeholder, and its word times are estimated (see `production/cues.json`).
+Editable source: `production/pilot/` (Python renderer with named layers; all timings come from `cues.py`).
 
-## Card format
+| Shot | VO (in–out s) | Objective | Background layers (back → front, parallax) | Actors / eyelines | What enters when | Camera | Text | Effects | Sound | Shot end | Reference evidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **P01** coast (0–16.0) | V1 3.40–8.76 "For three hundred years…"; V2 9.40–11.54; V3 12.20–14.75 "In the winter of eighteen forty-six," | Establish the island, the watchers, the era | `FAR_sky_horizon` 0.5 (sky gradient, watercolour clouds, sun, far sea, headland + lantern tower, distant sail) · `TITLE_sky` 1.3 · `SEA_near` 0.8 + `FOAM` ×3 cross-faded · `MID_cliffs_actors` 1.0 (rock + standing stones, red cliff, grass caps, mother + child) · `FG_grass` 1.4 (2 sway poses) · `BIRDS`, `LIGHT_rays` (screen) | Mother (back view) points at the sail; child looks up the same line | Title 1.0 s (1.7 f/letter + drips) → tilt 3.6 s → truck 4.6 s → figures revealed by the camera ~10–12 s → "1846" tab 13.41 s (6 f unfold on "eighteen") | Hold-drift 0.17 px/f, then tilt 420 px (ease 45/45 %) + truck 1400 px over 8.4 s (ease-in 55 %, ease-out 40 %), ~11 px/f peak | THE / LANTERN ISLE (orange brush caps, sky-anchored, leaves with the tilt); "1846" date tab (magenta, sky-anchored) | Light rays 12 %, gulls, foam cycle 30 f | Music intro, surf, VO | Rest hold on the watchers + tab | T1, T3; clips 01, 03 L036–L252, 05 L373–L462, 13 L588 |
+| **wipe** (15.0–16.6) | — | Carry the viewer into the map | `FG_flax_wipe` (screen, ~2.8× speed) | — | Solid core covers the frame at 15.99 s → switch scenes | Leaves cross ~75 px/f | — | Rim light on the leaves | Whoosh (placeholder) | Map revealed | T1 occluder; clips 11 L456–L600, 25 L120–L168 |
+| **P02** map (15.3–22.6) | V4 16.40–21.35 "the island lay far from any mainland, on the old whaling road." | Place the island in the world | `PAPER` · `SEA_wash` (bloom) · `SHALLOWS` · `LAND_lantern_isle` (bottom-up reveal) · `LAND_mainland` (bloom) · `ROUTE_whaling_road` (dotted draw-on) · `VESSEL` + `WAKE` · `CLOUD_n` + `CLOUD_n_shadow` | — | Sea bloom 15.3–16.6 → island 16.3–17.1 → pin 16.81 → "LANTERN ISLE" flag 17.41 → mainland 18.29 → route 19.83 → "THE WHALING ROAD" 20.12 (12 f pop) | Push 4 % over 7 s | Place flag on a pin; route ribbon | Cloud drift 1.1 px/f | Paper bloom swish, ribbon flicks | Readable map ≥ 2.5 s before the pan | T2; clips 03 L288–L719, 12 L384+ |
+| **P03** montage (22.6–35.8) | V5 24.00–30.20 "Each night, the keepers lit the great lantern…"; V6 31.10–34.67 "Until a storm brought one that would not leave." | Cause → effect → threat | `PAPER` · `VIG_tower` (night wash, stars, cliff, tower, keeper) · `VIG_ship` (dusk sea + ship) · `STORM` (ink-splatter takeover, red/plum washes, ship silhouette, watcher eyes) | Keeper at the tower base | Pan 22.6–25.8 → tower bloom 24.0 → lantern ignites 27.04 (glow + rotating beam) → ship bloom 27.83 → storm erupts from the top 30.7–32.3 + lightning → eyes open 32.66 (12 f) → slow blink 34.28 (2/5/2 f) | Pan 1540 px (ease 45/45) | — | Beam, ink splatter, lightning flicker | Chime on ignite, thunder, wind, storm drums | Eyes held on the dark ship | T4, T6; clips 05 L463+, 06 L156–L204, 10 L264–L432, 20 |
+| **P04** portrait (35.8–44.7) | V7 36.60–39.98 "Elder Maren knew the island's oldest rule."; V8 40.80–44.29 "A light given freely can never be taken." | Named character moment | `BG_night` (gradient, strokes, stars, warm lantern spill from the left) · `EMBERS` · `ELDER_MAREN` (hood, face, hair, brows, eye rig) · `TAB_name` | Looks off left toward the lantern; turns her gaze to camera on "never" (2 f dart), back after "taken" | Hard cut (register change) 35.8 → name ribbon 36.76 (6 f, beside the head, open side) → blink 38.2 (6 f: 3/1/2) → blink 40.4 → gaze to camera 42.79 → back 44.08 → ribbon collapses 41.32 | Push 1.00 → 1.05 over 9 s | ELDER MAREN (orange flag, folded tails) | Warm key / cool rim, embers | Pads only, VO forward | Stare at camera | T5; clips 14 L264+, 18 L300–L448 |
+| **P05** dissolve + finale (44.7–54.3) | V9 46.80–50.02 "This is the story of how they kept it." | Bookend: the light endures, the guide watches | `NIGHT_sky_sea` (moon, glitter, headland + lit tower) · `BEAM` (rotating, 6 s period) · `ROCKS_fg` · `HERON_guide` (silhouette + glowing eyes) | Heron faces us | Particle dissolve 44.7–48.5 (noise-matte sweep from the right; flakes sample the portrait colour, drift up-left, 36–64 f life) → heron blinks 50.5 and 52.8 (slow 9 f) → fade 53.7–54.3 | Drift 0.35 px/f | — | Particles, beam, eye glow | Shimmer on the dissolve, surf returns, music resolves | Final hold, fade | T7, T6; clips 22 L600–L696, 25 L552–L719 |
 
-| Field | Content |
-|---|---|
-| shot ID | P01, P02… |
-| VO phrase / in / out | exact words; seconds (actual VO timing, or provisional at ~2.6 words/s) |
-| visual objective | what the viewer must understand by the end of the shot |
-| background layers | back → front, named (e.g. `SKY_gradient`, `SEA_plate`, `TERRAIN_mid`, `FG_occluder_tree`) |
-| actor poses / eye lines | facing, gaze target (normalised x, y), active hand/prop, blink frames |
-| what enters when | element → frame, method (camera reveal, bloom, particle assembly, unfold) |
-| camera | path in normalised units, duration, ease-in/out %, rest hold |
-| map / text | text exactly as scripted (accents/macrons preserved), style, anchor layer, unfold/hold/exit frames |
-| effects | washes, particles, glow, atmosphere with parameters |
-| sound | VO lane, bed, ambience, SFX candidates (mark unverified) |
-| shot end | the readable end state |
-| reuse / new assets | asset IDs, provenance (original / licensed / archive with credit) |
-| reference evidence | clip + local frames from `reference_analysis/` |
-
-## Asset provenance rule
-
-All characters, backgrounds and motifs must be original or approved assets. Archive images get a distinct presentation and a credit. Artist recreations are labelled as illustrations.
+**Checks done (see the verification report in the session):** at most 2 simultaneous motions per beat. Titles and tabs land on or after their VO stress word. The title lands in the music intro before V1. Every shot ends in a readable state. The story is fictional, so no real cultural names are used.

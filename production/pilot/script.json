@@ -1,0 +1,16 @@
+{
+  "title": "THE LANTERN ISLE",
+  "note": "Original fictional placeholder story written to demonstrate the krz techniques. Not a real place or people.",
+  "voice": "espeak-ng mb-en1 (scratch VO placeholder; replace with recorded narration)",
+  "lines": [
+    {"id": "V1", "text": "For three hundred years, the keepers of Lantern Isle watched the sea."},
+    {"id": "V2", "text": "And the sea watched back."},
+    {"id": "V3", "text": "In the winter of eighteen forty-six,", "stress": "eighteen forty-six"},
+    {"id": "V4", "text": "the island lay far from any mainland, on the old whaling road."},
+    {"id": "V5", "text": "Each night, the keepers lit the great lantern, and the ships passed safely."},
+    {"id": "V6", "text": "Until a storm brought one that would not leave."},
+    {"id": "V7", "text": "Elder Maren knew the island's oldest rule."},
+    {"id": "V8", "text": "A light given freely can never be taken."},
+    {"id": "V9", "text": "This is the story of how they kept it."}
+  ]
+}

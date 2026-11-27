@@ -1,0 +1,560 @@
+{
+ "fps": 24,
+ "duration_s": 54.3,
+ "frames": 1303,
+ "resolution": [
+  1920,
+  1080
+ ],
+ "vo": [
+  {
+   "id": "V1",
+   "text": "For three hundred years, the keepers of Lantern Isle watched the sea.",
+   "in_s": 3.4,
+   "out_s": 8.758,
+   "words_estimated": [
+    {
+     "word": "For",
+     "in_s": 3.52,
+     "out_s": 3.81
+    },
+    {
+     "word": "three",
+     "in_s": 3.81,
+     "out_s": 4.216
+    },
+    {
+     "word": "hundred",
+     "in_s": 4.216,
+     "out_s": 4.739
+    },
+    {
+     "word": "years",
+     "in_s": 4.739,
+     "out_s": 5.377
+    },
+    {
+     "word": "the",
+     "in_s": 5.377,
+     "out_s": 5.668
+    },
+    {
+     "word": "keepers",
+     "in_s": 5.668,
+     "out_s": 6.19
+    },
+    {
+     "word": "of",
+     "in_s": 6.19,
+     "out_s": 6.422
+    },
+    {
+     "word": "Lantern",
+     "in_s": 6.422,
+     "out_s": 6.944
+    },
+    {
+     "word": "Isle",
+     "in_s": 6.944,
+     "out_s": 7.293
+    },
+    {
+     "word": "watched",
+     "in_s": 7.293,
+     "out_s": 7.815
+    },
+    {
+     "word": "the",
+     "in_s": 7.815,
+     "out_s": 8.105
+    },
+    {
+     "word": "sea",
+     "in_s": 8.105,
+     "out_s": 8.628
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "text": "And the sea watched back.",
+   "in_s": 9.4,
+   "out_s": 11.544,
+   "words_estimated": [
+    {
+     "word": "And",
+     "in_s": 9.52,
+     "out_s": 9.798
+    },
+    {
+     "word": "the",
+     "in_s": 9.798,
+     "out_s": 10.077
+    },
+    {
+     "word": "sea",
+     "in_s": 10.077,
+     "out_s": 10.355
+    },
+    {
+     "word": "watched",
+     "in_s": 10.355,
+     "out_s": 10.857
+    },
+    {
+     "word": "back",
+     "in_s": 10.857,
+     "out_s": 11.414
+    }
+   ]
+  },
+  {
+   "id": "V3",
+   "text": "In the winter of eighteen forty-six,",
+   "in_s": 12.2,
+   "out_s": 14.748,
+   "words_estimated": [
+    {
+     "word": "In",
+     "in_s": 12.32,
+     "out_s": 12.52
+    },
+    {
+     "word": "the",
+     "in_s": 12.52,
+     "out_s": 12.77
+    },
+    {
+     "word": "winter",
+     "in_s": 12.77,
+     "out_s": 13.169
+    },
+    {
+     "word": "of",
+     "in_s": 13.169,
+     "out_s": 13.369
+    },
+    {
+     "word": "eighteen",
+     "in_s": 13.369,
+     "out_s": 13.868
+    },
+    {
+     "word": "forty-six",
+     "in_s": 13.868,
+     "out_s": 14.618
+    }
+   ]
+  },
+  {
+   "id": "V4",
+   "text": "the island lay far from any mainland, on the old whaling road.",
+   "in_s": 16.4,
+   "out_s": 21.351,
+   "words_estimated": [
+    {
+     "word": "the",
+     "in_s": 16.52,
+     "out_s": 16.81
+    },
+    {
+     "word": "island",
+     "in_s": 16.81,
+     "out_s": 17.275
+    },
+    {
+     "word": "lay",
+     "in_s": 17.275,
+     "out_s": 17.565
+    },
+    {
+     "word": "far",
+     "in_s": 17.565,
+     "out_s": 17.855
+    },
+    {
+     "word": "from",
+     "in_s": 17.855,
+     "out_s": 18.203
+    },
+    {
+     "word": "any",
+     "in_s": 18.203,
+     "out_s": 18.493
+    },
+    {
+     "word": "mainland",
+     "in_s": 18.493,
+     "out_s": 19.306
+    },
+    {
+     "word": "on",
+     "in_s": 19.306,
+     "out_s": 19.538
+    },
+    {
+     "word": "the",
+     "in_s": 19.538,
+     "out_s": 19.828
+    },
+    {
+     "word": "old",
+     "in_s": 19.828,
+     "out_s": 20.119
+    },
+    {
+     "word": "whaling",
+     "in_s": 20.119,
+     "out_s": 20.641
+    },
+    {
+     "word": "road",
+     "in_s": 20.641,
+     "out_s": 21.221
+    }
+   ]
+  },
+  {
+   "id": "V5",
+   "text": "Each night, the keepers lit the great lantern, and the ships passed safely.",
+   "in_s": 24.0,
+   "out_s": 30.201,
+   "words_estimated": [
+    {
+     "word": "Each",
+     "in_s": 24.12,
+     "out_s": 24.484
+    },
+    {
+     "word": "night",
+     "in_s": 24.484,
+     "out_s": 25.152
+    },
+    {
+     "word": "the",
+     "in_s": 25.152,
+     "out_s": 25.456
+    },
+    {
+     "word": "keepers",
+     "in_s": 25.456,
+     "out_s": 26.002
+    },
+    {
+     "word": "lit",
+     "in_s": 26.002,
+     "out_s": 26.306
+    },
+    {
+     "word": "the",
+     "in_s": 26.306,
+     "out_s": 26.61
+    },
+    {
+     "word": "great",
+     "in_s": 26.61,
+     "out_s": 27.035
+    },
+    {
+     "word": "lantern",
+     "in_s": 27.035,
+     "out_s": 27.824
+    },
+    {
+     "word": "and",
+     "in_s": 27.824,
+     "out_s": 28.128
+    },
+    {
+     "word": "the",
+     "in_s": 28.128,
+     "out_s": 28.431
+    },
+    {
+     "word": "ships",
+     "in_s": 28.431,
+     "out_s": 28.856
+    },
+    {
+     "word": "passed",
+     "in_s": 28.856,
+     "out_s": 29.342
+    },
+    {
+     "word": "safely",
+     "in_s": 29.342,
+     "out_s": 30.071
+    }
+   ]
+  },
+  {
+   "id": "V6",
+   "text": "Until a storm brought one that would not leave.",
+   "in_s": 31.1,
+   "out_s": 34.667,
+   "words_estimated": [
+    {
+     "word": "Until",
+     "in_s": 31.22,
+     "out_s": 31.607
+    },
+    {
+     "word": "a",
+     "in_s": 31.607,
+     "out_s": 31.773
+    },
+    {
+     "word": "storm",
+     "in_s": 31.773,
+     "out_s": 32.16
+    },
+    {
+     "word": "brought",
+     "in_s": 32.16,
+     "out_s": 32.657
+    },
+    {
+     "word": "one",
+     "in_s": 32.657,
+     "out_s": 32.934
+    },
+    {
+     "word": "that",
+     "in_s": 32.934,
+     "out_s": 33.266
+    },
+    {
+     "word": "would",
+     "in_s": 33.266,
+     "out_s": 33.653
+    },
+    {
+     "word": "not",
+     "in_s": 33.653,
+     "out_s": 33.929
+    },
+    {
+     "word": "leave",
+     "in_s": 33.929,
+     "out_s": 34.537
+    }
+   ]
+  },
+  {
+   "id": "V7",
+   "text": "Elder Maren knew the island's oldest rule.",
+   "in_s": 36.6,
+   "out_s": 39.976,
+   "words_estimated": [
+    {
+     "word": "Elder",
+     "in_s": 36.72,
+     "out_s": 37.133
+    },
+    {
+     "word": "Maren",
+     "in_s": 37.133,
+     "out_s": 37.546
+    },
+    {
+     "word": "knew",
+     "in_s": 37.546,
+     "out_s": 37.899
+    },
+    {
+     "word": "the",
+     "in_s": 37.899,
+     "out_s": 38.194
+    },
+    {
+     "word": "island's",
+     "in_s": 38.194,
+     "out_s": 38.784
+    },
+    {
+     "word": "oldest",
+     "in_s": 38.784,
+     "out_s": 39.256
+    },
+    {
+     "word": "rule",
+     "in_s": 39.256,
+     "out_s": 39.846
+    }
+   ]
+  },
+  {
+   "id": "V8",
+   "text": "A light given freely can never be taken.",
+   "in_s": 40.8,
+   "out_s": 44.294,
+   "words_estimated": [
+    {
+     "word": "A",
+     "in_s": 40.92,
+     "out_s": 41.107
+    },
+    {
+     "word": "light",
+     "in_s": 41.107,
+     "out_s": 41.544
+    },
+    {
+     "word": "given",
+     "in_s": 41.544,
+     "out_s": 41.981
+    },
+    {
+     "word": "freely",
+     "in_s": 41.981,
+     "out_s": 42.48
+    },
+    {
+     "word": "can",
+     "in_s": 42.48,
+     "out_s": 42.792
+    },
+    {
+     "word": "never",
+     "in_s": 42.792,
+     "out_s": 43.228
+    },
+    {
+     "word": "be",
+     "in_s": 43.228,
+     "out_s": 43.478
+    },
+    {
+     "word": "taken",
+     "in_s": 43.478,
+     "out_s": 44.164
+    }
+   ]
+  },
+  {
+   "id": "V9",
+   "text": "This is the story of how they kept it.",
+   "in_s": 46.8,
+   "out_s": 50.023,
+   "words_estimated": [
+    {
+     "word": "This",
+     "in_s": 46.92,
+     "out_s": 47.27
+    },
+    {
+     "word": "is",
+     "in_s": 47.27,
+     "out_s": 47.503
+    },
+    {
+     "word": "the",
+     "in_s": 47.503,
+     "out_s": 47.794
+    },
+    {
+     "word": "story",
+     "in_s": 47.794,
+     "out_s": 48.202
+    },
+    {
+     "word": "of",
+     "in_s": 48.202,
+     "out_s": 48.435
+    },
+    {
+     "word": "how",
+     "in_s": 48.435,
+     "out_s": 48.727
+    },
+    {
+     "word": "they",
+     "in_s": 48.727,
+     "out_s": 49.077
+    },
+    {
+     "word": "kept",
+     "in_s": 49.077,
+     "out_s": 49.426
+    },
+    {
+     "word": "it",
+     "in_s": 49.426,
+     "out_s": 49.893
+    }
+   ]
+  }
+ ],
+ "events": {
+  "title_first_mark": 1.0,
+  "tilt_start": 3.6,
+  "truck_start": 4.6,
+  "tab_1846": 13.411,
+  "wipe_start": 15.0,
+  "wipe_end": 16.6,
+  "map_sea_bloom": [
+   15.3,
+   16.6
+  ],
+  "island_reveal": [
+   16.3,
+   17.1
+  ],
+  "pin_grow": [
+   16.81,
+   17.41
+  ],
+  "flag_lantern_isle": 17.41,
+  "mainland_bloom": [
+   18.293,
+   19.093
+  ],
+  "route_draw": [
+   19.828,
+   21.141
+  ],
+  "ribbon_whaling_road": 20.119,
+  "vessel_move": [
+   17.6,
+   24.0
+  ],
+  "pan_to_montage": [
+   22.6,
+   25.8
+  ],
+  "tower_bloom": [
+   24.0,
+   25.6
+  ],
+  "lantern_ignite": 27.035,
+  "ship_bloom": [
+   27.831,
+   29.031
+  ],
+  "storm_erupt": [
+   30.7,
+   32.3
+  ],
+  "watcher_eyes_open": 32.657,
+  "watcher_blink": 34.279,
+  "cut_portrait": 35.8,
+  "ribbon_elder_maren": 36.762,
+  "ribbon_collapse": 41.32,
+  "blink_1": 38.2,
+  "gaze_to_camera": 42.792,
+  "gaze_back": 44.078,
+  "blink_2": 40.4,
+  "dissolve": [
+   44.7,
+   48.5
+  ],
+  "beam_period_s": 6.0,
+  "heron_blink_1": 50.5,
+  "heron_blink_2": 52.8,
+  "fade_out": [
+   53.699999999999996,
+   54.3
+  ]
+ },
+ "notes": "Word times are estimated (character-weighted) from scratch-VO line durations; replace with forced alignment of the recorded VO."
+}
