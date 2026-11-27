@@ -1,0 +1,48 @@
+{
+ "status": "complete_excerpt_mode",
+ "clips_completed": [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "23",
+  "24",
+  "25",
+  "26"
+ ],
+ "next_checkpoint": null,
+ "visual_counts": {
+  "visual_verified": 1925,
+  "identical_hold_verified": 3,
+  "decoded_only": 16792
+ },
+ "visual_status_definitions": {
+  "visual_verified": "frame image opened and inspected by the analyst (2 fps sheets for every clip + every-frame/2-4 frame filmstrips around short beats)",
+  "identical_hold_verified": "byte-identical decoded frame to previous",
+  "decoded_only": "decoded and measured (hash, diffs, band motion, luma) but not individually opened"
+ },
+ "audio": {
+  "envelope_frames": 18720,
+  "listened": false,
+  "note": "Analyst could not listen; all sound identities are unverified. Envelope/onset/pause measurements are on the 24 fps grid."
+ },
+ "encoder_note": "I-frames produce single-frame diff spikes (e.g. clip14 L433, L683); never log them as acting beats"
+}

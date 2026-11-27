@@ -1,0 +1,85 @@
+event_id,shot_id,layer,start_frame,peak_frame,end_frame,trigger,from_state,to_state,measured_keys,confidence,evidence
+E01-01,S01-01,camera,0,384,560,camera_truck,wide coast w/ trunk FG,warrior tableau framed,"pan dx peaks -6.1 px/f @L192-239, -10.4 px/f @L384-431 (854w); ease-out to <0.1 by L576",measured,data/motion/01_motion.csv; contact_sheet:01_0 (regenerate)
+E01-02,S01-01,FG_observer_heads,380,410,440,camera_reveal,offscreen,FG silhouettes bottom-right,enter w/ camera move; parallax faster than BG,observed,contact_sheet:01_0 (regenerate)
+E01-03,S01-01,tableau_hold,560,600,647,hold,moving,held tableau w/ micro motion,band dx<0.1 px/f L576-L671,measured,data/motion/01_motion.csv
+E01-04,S01-02,matte_black,648,660,672,dip_to_black,warrior tableau,black,mad spikes L652-L664; luma falls,measured,data/metrics/01_metrics.csv
+E02-01,S02-01,date_tab_1835,78,84,96,tab_unfold,absent,magenta tab '1835' readable,"partial '33' L084 (centre-out), full L090",observed,evidence/02_tab.jpg
+E02-02,S02-01,vignettes,96,140,170,mask_bloom,black,dark-blue sea plate full frame,soft organic edges grow from separate centres,observed,contact_sheet:02_0 (regenerate)
+E02-03,S02-02,cut,507,507,507,hard_cut,dark struggle on sand,white paper + cyan sky,"mad 127, hist 0.86",measured,data/metrics/02_metrics.csv
+E02-04,S02-02,title_LAND_OF_THE_MISTY_SUN,515,540,560,brush_write_on,absent,title readable L540 (S47.5),drips persist after strokes,observed,contact_sheet:02_1 (regenerate)
+E03-01,S03-01,title_exit,144,204,252,camera_tilt_down,title held,title gone off top,dy -1.9 -> -3.0 -> -2.7 px/f L144-L287,measured,data/motion/03_motion.csv
+E03-02,S03-02,landmass_NZ,372,384,396,paint_reveal,sea only,NZ land painted,reveal bottom-up in ~24 f,observed,contact_sheet:03_1 (regenerate)
+E03-03,S03-02,ribbon_NEW_ZEALAND,404,408,420,ribbon_pop,absent,yellow ribbon readable,small @L408 -> full @L420 (12 f scale-up),observed,contact_sheet:03_1 (regenerate)
+E03-04,S03-02,pin_REKOHU,636,660,672,pin_line_grow,absent,pink flag on thin pin,line grows up then flag pops,observed,contact_sheet:03_1 (regenerate)
+E04-01,S04-01,lens_inset,216,228,276,scale_up,pin,circular lens half-frame,12 f scale-up then hold ~48 f,observed,contact_sheet:04_0 (regenerate)
+E04-02,S04-02,bg_dissolve,276,312,348,cross_dissolve_under_overlay,map,landscape w/ carved trunk,"lens+tag persist above, fade L348-L360",observed,contact_sheet:04_0 (regenerate)
+E04-03,S04-02,camera,384,624,719,camera_truck,hold,pan right,"ease-in: -0.06,-0.32,-1.5,-2.1,-3.8,-4.7 px/f per 2 s window",measured,data/motion/04_motion.csv
+E05-01,S05-01,rainbow,216,260,300,sweep_reveal,absent,full arc,reveals along arc from left foot,observed,contact_sheet:05_0 (regenerate)
+E05-02,S05-01,tableau_hold,373,420,462,hold,camera settling,held tableau,mad<0.35 L373-L462,measured,data/metrics/05_metrics.csv
+E05-03,S05-02,cut,463,463,463,hard_cut,coast tableau,cream paper canoe,mad 120,measured,data/metrics/05_metrics.csv
+E05-04,S05-02,night_vignette,660,690,719,ink_splatter_reveal,cream,indigo night w/ glowing eyes,ragged particle edge grows down from top,observed,contact_sheet:05_1 (regenerate)
+E06-01,S06-03,ribbon_NUNUKU_WHENUA,552,566,576,ribbon_unfold,absent,orange tab readable,settles ~24 f,observed,evidence/06_tab.jpg
+E06-02,S06-03,fire_weapons,648,690,719,paint_up,elder portrait,fire w/ laid-down weapons,grows upward from bottom edge,observed,contact_sheet:06_1 (regenerate)
+E07-01,S07-03,crowd_wash,528,560,600,wash_swell,red field,cyan crowd band + albatross,,observed,contact_sheet:07_1 (regenerate)
+E08-01,S08-01,title_THE_OUTSIDERS,20,30,36,rise_behind_horizon,absent,"title readable, base occluded by sea at L024",held to ~L108,observed,contact_sheet:08_0 (regenerate)
+E08-02,S08-02,owl_cloud_blink,132,144,156,blink,open,closed arcs -> open,sampled at 12-f step only,estimated,contact_sheet:08_0 (regenerate)
+E08-03,S08-02,camera_tilt,192,220,287,camera_tilt_down,owl cloud,ship,dy -4.2/-4.0 px/f,measured,data/motion/08_motion.csv
+E08-04,S08-02,ribbon_HMS_CHATHAM,288,300,312,ribbon_pop,absent,pink ribbon readable,,observed,contact_sheet:08_0 (regenerate)
+E09-01,S09-02,cut,509,509,509,hard_cut,boat/shore,line-art dialogue pair,mad 117,measured,data/metrics/09_metrics.csv
+E09-02,S09-02,colour_fill,512,530,552,fill_under_lines,line art,colour painted,,observed,contact_sheet:09_1 (regenerate)
+E10-01,S10-02,watcher_eyes,264,288,432,ink_bloom,sky,giant eyes held,,observed,contact_sheet:10_0 (regenerate)
+E10-02,S10-02,cloth_wipe,436,444,456,FG_object_wipe,night bonfire,table charts,mad 72 @L444,measured,data/metrics/10_metrics.csv
+E10-03,S10-03,map_pins,552,560,576,pin_pop,absent,red pins,,observed,contact_sheet:10_1 (regenerate)
+E11-01,S11-01,hand_places_ship,120,136,156,prop_actor,chart,ship model on chart,hand enters/exits right,observed,contact_sheet:11_0 (regenerate)
+E11-02,S11-01,tab_THE_CHATHAM_ISLANDS,160,168,180,tab_pop,absent,yellow paper tab,,observed,contact_sheet:11_0 (regenerate)
+E11-03,S11-02,cut,193,193,193,hard_cut,charts,cyan ocean rider,mad 68,measured,data/metrics/11_metrics.csv
+E11-04,S11-02,title_MAORI_ON_THE_MOVE,330,348,360,brush_write_on,absent,purple dripping title readable,world-anchored; exits w/ pan L456-L504,observed,contact_sheet:11_1 (regenerate)
+E11-05,S11-03,foliage_wipe,456,520,600,FG_occlusion_wipe,ocean rider,new beach,pan -8.0/-8.3 px/f peak L480-L575,measured,data/motion/11_motion.csv
+E12-01,S12-04,cut,384,384,384,hard_cut,burning village,cream paper map,mad 180,measured,data/metrics/12_metrics.csv
+E12-02,S12-04,tab_TARANAKI,452,456,468,tab_pop,absent,orange tag w/ pointer,,observed,evidence/12_tab.jpg
+E13-01,S13-02,cut,113,113,113,hard_cut,magenta rat/eggs,bright coast fisherman,mad 119,measured,data/metrics/13_metrics.csv
+E13-02,S13-02,character_TOREA_enter,372,396,408,camera_reveal,offscreen,FG character at right,,observed,contact_sheet:13_1 (regenerate)
+E13-03,S13-02,ribbon_TOREA,400,408,414,ribbon_unfold,absent,readable F010247 (S427.0),parented to character,observed,evidence/13_tab.jpg
+E13-04,S13-02,date_tab_1832,582,588,594,tab_pop,absent,pink tab readable,"sky-anchored, pans off L700",observed,evidence/13_tab2.jpg
+E14-01,S14-01,title_TO_FIGHT,114,120,144,brush_write_on,absent,stacked title readable,"'TO FIGHT' L120, complete L144",observed,contact_sheet:14_0 (regenerate)
+E14-02,S14-02,cut,183,183,183,hard_cut,storm cliff + title,graphic waka,mad 69; also I-frame,measured,data/metrics/14_metrics.csv
+E14-03,S14-03,particle_transform,264,288,300,particle_crossfade,waka,chief close-up,,observed,contact_sheet:14_0 (regenerate)
+E14-04,S14-03,ribbon_MATIORO,296,306,312,ribbon_pop,absent,magenta tab,exits L408-L420,observed,evidence/14_tab.jpg
+E14-05,S14-03,closeup_hold,312,500,719,held_drawing_push,moving,sustained stare (no blink),mad 0.3-1.2; no blink in native crops,measured,evidence/14_eyes.jpg
+E15-01,S15-01,pose_swap_haka,0,36,96,pose_swap,glare/fists,pukana tongue out,"swaps ~L036, ~L072",observed,contact_sheet:15_0 (regenerate)
+E15-02,S15-02,particle_assembly,108,130,144,particle_assemble,empty,grove vignette,,observed,contact_sheet:15_0 (regenerate)
+E16-01,S16-01,silhouette_busts,108,144,237,looming_reveal,crowd,giant red-eyed busts,hold L204-L237,measured,data/metrics/16_metrics.csv
+E16-02,S16-02,cut,255,255,255,hard_cut,dark busts,owl in palm,mad 113,measured,data/metrics/16_metrics.csv
+E16-03,S16-02,owl_eye_darts,256,283,292,eye_dart,look up-left,look camera,"2-f transitions, 6-12 f holds",measured,evidence/16_owl4.jpg
+E16-04,S16-02,camera_tilt_down,288,330,383,camera_tilt_down,owl,ship,dy -2.7/-2.4 px/f,measured,data/motion/16_motion.csv
+E16-05,S16-03,date_tab_1835,384,396,470,tab_pop,absent,pink tab,,observed,contact_sheet:16_1 (regenerate)
+E17-01,S17-02,cut,410,410,410,hard_cut,officer speech,cream night vignette,mad 138,measured,data/metrics/17_metrics.csv
+E17-02,S17-02,village_fire,600,672,708,wash_takeover,family,fire+silhouettes,,observed,contact_sheet:17_1 (regenerate)
+E18-01,S18-02,cut,112,112,112,soft_cut,watcher eyes,night coast,mad 90,measured,data/metrics/18_metrics.csv
+E18-02,S18-03,FG_slab_wipe,264,282,300,FG_occlusion_wipe,campfire,fire composite,,observed,contact_sheet:18_0 (regenerate)
+E18-03,S18-03,tab_KOCHE,300,306,312,ribbon_unfold,absent,blue tab readable,6 f,measured,evidence/18_tab.jpg
+E18-04,S18-03,eye_blink,443,446,448,blink,open,closed->open,"close L443-L445, shut L446, open L447-L448 (6 f)",measured,evidence/18_eyes.jpg
+E18-05,S18-03,tab_TOREA,560,570,576,ribbon_unfold,absent,orange tab,,observed,contact_sheet:18_1 (regenerate)
+E19-01,S19-01,tear,386,396,416,tear_run,eye,tear trail gone,"bead L386-392, detach L394, run L396-404, fade L406-414",measured,evidence/19_tear.jpg
+E19-02,S19-02,cut,439,439,439,hard_cut,grief close-up,cream island map,mad 192,measured,data/metrics/19_metrics.csv
+E19-03,S19-02,flag_and_tab_1842,504,540,588,pop,absent,union flag + yellow tab,,observed,contact_sheet:19_1 (regenerate)
+E20-01,S20-02,ribbon_GERMAN_MISSION_HOUSE,238,246,252,ribbon_unfold_centre_out,absent,readable,"'MISSION' only @L240, full @L246",measured,evidence/20_tabs.jpg
+E20-02,S20-03,letters_stream,432,470,516,object_stream,book,letters to building,,observed,contact_sheet:20_1 (regenerate)
+E20-03,S20-03,ribbon_two_tier,552,564,576,ribbon_unfold,absent,name + descriptor,,measured,evidence/20_tabs2.jpg
+E21-01,S21-01,title_MAKING_THE_MYTH,222,232,244,letter_write_on_on_trunk,absent,readable,MA@224 MAKI@228 MAKING@232 +TH@236 +THE MY@240 complete@244,measured,evidence/21_title.jpg
+E21-02,S21-02,cut,525,525,525,hard_cut,dusk cliffs,cream island,mad 143,measured,data/metrics/21_metrics.csv
+E21-03,S21-02,scale_metaphor,588,650,708,line_draw_then_fill,island,balance scale,,observed,contact_sheet:21_1 (regenerate)
+E22-01,S22-02,map_colour_bar,336,372,408,colour_conversion,land red / bar ~95%,land olive / bar 3%,,measured,evidence/22_map.jpg
+E22-02,S22-03,cut,420,420,420,hard_cut,map,moonlit elder,mad 78,measured,data/metrics/22_metrics.csv
+E22-03,S22-03,moon_eyes,480,492,504,fade_in_second_disc,moon,two eye discs,,observed,contact_sheet:22_1 (regenerate)
+E22-04,S22-03,particle_disintegration,608,636,696,particle_dissolve,elder solid,clear BG,flakes peel L608; >50% L624-632; clear ~L696,measured,evidence/22_part.jpg
+E23-01,S23-01,ribbon_TAME_HOROMONA_REHE,60,66,72,slide_in_lower_third,absent,readable,,measured,evidence/23_tab.jpg
+E23-02,S23-01,newspaper_insert,144,170,240,slide_up_FG,absent,'MORIORI EXTINCT' prop,,observed,contact_sheet:23_0 (regenerate)
+E23-03,S23-02,cut,245,245,245,hard_cut,portrait,TV set,mad 110,measured,data/metrics/23_metrics.csv
+E24-01,S24-01,map_overlay,108,130,144,translucent_bloom,landscape,map over landscape,,observed,contact_sheet:24_0 (regenerate)
+E24-02,S24-02,owl_cloud_blink,306,309,315,blink,open,slit->open,2nd blink L381-L387,measured,evidence/24_owl.jpg
+E24-03,S24-03,cut,617,617,617,hard_cut,lagoon,modern child,mad 92,measured,data/metrics/24_metrics.csv
+E25-01,S25-02,FG_body_wipe,120,144,168,FG_occlusion_wipe,child,path w/ ancestor,pan -7.9/-7.4 px/f,measured,data/motion/25_motion.csv
+E25-02,S25-03,owl_blink_1,603,607,611,blink,open,closed->open,"close L603-604, shut L605-609, open L610-611 (9 f)",measured,evidence/25_blink.jpg
+E25-03,S25-03,owl_blink_2,702,704,708,blink,open,closed->open,7 f,measured,evidence/25_blink2.jpg
+E26-01,S26-03,noise_matte,270,276,330,particle_control_matte,character,matte+flakes,,observed,evidence/26_ui.jpg

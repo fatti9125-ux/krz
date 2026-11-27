@@ -1,0 +1,865 @@
+{
+ "project": "Rekohu animation reference study (skill: krz)",
+ "review_mode": "excerpt",
+ "inputs": {
+  "zip": "Rekohu_26_Animation_Reference_Clips.zip",
+  "zip_bytes": 28500241,
+  "full_source_present": false,
+  "prompt": "Claude_Code_Rekohu_Animation_Prompt.md"
+ },
+ "full_source_reference": {
+  "frames": 25182,
+  "resolution": "854x480",
+  "fps": 24,
+  "audio": "44.1 kHz stereo",
+  "duration": "17:29.351",
+  "first_video_pts": 0.041667,
+  "last_video_pts": 1049.25,
+  "note": "from prompt; original file not available, not verified"
+ },
+ "time_origin": {
+  "local": "clip-local PTS from 0.000000, frame index from 0 in display order",
+  "source_pts": "source_in_s + local_pts (clip01 local 0 is a repeated first picture -> source 0.041667)",
+  "source_frame": "F = round(source_pts*24) - 1 (F001127 = 47.000 s)",
+  "verification": "12 overlapping clip pairs cross-matched at shift 0 (thumbnail MAE 0.70-2.49 vs 1.77-10.08 at ±1 f): relative alignment verified; absolute alignment to the original assumed from clip_index.csv"
+ },
+ "clips": [
+  {
+   "clip_id": "01",
+   "file": "clips/01_Opening_Painted_Coast_and_Ensemble.mp4",
+   "source_in_s": 0.0,
+   "source_out_exclusive_s": 30.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S01-01",
+     "start": 0,
+     "end": 647,
+     "desc": "Painted coast truck to warrior tableau"
+    },
+    {
+     "shot_id": "S01-02",
+     "start": 648,
+     "end": 719,
+     "desc": "Dip to black; dark-blue vignettes bloom"
+    }
+   ]
+  },
+  {
+   "clip_id": "02",
+   "file": "clips/02_Palette_Shift_and_Date_Tab.mp4",
+   "source_in_s": 25.0,
+   "source_out_exclusive_s": 55.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S02-01",
+     "start": 0,
+     "end": 506,
+     "desc": "Night vignettes, 1835 tab, top-down sea/sand struggle (tilt)"
+    },
+    {
+     "shot_id": "S02-02",
+     "start": 507,
+     "end": 719,
+     "desc": "Paper sky; brush title LAND OF THE MISTY SUN"
+    }
+   ]
+  },
+  {
+   "clip_id": "03",
+   "file": "clips/03_Brush_Title_to_Painted_Map.mp4",
+   "source_in_s": 46.0,
+   "source_out_exclusive_s": 76.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S03-01",
+     "start": 0,
+     "end": 287,
+     "desc": "Title hold then tilt down"
+    },
+    {
+     "shot_id": "S03-02",
+     "start": 288,
+     "end": 719,
+     "desc": "Ocean map: canoe, clouds, NZ ribbon, REKOHU pin, lens"
+    }
+   ]
+  },
+  {
+   "clip_id": "04",
+   "file": "clips/04_Map_to_Carved_Tree_and_Coast.mp4",
+   "source_in_s": 66.0,
+   "source_out_exclusive_s": 96.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S04-01",
+     "start": 0,
+     "end": 275,
+     "desc": "Map lens inset"
+    },
+    {
+     "shot_id": "S04-02",
+     "start": 276,
+     "end": 719,
+     "desc": "Dissolve to carved-tree coast; lateral pan"
+    }
+   ]
+  },
+  {
+   "clip_id": "05",
+   "file": "clips/05_Coastal_Parallax_and_Rainbow.mp4",
+   "source_in_s": 89.0,
+   "source_out_exclusive_s": 119.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S05-01",
+     "start": 0,
+     "end": 462,
+     "desc": "Coast pan, figures, rainbow, rest hold"
+    },
+    {
+     "shot_id": "S05-02",
+     "start": 463,
+     "end": 719,
+     "desc": "Cream paper canoe; island + night vignettes"
+    }
+   ]
+  },
+  {
+   "clip_id": "06",
+   "file": "clips/06_Watercolor_Reveal_and_Story_Vignettes.mp4",
+   "source_in_s": 110.0,
+   "source_out_exclusive_s": 140.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S06-01",
+     "start": 0,
+     "end": 155,
+     "desc": "Canoe/island vignette"
+    },
+    {
+     "shot_id": "S06-02",
+     "start": 156,
+     "end": 551,
+     "desc": "Night vignettes: glowing-eye warriors, smoke, silhouettes"
+    },
+    {
+     "shot_id": "S06-03",
+     "start": 552,
+     "end": 719,
+     "desc": "Elder NUNUKU WHENUA; fire with laid-down weapons"
+    }
+   ]
+  },
+  {
+   "clip_id": "07",
+   "file": "clips/07_Silhouettes_Color_and_Owl_Eyes.mp4",
+   "source_in_s": 136.0,
+   "source_out_exclusive_s": 166.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S07-01",
+     "start": 0,
+     "end": 131,
+     "desc": "Elder/fire tilt"
+    },
+    {
+     "shot_id": "S07-02",
+     "start": 132,
+     "end": 527,
+     "desc": "Silhouette struggle on red/cyan washes, line-art net"
+    },
+    {
+     "shot_id": "S07-03",
+     "start": 528,
+     "end": 719,
+     "desc": "Cyan crowd band, albatross, seal"
+    }
+   ]
+  },
+  {
+   "clip_id": "08",
+   "file": "clips/08_Horizon_Title_and_Ship_Scale.mp4",
+   "source_in_s": 241.0,
+   "source_out_exclusive_s": 271.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S08-01",
+     "start": 0,
+     "end": 118,
+     "desc": "Ship + THE OUTSIDERS title behind horizon"
+    },
+    {
+     "shot_id": "S08-02",
+     "start": 119,
+     "end": 395,
+     "desc": "Owl cloud eyes; tilt to ship; HMS CHATHAM"
+    },
+    {
+     "shot_id": "S08-03",
+     "start": 396,
+     "end": 719,
+     "desc": "Rowboat to shore; FG observers"
+    }
+   ]
+  },
+  {
+   "clip_id": "09",
+   "file": "clips/09_Boat_to_Shore_Character_Blocking.mp4",
+   "source_in_s": 260.0,
+   "source_out_exclusive_s": 290.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S09-01",
+     "start": 0,
+     "end": 508,
+     "desc": "Boat-to-shore blocking"
+    },
+    {
+     "shot_id": "S09-02",
+     "start": 509,
+     "end": 719,
+     "desc": "Line-art dialogue pair coloured; smoke, net, musket"
+    }
+   ]
+  },
+  {
+   "clip_id": "10",
+   "file": "clips/10_Firelight_to_Charts_and_Labels.mp4",
+   "source_in_s": 298.0,
+   "source_out_exclusive_s": 328.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S10-01",
+     "start": 0,
+     "end": 83,
+     "desc": "Watercolour night: carrying companion"
+    },
+    {
+     "shot_id": "S10-02",
+     "start": 84,
+     "end": 443,
+     "desc": "Hilltop bonfire; watcher eyes over bay"
+    },
+    {
+     "shot_id": "S10-03",
+     "start": 444,
+     "end": 719,
+     "desc": "Cloth wipe to tabletop charts"
+    }
+   ]
+  },
+  {
+   "clip_id": "11",
+   "file": "clips/11_Ocean_Title_and_Foliage_Wipe.mp4",
+   "source_in_s": 323.0,
+   "source_out_exclusive_s": 353.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S11-01",
+     "start": 0,
+     "end": 192,
+     "desc": "Charts; hand places ship; CHATHAM tab"
+    },
+    {
+     "shot_id": "S11-02",
+     "start": 193,
+     "end": 455,
+     "desc": "Ocean rider; MĀORI ON THE MOVE"
+    },
+    {
+     "shot_id": "S11-03",
+     "start": 456,
+     "end": 719,
+     "desc": "Foliage wipe to beach"
+    }
+   ]
+  },
+  {
+   "clip_id": "12",
+   "file": "clips/12_Night_Shore_to_Route_Map.mp4",
+   "source_in_s": 350.0,
+   "source_out_exclusive_s": 380.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S12-01",
+     "start": 0,
+     "end": 167,
+     "desc": "Foliage-framed trade goods"
+    },
+    {
+     "shot_id": "S12-02",
+     "start": 168,
+     "end": 311,
+     "desc": "Night dialogue pair"
+    },
+    {
+     "shot_id": "S12-03",
+     "start": 312,
+     "end": 383,
+     "desc": "Burning village silhouettes"
+    },
+    {
+     "shot_id": "S12-04",
+     "start": 384,
+     "end": 719,
+     "desc": "Route map; NEW ZEALAND/TARANAKI; warrior vignette"
+    }
+   ]
+  },
+  {
+   "clip_id": "13",
+   "file": "clips/13_Full_Scene_Pan_and_Character_Name.mp4",
+   "source_in_s": 410.0,
+   "source_out_exclusive_s": 440.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S13-01",
+     "start": 0,
+     "end": 112,
+     "desc": "Cream vignette -> rat/eggs wash"
+    },
+    {
+     "shot_id": "S13-02",
+     "start": 113,
+     "end": 719,
+     "desc": "Long coast pan; TOREA; cliff family; 1832"
+    }
+   ]
+  },
+  {
+   "clip_id": "14",
+   "file": "clips/14_Face_Closeup_and_Paper_Transition.mp4",
+   "source_in_s": 439.0,
+   "source_out_exclusive_s": 469.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S14-01",
+     "start": 0,
+     "end": 182,
+     "desc": "Storm cliff; TO FIGHT OR NOT TO FIGHT"
+    },
+    {
+     "shot_id": "S14-02",
+     "start": 183,
+     "end": 263,
+     "desc": "Graphic double-sail waka"
+    },
+    {
+     "shot_id": "S14-03",
+     "start": 264,
+     "end": 719,
+     "desc": "Particle transform to MATIORO close-up hold"
+    }
+   ]
+  },
+  {
+   "clip_id": "15",
+   "file": "clips/15_Water_Edge_and_Ensemble_Montage.mp4",
+   "source_in_s": 478.0,
+   "source_out_exclusive_s": 508.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S15-01",
+     "start": 0,
+     "end": 107,
+     "desc": "Haka body + pūkana face pose swaps"
+    },
+    {
+     "shot_id": "S15-02",
+     "start": 108,
+     "end": 719,
+     "desc": "Particle-assembled watercolour montage"
+    }
+   ]
+  },
+  {
+   "clip_id": "16",
+   "file": "clips/16_Owl_Blink_and_Ship_Reveal.mp4",
+   "source_in_s": 520.0,
+   "source_out_exclusive_s": 550.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S16-01",
+     "start": 0,
+     "end": 254,
+     "desc": "Leader + crowd; giant red-eyed busts"
+    },
+    {
+     "shot_id": "S16-02",
+     "start": 255,
+     "end": 383,
+     "desc": "Owl in palm; tilt down"
+    },
+    {
+     "shot_id": "S16-03",
+     "start": 384,
+     "end": 719,
+     "desc": "Ship 1835; officer + FG listeners"
+    }
+   ]
+  },
+  {
+   "clip_id": "17",
+   "file": "clips/17_Crowd_Depth_and_Dialogue_Staging.mp4",
+   "source_in_s": 543.0,
+   "source_out_exclusive_s": 573.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S17-01",
+     "start": 0,
+     "end": 409,
+     "desc": "Officer speech; crowd depth pan"
+    },
+    {
+     "shot_id": "S17-02",
+     "start": 410,
+     "end": 719,
+     "desc": "Night family vignette -> village fire"
+    }
+   ]
+  },
+  {
+   "clip_id": "18",
+   "file": "clips/18_Night_Composite_and_Named_Characters.mp4",
+   "source_in_s": 599.0,
+   "source_out_exclusive_s": 629.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S18-01",
+     "start": 0,
+     "end": 111,
+     "desc": "Watcher-eye cloud over waka"
+    },
+    {
+     "shot_id": "S18-02",
+     "start": 112,
+     "end": 263,
+     "desc": "Night coast campfire pan"
+    },
+    {
+     "shot_id": "S18-03",
+     "start": 264,
+     "end": 719,
+     "desc": "Fire composite; KOCHE; eye blink; TOREA"
+    }
+   ]
+  },
+  {
+   "clip_id": "19",
+   "file": "clips/19_Face_Closeup_to_Painted_Geography.mp4",
+   "source_in_s": 681.0,
+   "source_out_exclusive_s": 711.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S19-01",
+     "start": 0,
+     "end": 438,
+     "desc": "Skull steam; grief profile; tear"
+    },
+    {
+     "shot_id": "S19-02",
+     "start": 439,
+     "end": 719,
+     "desc": "Island map; flag 1842; crates; surveyor"
+    }
+   ]
+  },
+  {
+   "clip_id": "20",
+   "file": "clips/20_Mission_Label_Book_Quill_and_Letters.mp4",
+   "source_in_s": 718.0,
+   "source_out_exclusive_s": 748.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S20-01",
+     "start": 0,
+     "end": 155,
+     "desc": "Chain hands; missionary woman"
+    },
+    {
+     "shot_id": "S20-02",
+     "start": 156,
+     "end": 299,
+     "desc": "Mission house vignette + ribbon"
+    },
+    {
+     "shot_id": "S20-03",
+     "start": 300,
+     "end": 719,
+     "desc": "Book, quill, letters, assembly house, cave fire"
+    }
+   ]
+  },
+  {
+   "clip_id": "21",
+   "file": "clips/21_Tree_Title_to_Visual_Metaphor.mp4",
+   "source_in_s": 767.0,
+   "source_out_exclusive_s": 797.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S21-01",
+     "start": 0,
+     "end": 524,
+     "desc": "Sunset coast; MAKING THE MYTH on trunk; eye sky"
+    },
+    {
+     "shot_id": "S21-02",
+     "start": 525,
+     "end": 719,
+     "desc": "Island becomes balance scale"
+    }
+   ]
+  },
+  {
+   "clip_id": "22",
+   "file": "clips/22_Vignette_Contrast_and_Particle_Effect.mp4",
+   "source_in_s": 818.0,
+   "source_out_exclusive_s": 848.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S22-01",
+     "start": 0,
+     "end": 251,
+     "desc": "Purple pillars; settler couple"
+    },
+    {
+     "shot_id": "S22-02",
+     "start": 252,
+     "end": 419,
+     "desc": "Map red->green + 3% bar"
+    },
+    {
+     "shot_id": "S22-03",
+     "start": 420,
+     "end": 719,
+     "desc": "Moonlit elder; moon eyes; particle dissolve"
+    }
+   ]
+  },
+  {
+   "clip_id": "23",
+   "file": "clips/23_Portrait_Label_TV_and_Open_Book.mp4",
+   "source_in_s": 852.0,
+   "source_out_exclusive_s": 882.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S23-01",
+     "start": 0,
+     "end": 244,
+     "desc": "Handshake; TAME HOROMONA REHE; newspaper"
+    },
+    {
+     "shot_id": "S23-02",
+     "start": 245,
+     "end": 719,
+     "desc": "TV inset; open book map; period street"
+    }
+   ]
+  },
+  {
+   "clip_id": "24",
+   "file": "clips/24_Map_Emphasis_to_Modern_Coastal_Scene.mp4",
+   "source_in_s": 892.0,
+   "source_out_exclusive_s": 922.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S24-01",
+     "start": 0,
+     "end": 298,
+     "desc": "Speaker at lectern; map overlay emphasis"
+    },
+    {
+     "shot_id": "S24-02",
+     "start": 299,
+     "end": 616,
+     "desc": "Owl cloud; hill pair; forest lagoon"
+    },
+    {
+     "shot_id": "S24-03",
+     "start": 617,
+     "end": 719,
+     "desc": "Modern child with sapling"
+    }
+   ]
+  },
+  {
+   "clip_id": "25",
+   "file": "clips/25_Closing_Parallax_Tree_and_Owl_Blink.mp4",
+   "source_in_s": 920.0,
+   "source_out_exclusive_s": 950.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S25-01",
+     "start": 0,
+     "end": 119,
+     "desc": "Child + adult hand hand-off"
+    },
+    {
+     "shot_id": "S25-02",
+     "start": 120,
+     "end": 551,
+     "desc": "Coastal path; ancestor; rainbow; carved trunk"
+    },
+    {
+     "shot_id": "S25-03",
+     "start": 552,
+     "end": 719,
+     "desc": "Owl silhouette blinks"
+    }
+   ]
+  },
+  {
+   "clip_id": "26",
+   "file": "clips/26_Behind_the_Scenes_Particles_and_Eyes.mp4",
+   "source_in_s": 998.0,
+   "source_out_exclusive_s": 1028.0,
+   "decoded_frames": 720,
+   "first_pts": 0.0,
+   "last_pts": 29.958333,
+   "video": "h264 854x480 24/1 tb 1/12288",
+   "audio": "aac 44100 Hz stereo start 0.0",
+   "shots": [
+    {
+     "shot_id": "S26-01",
+     "start": 0,
+     "end": 7,
+     "desc": "Editor UI still"
+    },
+    {
+     "shot_id": "S26-02",
+     "start": 8,
+     "end": 129,
+     "desc": "Chart composite layer build + support caption"
+    },
+    {
+     "shot_id": "S26-03",
+     "start": 130,
+     "end": 359,
+     "desc": "Particle breakup in compositor; noise matte"
+    },
+    {
+     "shot_id": "S26-04",
+     "start": 360,
+     "end": 479,
+     "desc": "Eye composite layers"
+    },
+    {
+     "shot_id": "S26-05",
+     "start": 480,
+     "end": 587,
+     "desc": "Silhouette/colour comp with frame guide"
+    },
+    {
+     "shot_id": "S26-06",
+     "start": 588,
+     "end": 647,
+     "desc": "Tall canvas under camera rect"
+    },
+    {
+     "shot_id": "S26-07",
+     "start": 648,
+     "end": 719,
+     "desc": "Depth-plate build of trunk scene"
+    }
+   ]
+  }
+ ],
+ "coverage": {
+  "local_clip_frames": 18720,
+  "local_clip_seconds": 780.0,
+  "unique_source_ranges": [
+   [
+    0.0,
+    166.0
+   ],
+   [
+    241.0,
+    290.0
+   ],
+   [
+    298.0,
+    380.0
+   ],
+   [
+    410.0,
+    469.0
+   ],
+   [
+    478.0,
+    508.0
+   ],
+   [
+    520.0,
+    573.0
+   ],
+   [
+    599.0,
+    629.0
+   ],
+   [
+    681.0,
+    711.0
+   ],
+   [
+    718.0,
+    748.0
+   ],
+   [
+    767.0,
+    797.0
+   ],
+   [
+    818.0,
+    848.0
+   ],
+   [
+    852.0,
+    882.0
+   ],
+   [
+    892.0,
+    950.0
+   ],
+   [
+    998.0,
+    1028.0
+   ]
+  ],
+  "unique_source_seconds": 707.0,
+  "unique_source_fraction_of_original": 0.6738,
+  "overlap_seconds": 73.0,
+  "main_story_vs_bts": "clips 01-25 main narrative (08 L000-L012 contains UI remnants of the commercial return); clip 26 = production montage/support plea, kept out of style rules except as layer evidence"
+ },
+ "tools": {
+  "ffprobe": "ffprobe -v error -select_streams v:0 -count_frames ...",
+  "metrics": ".claude/skills/krz/scripts/frame_metrics.py",
+  "sheets": ".claude/skills/krz/scripts/contact_sheet.py",
+  "motion": ".claude/skills/krz/scripts/band_motion.py",
+  "audio": ".claude/skills/krz/scripts/audio_cues.py"
+ }
+}
