@@ -39,6 +39,16 @@ This skill turns a narration script into a painted, documentary-style animation 
 
 Write plans to `production/shot_plan.md` and cue data to `production/cues.json`.
 
+**Worked example:** `production/pilot/` is a complete 54 s pilot built this way with no external art: Python + numpy/OpenCV procedural painting, a VO-driven cue timeline, and separate audio stems. Reuse its toolkit `pt.py` for the following:
+- `wash` (watercolour with drying edges)
+- `strokes` (brush texture)
+- `bloom_mask` (wet-edge reveals)
+- `paint_text` and `reveal_letters` (brush titles with drips and stroke write-on)
+- `ribbon` and `unfold` (6 f centre-out tabs)
+- `view` (2.5D parallax camera)
+
+Reuse `characters.py` for spline shapes with volume shading and rims, and for the eye rig with blinks and darts. Reuse `scenes2.Dissolve` for the noise-matte particle transition.
+
 ## Workflow B: analyse a new reference video
 
 Scripts are in `scripts/`. Run them with `python3 -I` and pass paths as arguments; they need `ffmpeg`/`ffprobe`, `numpy`, and `Pillow`.

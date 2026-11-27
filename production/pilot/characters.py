@@ -205,7 +205,7 @@ class ElderMaren:
             cx, cy, hw, hh = e["cx"] - x0, e["cy"] - y0, e["hw"], e["hh"]; ss = 3
             yy = np.arange(sh, dtype=np.float32)[:, None]; xs = np.arange(sw, dtype=np.float32)[None, :]
             u = np.clip((xs - cx) / hw, -1, 1)
-            top_c = cy - hh * np.sqrt(np.clip(1 - u ** 2, 0, 1)) * (1.0 - 0.15 * (u > 0))      # upper opening curve
+            top_c = cy - hh * np.sqrt(np.clip(1 - u ** 2, 0, 1)) * (1.0 - 0.15 * pt.smooth(u, -0.4, 0.6))   # upper opening curve (no seam)
             bot_c = cy + hh * 0.72 * np.sqrt(np.clip(1 - u ** 2, 0, 1))
             inside = (np.abs(xs - cx) < hw).astype(np.float32)
             scl = np.clip(np.minimum(yy - top_c, bot_c - yy) + 0.5, 0, 1) * inside
