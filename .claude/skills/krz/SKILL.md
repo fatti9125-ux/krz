@@ -12,6 +12,7 @@ This skill turns a narration script into a painted, documentary-style animation 
 - `references/timing_and_motion.md`: measured camera speeds, easing, reveal/title/label/blink timings, audio findings.
 - `references/templates.md`: eight build recipes (T1–T8) with layer names, reference ranges, start values, and controls.
 - `references/clip_catalog.md`: which reference clip and frames to look at for any technique.
+- `references/character_style.md`: **how characters are drawn**: cel-shaded flat colour, coloured outlines, lash-flick eyes, rim light. Read it before designing any character.
 
 ## The ten rules that define the look
 
@@ -21,7 +22,7 @@ This skill turns a narration script into a painted, documentary-style animation 
 4. **Transitions are mostly organic:** wet watercolour blooms, ink-splatter edges, foreground occlusion wipes (foliage, cloth, body, trunk), dissolves under a persistent overlay, and particle assembly/disintegration. Save hard cuts for a register change (painted ↔ paper ↔ graphic).
 5. **Titles live in the world.** Brush capitals written on in stroke order (~1.7 f/letter, 20–30 f to readable) on the sky, behind the horizon, or on a tree trunk. Each chapter gets one hue. A title leaves with the camera, not with a fade, and lands in a VO breath gap.
 6. **Labels are hand-lettered ribbons and tabs** that unfold centre-out in 6 f and hold 4–5 s. Name tabs go beside the head and are parented to the character. Date tabs go in the sky. Place tags anchor to the geography. Institutions get two tiers (name + descriptor).
-7. **Acting is economical.** Use held drawings, pose swaps, eye darts (2 f moves, 6–12 f holds), 6 f human blinks (3 close, 1 shut, 2 open), 9 f slow creature blinks (2/5/2), and occasionally a deliberate no-blink stare. Spend effort on eyes and hands.
+7. **Characters are crisp cel-shaded designs set into painterly backgrounds.** Use flat fills, one hard warm cel shadow, a coloured outline, a lash-flick eye and a crisp rim light; never soft airbrushed shading. **Acting is economical.** Use held drawings, pose swaps, eye darts (2 f moves, 6–12 f holds), 6 f human blinks (3 close, 1 shut, 2 open), 9 f slow creature blinks (2/5/2), and occasionally a deliberate no-blink stare. Spend effort on eyes and hands.
 8. **Show harm symbolically.** Silhouettes, glowing eyes, red/plum washes, fire, aftermath, symbolic objects (chain-linked hands, skull-shaped steam, a headline, map colour loss). No gore.
 9. **Recurring motifs carry the theme** (watcher eyes, a guide animal, carved trees, a rainbow), and they bookend the film. Derive original motifs from your own story.
 10. **Sound:** a continuous music bed under the VO, never silence. Put big reveals in VO gaps (median 7 f, longer ones up to ~35 f), and keep VO clear and every mix layer editable. SFX sync in the reference is unverified, so listen before imitating it.

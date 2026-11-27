@@ -176,7 +176,7 @@ def build_mid(seed=300):
         strokes(lg, np.clip(band * 1.5, 0, 1), ["#A9C35E", "#5C7E34", "#C8D57A", "#46682A"], 2400, (10, 34), (2, 4), -90, 18, 0.6, seed + 8)
         img = over(img, lg)
     # actors on the cliff top (camera reveals them)
-    import characters as chs
+    import characters_v2 as chs
     mo = cv2.resize(chs.mother_back(), None, fx=0.68, fy=0.68, interpolation=cv2.INTER_AREA); ch = cv2.resize(chs.child_back(), None, fx=0.68, fy=0.68, interpolation=cv2.INTER_AREA)
     for f, x, y in ((mo, 2520, 1214 - mo.shape[0]), (ch, 2716, 1218 - ch.shape[0])):
         sh = ellipse_mask(h, w, x + f.shape[1] / 2, y + f.shape[0] - 4, f.shape[1] * 0.32, 10)

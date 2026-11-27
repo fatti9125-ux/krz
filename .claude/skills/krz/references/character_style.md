@@ -1,0 +1,109 @@
+# KRZ character style (second, native-size study)
+
+The evidence crops are native-resolution grabs from the reference:
+- `reference_analysis/evidence/charstudy_A.jpg`: clip 14 L500, 13 L470, 18 L360
+- `reference_analysis/evidence/charstudy_B.jpg`: 19 L250, 20 L130, 24 L660
+- `reference_analysis/evidence/charstudy_C.jpg`: 17 L060, 16 L520
+
+The first pilot missed this. The characters are **not** soft-shaded paintings: they are drawn like a modern 2D TV-animation design and dropped into painterly backgrounds. Keep the backgrounds loose and painterly, and the characters crisp and graphic.
+
+## Rendering recipe (applies to every character)
+
+| Element | Reference look | Implementation (`production/pilot/toon.py`) |
+|---|---|---|
+| Fill | Flat local colour; a very light brush grain inside the fill | `Layer.fill` + `finish()` grain ≈ 3–4 % |
+| Shadow | **One hard-edged cel shadow** in a warmer, more saturated dark (skin: red-brown), with a slightly brushed edge. Placed by form: far side of the face, under the brow, nose side plane, under the nose, under the lower lip, under the chin onto the neck | `cel_shadow()` (shape minus itself shifted toward the light) + hand-drawn `extra_shadow` shapes |
+| Highlight | Small hard light shapes on the lit edge (forehead, cheekbone, shoulders, hair band) | `part(..., hi=..., hi_depth=6–14)` |
+| Outline | Thin **coloured** line (dark warm brown on skin, dark of the local colour on clothes), never pure black; ~2–3 px at 1080p | `outline()` with `line=` set to the darker local colour |
+| Rim light | Crisp 3–5 px rim on the edge facing the key light: warm cream by daylight/fire, cool blue by moonlight. Foreground heads in crowds get cream rims (C) | `Layer.rim(light, width, colour)` |
+| Feature lines | Tapered lines: nostril, mouth, crease, a few age lines | `stroke()` / `Layer.line` |
+
+## Faces
+
+- **Eyes:** almond opening, **heavy dark upper lash line that flicks out at the outer corner**, a large dark-brown iris filling most of the opening, a dark pupil, one white catchlight upper-left (plus an optional tiny second one), a hard lid shadow across the top of the eyeball, a thin crease above, and a partial thin lower lid. In 3/4 view the far eye is smaller and tucked against the nose bridge.
+- **Blink:** the lid (in the skin colour sampled just above the eye) drops to the lower lid. When closed, only the lash arc remains (a downward curve).
+- **Brows:** thick, angular, tapered. They carry most of the expression (stern in clip 14, warm in clip 20).
+- **Nose:** prominent and angular in profile/3/4: a silhouette edge, a cel shadow on the side plane, a short nostril line.
+- **Mouth:** one line with a tapered end; lip colour as a small soft-edged shape; a hard shadow under the lower lip. Big grins show the teeth as one flat white shape (17 officer, 18 TOREA).
+- **Age:** a few thin lines only (crow's feet, nasolabial, one or two forehead lines). Grey/white hair and brows.
+- **Skin palette (as estimated):** warm brown base, red-brown cel shadow, peach highlight. Lit by fire, everything shifts orange; the cool side picks up a blue rim.
+
+## Hair, costume, bodies
+
+- **Hair** is a few big masses with an outline, a cel shadow, a hard highlight band, and 4–8 strand lines that follow the flow toward the tie/bun or the ends.
+- **Costume** is drawn as flat shapes with simple fold lines, kept graphic: feather capes as rows of white petals, flax kilts as vertical strokes, uniform buttons and braid as small flat accents, ruffs as scalloped shapes.
+- **Bodies:** heroic adults have broad shoulders, defined pecs/arms and large hands (13 TOREA, 18). Women have softer shapes. Children have big heads, round faces and stubby limbs (24 child).
+- **Back views and foreground crowd heads:** a dark silhouette mass with one cel shadow plus a cream/warm rim. Detail stays low so the focal character reads.
+
+## Pilot implementation
+
+`production/pilot/characters_v2.py` builds three original characters with this recipe:
+- **Elder Maren** (3/4 close-up, lantern hand, eye rig with blinks and gaze)
+- **Mother** (back view, cliff)
+- **Child** (back view, cliff)
+
+They replace the soft-shaded v1 (`characters.py`, kept for comparison).
+
+## Face research (online) → construction rules
+
+The research combined general face-construction and cel-shading guides, cross-checked against the reference crops above. I could not find the reference video's studio or credits online, so the reference-specific findings come only from the frames.
+
+Sources:
+- [Loomis 3/4 method, rapidfireart](https://rapidfireart.com/2024/05/)
+- [3/4 face walkthrough, easydrawingguides](https://easydrawingguides.com/how-to-draw-a-face-from-3-4-view/)
+- [Manga 3/4 construction, howtodrawmanga](https://www.howtodrawmanga.com/pages/cloud-tutorial-pt2)
+- [Model sheets for character designers, Clip Studio](https://www.clipstudio.net/how-to-draw/archives/164740)
+- [Drawing faces at different angles, Clip Studio](https://tips.clip-studio.com/en-us/articles/7494)
+- [Face proportions, posemy.art](https://posemy.art/blog/face-proportions-guide/)
+- [Face anatomy basics, Envato Tuts+](https://design.tutsplus.com/tutorials/human-anatomy-fundamentals-basics-of-the-face--cms-20417)
+- [Shading a face in different lighting, animeoutline](https://www.animeoutline.com/how-to-shade-an-anime-face-in-different-lighting/)
+- [Cel-shading tips, graphixly](https://graphixly.com/blogs/news/tips-for-cel-shading)
+- [Shadow shape and form, webcomics.com](https://www.webcomics.com/articles/art/the-danger-of-shading-on-the-edge-2/)
+- [Face shadow maps for toon rendering, Anime Shading Plus](https://erichu33.github.io/ASPDocs/en/articles/character-rendering-example-cel-shading.html)
+
+**Construction**
+- Build the head from a cranium ball plus a jaw/face mass (Loomis).
+- Hairline, brow, nose base and chin split the face into equal thirds.
+- The eyes sit on the head's vertical middle, one eye-width apart.
+- The nose is about one eye wide, with the nose wings under the inner eye corners.
+- The mouth sits a third of the way from the nose base to the chin.
+
+**3/4 view**
+- The far side compresses: the far eye is narrower, and its iris turns into an oval.
+- Features wrap around the curve of the head. In profile, the nose, lips and chin break the silhouette.
+
+**Cel-shadow placement** (from the shading guides, confirmed in clips 14, 18 and 19)
+- These areas are almost always in shadow:
+  - above the eyes (the eye socket under the brow)
+  - under the nose
+  - the upper lip
+  - under the lower lip
+  - under the chin onto the neck
+  - the far plane of the face
+- The shadow covers about 30–70 % of the form; outside that range the light reads as too bright or too dim.
+- Add a bounce light on the cheekbone of the shadow side, and a small shadow under the upper lid.
+- Lighting setups:
+  - **Fire or lantern below:** inverts the pattern, so the forehead and brows go dark and the chin and nose underside light up.
+  - **Side light:** splits the face almost evenly.
+
+**Expressions** (the brows and lids do most of the work)
+
+| Expression | Brows | Eyes | Mouth |
+|---|---|---|---|
+| Stern | inner ends drop | lids lower a little | corners down |
+| Sad | inner ends rise, outer ends drop | lids heavy; tear bead in the inner corner | corners down |
+| Smile / grin | rise slightly | lower lid squints up (cheeks push) | corners up; open grin shows one flat white tooth shape |
+| Surprise | lift | lids open wide | small "O" |
+
+**Implementation:** `production/pilot/faces.py` turns these rules into a parametric builder:
+- **Head:** a signed-distance head with jaw, chin, nose, cheek, brow, lip, ear and neck primitives, plus hair masses (bun, topknot, long, curly) and short or full beards. It is ray-marched at any yaw or pitch, which keeps every angle on model.
+- **Shading:** normal-based cel shadow (brushed edge), ambient-occlusion second tone, hard highlights, crisp rim, and coloured silhouette and overlap lines.
+- **Features:** 2D reference-style features (lash-flick eyes, angular brows, mouth with expressions, age lines) are drawn at surface-snapped 3D anchors, and the nose hides them where it should.
+
+`production/pilot/face_sheet.py` renders the model sheet `production/output/KRZ_character_faces_sheet.jpg`:
+- an original cast at 3/4
+- a 5-view turnaround (front, 3/4, profile, reverse 3/4, blink)
+- five expressions
+- five lighting setups (daylight, firelight, moonlight, lantern from below, storm)
+
+Every portrait sits on a watercolour paper vignette like the clips' montages. Use it to design new characters: set the `faces.Head(...)` parameters, then call `render_face(head, yaw, expr, light, rim, ...)`.

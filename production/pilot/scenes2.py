@@ -1,6 +1,6 @@
 """P02 map, P03 paper montage + storm, P04 portrait, P05 particle dissolve + finale, plus the flax occlusion wipe."""
 import numpy as np, cv2
-import pt, characters as ch
+import pt, characters as ch, characters_v2 as ch2
 from pt import W, H, hexc, noise, blur, wash, strokes, poly_mask, ellipse_mask, warp, over, view, comp, ease, ease_io
 from characters import spline, smask, sline, paint_on, part
 
@@ -269,7 +269,7 @@ class Storm:
 # ------------------------------------------------------------------ portrait shot (P04)
 class Portrait:
     def __init__(self, seed=1000):
-        self.E = ch.ElderMaren(); h, w = H, W
+        self.E = ch2.ElderMaren(); h, w = H, W
         bg = pt.gradient_v(h, w, [(0, "#0B1630"), (0.55, "#1E3A63"), (0.7, "#2F5878"), (0.705, "#14304F"), (1, "#0D2038")])
         xs = np.linspace(1, 0, w, dtype=np.float32)[None, :, None]
         bg = bg + hexc("#FF9C4A") * 0.32 * xs ** 2.2
@@ -290,12 +290,21 @@ class Portrait:
         if t >= g0: gz = -7 + 15 * min(1, (t - g0) * 12)
         if t >= g1: gz = 8 - 15 * min(1, (t - g1) * 12)
         el = self.E.render(lid, gz)
+        hd = getattr(self.E, "hand", None)
+        if hd is not None:          # lantern hand: pendulum sway about the grip, drawn in front of the cloak
+            ang = 2.2 * np.sin(t * 1.25); M = cv2.getRotationMatrix2D((210, 46), ang, 1.0)
+            hr = cv2.warpAffine(hd, M, (hd.shape[1], hd.shape[0])); el = over(el.copy(), hr, 40, 560)
         x, y, s = self.place; elr = cv2.resize(el, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
         f = self.bg.copy()
         for (x0, y0, v, ph, r) in self.embers:
             yy = (y0 - (t * 24) * v * 1.2) % H; xx = x0 + 30 * np.sin(t * 0.8 + ph)
             cv2.circle(f, (int(xx), int(yy)), int(r), (1.0, 0.72, 0.35), -1, cv2.LINE_AA)
         tmp = np.zeros((H, W, 4), np.float32); over(tmp, elr, int(x), int(y)); comp(f, tmp)
+        if hd is not None:          # lantern glow (additive), flickers
+            gx, gy = x + (40 + 210) * s, y + (560 + 250) * s; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            fl = 0.9 + 0.06 * np.sin(t * 11) + 0.04 * np.sin(t * 17.3)
+            g = (np.exp(-np.hypot(xx - gx, yy - gy) / 70) * 0.35 + np.exp(-np.hypot(xx - gx, yy - gy) / 420) * 0.22) * fl
+            f = np.clip(f + g[..., None] * pt.hexc("#FFB45A"), 0, 1)
         if t >= ev["ribbon_elder_maren"]:
             p = min(1, (t - ev["ribbon_elder_maren"]) * 4)
             q = max(0, min(1, (t - ev["ribbon_collapse"]) * 2))

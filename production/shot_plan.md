@@ -2,7 +2,7 @@
 
 An original fictional story, written only to demonstrate the `krz` techniques. It is not a real place or people.
 Format: 1920×1080, 24 fps, 54.3 s (1,303 frames). VO is a scratch TTS placeholder, and its word times are estimated (see `production/cues.json`).
-Editable source: `production/pilot/` (Python renderer with named layers; all timings come from `cues.py`).
+Characters: v2 cel style (`characters_v2.py`) after the second character study; faces model sheet in `production/output/KRZ_character_faces_sheet.jpg`. Editable source: `production/pilot/` (Python renderer with named layers; all timings come from `cues.py`).
 
 | Shot | VO (in–out s) | Objective | Background layers (back → front, parallax) | Actors / eyelines | What enters when | Camera | Text | Effects | Sound | Shot end | Reference evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|
