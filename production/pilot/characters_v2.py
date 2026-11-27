@@ -213,3 +213,25 @@ def child_back(seed=260):
     for k in range(6): L.line([(ox - 34 + k * 11, 44), (ox - 30 + k * 11, 66), (ox - 34 + k * 12, 100)], 1.4, "#5A3E30", clip=head, a=0.8)
     L.rim((1, -0.2), 3, "#FFE0A8", 0.85, seed + 10)
     return L.finish(seed + 11)
+
+
+class ElderMaren3Q(ElderMaren):
+    """Elder Maren re-posed as a true 3/4 view (facing left toward her lantern), built on the 3D face builder so both eyes,
+    the nose overlap and the jaw stay geometrically consistent. Same interface: render(lid, gaze) -> 1200x1080 RGBA, .hand."""
+    def __init__(self, seed=500):
+        import faces
+        self.faces = faces
+        self.head = faces.Head(hair="bun", age=0.75, lips=0.85, nose=1.08, hair_col=("#C2BDC6", "#827A8E", "#EEEBF0", "#3E3648"),
+                               hood=("#2E6068", "#163640", "#4C8A8E", "#0D1F25"), cloth=("#2A5A63", "#14323B", "#4C8A8E", "#0D1F25"),
+                               skin=(SKIN["base"], SKIN["shade"], SKIN["hi"], SKIN["line"]))
+        self.kw = dict(yaw=-0.5, size=1080, scale=1.85, cy=-0.30, light=(-0.75, -0.2, 0.6), rim=(0.9, 0.2, -0.3),
+                       rim_col="#9CC0EE", warm="#FF9A40", seed=seed)
+        self.hand = self._hand(seed + 20)
+        self.render(0.0, -7.0)                       # builds the ray-march cache before worker processes fork
+
+    def render(self, lid=0.0, gaze=-7.0):
+        ex = dict(self.faces.EXPR["neutral"]); ex["lid"] = float(lid)
+        g = float(np.interp(gaze, [-7, 8], [-0.7, 1.0]))             # -7: toward the lantern (left), +8: to camera
+        im = self.faces.render_face(self.head, expr=ex, gaze=(g, 0.0), **self.kw)
+        out = np.zeros((self.Hc, self.Wc, 4), np.float32); out[:, 60:60 + 1080] = im
+        return out

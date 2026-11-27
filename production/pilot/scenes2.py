@@ -269,7 +269,7 @@ class Storm:
 # ------------------------------------------------------------------ portrait shot (P04)
 class Portrait:
     def __init__(self, seed=1000):
-        self.E = ch2.ElderMaren(); h, w = H, W
+        self.E = ch2.ElderMaren3Q(); h, w = H, W
         bg = pt.gradient_v(h, w, [(0, "#0B1630"), (0.55, "#1E3A63"), (0.7, "#2F5878"), (0.705, "#14304F"), (1, "#0D2038")])
         xs = np.linspace(1, 0, w, dtype=np.float32)[None, :, None]
         bg = bg + hexc("#FF9C4A") * 0.32 * xs ** 2.2

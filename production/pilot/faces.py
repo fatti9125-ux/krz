@@ -45,7 +45,7 @@ class Head:
                hair="bun", hair_vol=1.0, beard=None, skin=("#C9845A", "#8E4630", "#EDAA76", "#5A2716"),
                hair_col=("#2E1E18", "#160C08", "#5C4034", "#0C0604"), iris="#5B3220", ears=True, neck=True,
                cloth=("#2E6068", "#163640", "#4C8A8E", "#0D1F25"), brow_col=None, lip_tint="#B8604E", blush=0.2,
-               feather=None, moko=False, earring=None)
+               feather=None, moko=False, earring=None, hood=None)
 
     def __init__(self, **kw):
         self.p = dict(self.DEF); self.p.update(kw); P = self.p
@@ -96,6 +96,14 @@ class Head:
             if h == "curly":
                 for k, c in enumerate([V(-0.55, 0.55, -0.1), V(0.55, 0.55, -0.1), V(0, 0.85, -0.2), V(-0.35, 0.80, 0.2), V(0.35, 0.80, 0.2), V(0, 0.55, -0.7)]):
                     add(f"curl{k}", (lambda c: (lambda p: sph(p, c, 0.34 * hv)))(c), "hair")
+        if P["hood"]:
+            def hood(p):
+                outer = ellip(p, V(0, 0.27, -0.14), V(0.88, 0.98, 0.95)); inner = ellip(p, V(0, 0.26, -0.11), V(0.80, 0.91, 0.88))
+                shell = np.maximum(outer, -inner)
+                open_ = p[..., 2] - (0.10 + 0.45 * np.clip(p[..., 1] - 0.45, 0, 1))      # face opening: hood comes forward over the brow
+                drape = np.maximum(ellip(p, V(0, -0.85, -0.28), V(0.80, 0.80, 0.52)), p[..., 2] - 0.0)
+                return np.maximum(np.maximum(shell, open_), -(p[..., 1] + 0.75))
+            add("hood", hood, "hood")
         if P["beard"]:
             b = P["beard"]
             def beard(p):
@@ -155,20 +163,27 @@ EXPR = dict(neutral=dict(smile=0.0, open=0.0, brow=0.0, lid=0.0, sad=0.0, squint
 def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), rim=(0.9, 0.1, -0.3),
                 rim_col="#FFD9A0", expr="neutral", gaze=(0.0, 0.0), seed=1, scale=1.55, warm=None, cy=-0.38):
     P = head.p; R = rot(yaw, pitch); E = dict(EXPR[expr]) if isinstance(expr, str) else expr
-    hit, depth, n, ids, ph, ao = raymarch(head, R, size, scale, cy=cy)
+    key = (round(yaw, 4), round(pitch, 4), size, scale, cy)
+    cache = head.__dict__.setdefault("_rc", {})
+    if key not in cache: cache[key] = raymarch(head, R, size, scale, cy=cy)
+    hit, depth, n, ids, ph, ao = cache[key]
     names = [nm for nm, _, _ in head.parts]; mats = np.array([m for _, _, m in head.parts])
     mat = np.where(hit, mats[np.clip(ids, 0, len(mats) - 1)], "")
     Lv = np.array(light, np.float32); Lv /= np.linalg.norm(Lv)
     ndl = (n @ Lv)
-    ndl = warp(ndl.astype(np.float32), 2.0, 9, seed)                                  # brushed terminator
-    shadow = (ndl < 0.12) | (ao < 0.45)
-    deep = (ao < 0.22)
-    hilite = (ndl > 0.80) & (n[..., 2] > 0.3) & ((mat == "nose") | (mat == "hair") | (mat == "cloth"))
+    ndl = warp(cv2.GaussianBlur(ndl.astype(np.float32), (0, 0), max(1.0, size / 180)), 2.0, 9, seed)   # smooth, then brushed terminator
+    soft_feat = (mat == "lips") | (mat == "nose")
+    shadow = (ndl < 0.12) | ((ao < 0.2) & ~soft_feat)
+    k_ = max(3, int(size / 55)) | 1; sh8 = shadow.astype(np.uint8)
+    sh8 = cv2.morphologyEx(cv2.morphologyEx(sh8, cv2.MORPH_OPEN, np.ones((k_, k_), np.uint8)), cv2.MORPH_CLOSE, np.ones((k_, k_), np.uint8)); shadow = sh8 > 0
+    deep = (ao < 0.1) & ~soft_feat & (mat != "hair")
+    hilite = (ndl > 0.80) & (n[..., 2] > 0.3) & ((mat == "nose") | (mat == "hair") | (mat == "cloth") | (mat == "hood"))
     Rv = np.array(rim, np.float32); Rv /= np.linalg.norm(Rv)
     rimm = ((1 - np.clip(n[..., 2], 0, 1)) ** 2 > 0.55) & ((n @ Rv) > 0.25)
     L = Layer(size, size); m = hit.astype(np.float32)
     def soft(b): return cv2.GaussianBlur(b.astype(np.float32), (3, 3), 0)
-    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"]}
+    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"], "hood": P["hood"] or P["cloth"]}
+    L.fill(m, P["skin"][0])                          # opaque base under every material (no seams at soft edges)
     for key, (base, sh, hi, line) in palettes.items():
         mk = soft(mat == key)
         if not mk.any(): continue
@@ -186,6 +201,9 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
         xi, yi = int(np.clip(round(px), 0, size - 1)), int(np.clip(round(py), 0, size - 1))
         vis = bool(hit[yi, xi]) and (3.0 - w[2]) <= depth[yi, xi] + 0.035
         return np.array([px, py], np.float32), vis, w
+    def proj_raw(p3):
+        w = R @ np.asarray(p3, np.float32)
+        return np.array([(w[0] / scale * 0.5 + 0.5) * (size - 1), (-(w[1] - cy) / scale * 0.5 + 0.5) * (size - 1)], np.float32)
     pxs = size / (2 * scale)          # pixels per head unit
     # blush, age lines, moko-free design (original characters)
     for sx in (-1, 1):
@@ -195,13 +213,14 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     nose_mask = soft(mat == "nose")
     feat = Layer(size, size)
     for sx in (-1, 1):
-        ex, ey, ez = 0.25 * sx, -0.02, 0.585
-        c, vis, w = proj((ex, ey, ez))
-        fac = np.clip(np.cos(yaw + sx * 0.55), 0.12, 1.0)                               # foreshortening of this eye
-        if fac < 0.2 or not proj((ex, ey, ez + 0.02))[1] and fac < 0.4: continue
-        outer = sx if True else -sx
-        eye2d(feat, c[0], c[1], eye_hw * fac, eye_hh, E["lid"], gaze[0] * eye_hw * 0.5 * fac + gaze[1] * 0, outer_dir=sx * (1 if np.cos(yaw) > 0 else -1),
-              iris=P["iris"], skin=P["skin"][0], sad=E["sad"], scale=eye_hh / 9.0, squint=E.get("squint", 0.0))
+        facing = float(np.cos(yaw + 0.45 * sx) * np.cos(pitch))         # eye-surface normal . view
+        pi_, vi, _ = proj((0.12 * sx, -0.015, 0)); po_, vo, _ = proj((0.38 * sx, -0.03, 0)); pc_, vc, _ = proj((0.25 * sx, -0.02, 0))
+        if facing > 0.1 and (vc or vi):
+            t_turn = float(np.clip((0.78 - facing) / 0.62, 0, 1))         # 0 = frontal almond, 1 = side-view wedge
+            zc = snap(0.25 * sx, -0.02)
+            iris_xy = proj_raw((0.25 * sx + gaze[0] * 0.045, -0.015 + gaze[1] * 0.03, zc + 0.07))
+            eye_geo(feat, pi_, po_, eye_hh, E["lid"], iris_xy, t_turn, iris=P["iris"], skin=P["skin"][0], sad=E["sad"],
+                    scale=eye_hh / 9.0, squint=E.get("squint", 0.0))
         # brow above the eye
         bh = 0.16 + 0.06 * max(0, E["brow"]); st = max(0, -E["brow"])
         pts3 = [(0.08 * sx, bh - 0.02 - 0.08 * st + 0.08 * E["sad"], 0.60), (0.22 * sx, bh + 0.02 - 0.02 * st + 0.02 * E["sad"], 0.60), (0.40 * sx, bh - 0.01 + 0.03 * st - 0.05 * E["sad"], 0.52)]
@@ -244,12 +263,16 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     # outlines: silhouette + internal depth/material edges, coloured
     edge_mat = np.zeros((size, size), bool)
     for a in (0, 1):
-        sh_ = np.roll(mat, 1, axis=a); edge_mat |= (sh_ != mat) & hit & np.roll(hit, 1, axis=a) & ((sh_ == "hair") | (mat == "hair"))
+        sh_ = np.roll(mat, 1, axis=a); edge_mat |= (sh_ != mat) & hit & np.roll(hit, 1, axis=a) & ((sh_ == "hair") | (mat == "hair") | (sh_ == "hood") | (mat == "hood"))
     gd = np.abs(np.gradient(np.where(hit, depth, 6.0))[0]) + np.abs(np.gradient(np.where(hit, depth, 6.0))[1])
-    inner = (gd > 0.32) & hit
+    dz = np.where(hit, depth, 6.0).astype(np.float32)
+    inner = (np.abs(dz - cv2.medianBlur(dz, 5)) > 0.12) & hit & (cv2.erode(hit.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
+    nm = (mat == "nose").astype(np.uint8); nedge = (nm > 0) & (cv2.erode(nm, np.ones((3, 3), np.uint8)) == 0)
+    behind = cv2.dilate(dz, np.ones((7, 7), np.uint8)) - dz
+    inner = inner | (nedge & (behind > 0.05))                      # nose line only where it overlaps the cheek
     sil = toon.outline(m, 2.4)
     lines = np.clip(sil + soft(inner) * 0.9 + soft(edge_mat) * 0.8, 0, 1)
-    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where((mat == "cloth")[..., None], hexc(P["cloth"][3]), hexc(P["skin"][3])))
+    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where(((mat == "cloth") | (mat == "hood"))[..., None], hexc(P["cloth"][3]), hexc(P["skin"][3])))
     L.img[..., :3] = L.img[..., :3] * (1 - lines[..., None]) + line_col * lines[..., None]
     L.img[..., 3] = np.maximum(L.img[..., 3], lines * m)
     # hair strands (flow lines) on hair
@@ -262,7 +285,7 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
             p1 = p0 + d * rng.uniform(20, 50) + rng.normal(0, 6, 2); p2 = p1 + d * rng.uniform(15, 40)
             L.line([p0, p1, p2], 1.6, P["hair_col"][2], taper=(0.1, 1, 0.1), clip=hm, a=0.8)
     # rim light (crisp)
-    L.fill(soft(rimm & hit) * m, rim_col, 0.85)
+    L.fill(soft(rimm & hit & (mat != "nose") & (mat != "lips")) * m, rim_col, 0.85)
     over(L.img, feat.img)
     if warm is not None:
         L.img[..., :3] = L.img[..., :3] * (1 - 0.12) + hexc(warm) * 0.12 * L.img[..., 3:4]
@@ -297,4 +320,60 @@ def eye2d(L, cx, cy, hw, hh, lid, gaze, outer_dir=1, iris="#5B3220", skin="#C984
     E.line([(ex - o * hw * 0.1, ey + hh * 0.66), (ex + o * hw * 0.5, ey + hh * 0.58), (ex + o * hw * 0.92, ey + 1)], max(1, 1.0 * scale), "#6A3420", taper=(0.2, 1, 0.4), a=0.6)
     if sad > 0.5:   # tear bead in the inner corner
         E.fill(toon.ell(ph, pw, ex - o * hw * 0.85, ey + hh * 0.7, hh * 0.28, hh * 0.36), "#DFF4FF", 0.9)
+    over(L.img, E.img, x0, y0)
+
+
+def eye_geo(L, p_in, p_out, hh, lid, iris_xy, t, iris="#5B3220", skin="#C9845A", sad=0.0, scale=1.0, squint=0.0):
+    """Eye built between the PROJECTED inner and outer corners, so its width, tilt and shape follow the head turn.
+    t = 0: frontal almond. t = 1: side view: a wedge closed at the outer corner, open toward the nose, closed by the
+    cornea bulge; the iris becomes a narrow oval at the front. Lash line + flick at the outer corner."""
+    p_in, p_out = np.asarray(p_in, np.float32), np.asarray(p_out, np.float32)
+    d = p_out - p_in; Wd = float(np.linalg.norm(d))
+    if Wd < 1.5: return
+    u = d / Wd; v = np.array([-u[1], u[0]], np.float32)
+    if v[1] < 0: v = -v                                                  # v points down the screen
+    s_ = np.linspace(0, 1, 24, dtype=np.float32)
+    phase = 0.5 * t + s_ * (1 - 0.5 * t)
+    sp_ = np.clip(np.sin(np.pi * phase), 0, 1); sh_top = sp_ ** 0.8; sh_bot = sp_ ** 0.9
+    # top peak sits toward the inner corner (frontal), bottom flatter
+    skew = 1 - 0.25 * (1 - t) * np.sin(np.pi * s_) * (s_ - 0.35)
+    base = p_in[None, :] + s_[:, None] * d[None, :]
+    top = base - v[None, :] * (hh * sh_top * skew * (1 - 0.25 * sad * s_))[:, None]
+    bot = base + v[None, :] * (hh * 0.62 * sh_bot * (1 - 0.6 * squint))[:, None]
+    front = []
+    if t > 0.05:                                                         # cornea bulge closes the front
+        a0, a1 = top[0], bot[0]; mid = (a0 + a1) / 2 - u * hh * 0.32 * t
+        front = [a1 * (1 - k) ** 2 + 2 * (1 - k) * k * mid + a0 * k * k for k in np.linspace(0, 1, 8)]
+    pad = int(hh * 3 + 20); x0 = int(min(p_in[0], p_out[0]) - pad); y0 = int(min(p_in[1], p_out[1]) - pad)
+    pw = int(abs(d[0]) + 2 * pad); ph = int(abs(d[1]) + 2 * pad); off = np.array([x0, y0], np.float32)
+    E = Layer(ph, pw); T, B = top - off, bot - off; F = [q - off for q in front]
+    lw = max(1.5, 3.2 * scale); flick = (p_out - off) + u * 7 * scale - v * 6 * scale
+    if lid >= 0.98:
+        E.line(list(B) + [(p_out - off) + u * 5 * scale - v * 2 * scale], lw, "#1E0E08", taper=(0.35, 1, 0.45)); over(L.img, E.img, x0, y0); return
+    lid = max(lid, -0.2)
+    poly = np.vstack([T[::-1], np.array(F) if len(F) else np.zeros((0, 2)), B]) if len(F) else np.vstack([T, B[::-1]])
+    opening = toon.shape(ph, pw, poly, smooth=False)
+    E.fill(opening, "#F2E7DA")
+    E.fill(toon.shape(ph, pw, np.vstack([T, (T + v * hh * 0.5)[::-1]]), smooth=False) * opening, "#C9B4A8")
+    ic = np.asarray(iris_xy, np.float32) - off; ir = hh * 1.0
+    rx = ir * max(0.35, 1 - 0.62 * t)                                    # iris foreshortens with the turn
+    ang = float(np.degrees(np.arctan2(u[1], u[0])))
+    def rell(cx, cy, a, b):
+        m = np.zeros((ph * 3, pw * 3), np.uint8)
+        cv2.ellipse(m, (int(cx * 3), int(cy * 3)), (max(1, int(a * 3)), max(1, int(b * 3))), ang, 0, 360, 255, -1, cv2.LINE_AA)
+        return cv2.resize(m, (pw, ph), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    irs = rell(ic[0], ic[1], rx, ir) * opening
+    E.fill(irs, iris); E.fill(rell(ic[0], ic[1] - ir * 0.2, rx * 0.7, ir * 0.55) * irs, "#7A4A2C", 0.5)
+    E.fill(rell(ic[0], ic[1], rx * 0.46, ir * 0.46) * opening, "#140804")
+    hl = ic - u * rx * 0.3 - v * ir * 0.38
+    E.fill(rell(hl[0], hl[1], max(1.2, ir * 0.24), max(1.2, ir * 0.24)) * opening, "#FFFFFF")
+    edge = T * (1 - lid) + B * lid if lid > 0 else T
+    lid_poly = np.vstack([T - v * 3, (edge + v * 1)[::-1]])
+    E.fill(toon.shape(ph, pw, lid_poly, smooth=False) * np.clip(opening * 1.6, 0, 1), skin)
+    E.line(list(edge) + [flick], lw, "#1E0E08", taper=(0.35 + 0.4 * t, 1.0, 0.55))
+    if t > 0.05 and lid < 0.9: E.line(F, max(1, 1.0 * scale), "#6A3420", taper=(0.3, 1, 0.3), a=0.5)
+    E.line(list(T[4:] - v * hh * 0.75), max(1, 1.2 * scale), "#6A3420", taper=(0.2, 1, 0.3), a=0.65)         # crease
+    E.line(list(B[8:] + v * 1.0), max(1, 1.0 * scale), "#6A3420", taper=(0.2, 1, 0.4), a=0.55)                # lower lid
+    if sad > 0.5:
+        q = (T[0] + B[0]) / 2 + v * hh * 0.7; E.fill(toon.ell(ph, pw, q[0], q[1], hh * 0.28, hh * 0.36), "#DFF4FF", 0.9)
     over(L.img, E.img, x0, y0)

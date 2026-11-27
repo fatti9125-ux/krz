@@ -107,3 +107,22 @@ Sources:
 - five lighting setups (daylight, firelight, moonlight, lantern from below, storm)
 
 Every portrait sits on a watercolour paper vignette like the clips' montages. Use it to design new characters: set the `faces.Head(...)` parameters, then call `render_face(head, yaw, expr, light, rim, ...)`.
+
+## Eyes must follow the head turn (fix after user review)
+
+Never draw two front-facing almond eyes on a head turned beyond about 3/4. The silhouette and the eyes must agree:
+
+| Head turn | Silhouette | Near eye | Far eye |
+|---|---|---|---|
+| Front | symmetric | full almond | full almond, mirrored |
+| 3/4 (~30°) | nose inside or just touching the cheek line | full almond | compressed (~50–70 % width), iris an oval, tucked against the nose bridge, lash flick still at its outer corner |
+| ~60–70° | nose breaks the cheek line | full, slightly compressed | a sliver or hidden behind the bridge |
+| Profile (90°) | nose, lips and chin form the silhouette | **one** eye in side view: a wedge closed at the outer corner, open toward the nose, cornea bulge at the front, iris a narrow oval at the front, lash flick toward the back | hidden |
+
+`faces.eye_geo` does this automatically:
+- It builds each eye between the projected 3D inner and outer corners.
+- It morphs from almond to side-view wedge as the eye's facing drops.
+- It places the iris by projecting the cornea point.
+- It hides an eye that faces away or sits behind the nose.
+
+Elder Maren's close-up in the pilot was re-posed as a true 3/4 view using this method; the earlier profile silhouette had two frontal eyes, which is wrong.
