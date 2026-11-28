@@ -45,7 +45,7 @@ class Head:
                hair="bun", hair_vol=1.0, beard=None, skin=("#C9845A", "#8E4630", "#EDAA76", "#5A2716"),
                hair_col=("#2E1E18", "#160C08", "#5C4034", "#0C0604"), iris="#5B3220", ears=True, neck=True,
                cloth=("#2E6068", "#163640", "#4C8A8E", "#0D1F25"), brow_col=None, lip_tint="#B8604E", blush=0.2,
-               feather=None, moko=False, earring=None, hood=None)
+               feather=None, moko=False, earring=None, hood=None, kilt=None)
 
     def __init__(self, **kw):
         self.p = dict(self.DEF); self.p.update(kw); P = self.p
@@ -177,12 +177,12 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     k_ = max(3, int(size / 55)) | 1; sh8 = shadow.astype(np.uint8)
     sh8 = cv2.morphologyEx(cv2.morphologyEx(sh8, cv2.MORPH_OPEN, np.ones((k_, k_), np.uint8)), cv2.MORPH_CLOSE, np.ones((k_, k_), np.uint8)); shadow = sh8 > 0
     deep = (ao < 0.1) & ~soft_feat & (mat != "hair")
-    hilite = (ndl > 0.80) & (n[..., 2] > 0.3) & ((mat == "nose") | (mat == "hair") | (mat == "cloth") | (mat == "hood"))
+    hilite = (ndl > 0.80) & (n[..., 2] > 0.3) & ((mat == "nose") | (mat == "hair") | (mat == "cloth") | (mat == "hood") | (mat == "kilt"))
     Rv = np.array(rim, np.float32); Rv /= np.linalg.norm(Rv)
     rimm = ((1 - np.clip(n[..., 2], 0, 1)) ** 2 > 0.55) & ((n @ Rv) > 0.25)
     L = Layer(size, size); m = hit.astype(np.float32)
     def soft(b): return cv2.GaussianBlur(b.astype(np.float32), (3, 3), 0)
-    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"], "hood": P["hood"] or P["cloth"]}
+    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"], "hood": P["hood"] or P["cloth"], "kilt": P["kilt"] or P["cloth"]}
     L.fill(m, P["skin"][0])                          # opaque base under every material (no seams at soft edges)
     for key, (base, sh, hi, line) in palettes.items():
         mk = soft(mat == key)
@@ -191,6 +191,12 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
         L.fill(soft((mat == key) & deep), "#000000", 0.18)
         L.fill(soft((mat == key) & hilite & ~shadow), hi, 0.85)
     L.fill(soft(mat == "lips"), P["lip_tint"], 0.22)
+    import pt as _pt
+    for key_, cols_, ang_, ln_, wd_ in (("kilt", P["kilt"], 90, (0.05, 0.12), (1, 2)), ("cloth", P["cloth"], 80, (0.03, 0.07), (1, 2))):
+        if key_ in palettes and (mat == key_).any():          # flax strands on kilts, fur strokes on capes (scale with size)
+            reg = soft(mat == key_); n_ = int(reg.sum() / max(30, size * 0.5))
+            _pt.strokes(L.img, reg, [cols_[1], cols_[2], cols_[0]], n_, (ln_[0] * size, ln_[1] * size), (max(1, wd_[0] * size / 400), max(1.5, wd_[1] * size / 400)),
+                        ang_, 10, 0.55, seed + 31, batches=2)
     # projection helper: head-space point -> pixel, plus visibility (depth test vs ray-march)
     def snap(x, y, z0=1.4):
         zs = np.linspace(z0, -0.2, 160, dtype=np.float32); pts = np.stack([np.full_like(zs, x), np.full_like(zs, y), zs], -1)
@@ -263,7 +269,7 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     # outlines: silhouette + internal depth/material edges, coloured
     edge_mat = np.zeros((size, size), bool)
     for a in (0, 1):
-        sh_ = np.roll(mat, 1, axis=a); edge_mat |= (sh_ != mat) & hit & np.roll(hit, 1, axis=a) & ((sh_ == "hair") | (mat == "hair") | (sh_ == "hood") | (mat == "hood"))
+        sh_ = np.roll(mat, 1, axis=a); edge_mat |= (sh_ != mat) & hit & np.roll(hit, 1, axis=a) & ~(np.isin(sh_, ["skin", "nose", "lips"]) & np.isin(mat, ["skin", "nose", "lips"]))
     gd = np.abs(np.gradient(np.where(hit, depth, 6.0))[0]) + np.abs(np.gradient(np.where(hit, depth, 6.0))[1])
     dz = np.where(hit, depth, 6.0).astype(np.float32)
     inner = (np.abs(dz - cv2.medianBlur(dz, 5)) > 0.12) & hit & (cv2.erode(hit.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0)
@@ -272,7 +278,8 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     inner = inner | (nedge & (behind > 0.05))                      # nose line only where it overlaps the cheek
     sil = toon.outline(m, 2.4)
     lines = np.clip(sil + soft(inner) * 0.9 + soft(edge_mat) * 0.8, 0, 1)
-    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where(((mat == "cloth") | (mat == "hood"))[..., None], hexc(P["cloth"][3]), hexc(P["skin"][3])))
+    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where(((mat == "cloth") | (mat == "hood"))[..., None], hexc(P["cloth"][3]),
+                        np.where((mat == "kilt")[..., None], hexc((P["kilt"] or P["cloth"])[3]), hexc(P["skin"][3]))))
     L.img[..., :3] = L.img[..., :3] * (1 - lines[..., None]) + line_col * lines[..., None]
     L.img[..., 3] = np.maximum(L.img[..., 3], lines * m)
     # hair strands (flow lines) on hair

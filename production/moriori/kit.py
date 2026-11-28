@@ -2,7 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 import numpy as np, cv2
-import pt, toon
+import pt, toon, bodies
 from pt import W, H, hexc, noise, blur, wash, strokes, poly_mask, ellipse_mask, warp, over, view, comp, ease, ease_io
 from toon import Layer, shape, ell, stroke, spline
 
@@ -67,49 +67,29 @@ def mist(h, w, seed, col="#DCE2E6", amount=0.7):
 
 
 # ------------------------------------------------------------------ cel figures (simple, reference-style)
-def person(kind="stand_back", s=1.0, cloak=FLAX, skin=SKIN, hair=HAIR, light=(1.0, -0.3), rim="#FFE0B0", seed=0, bowed=0.0, beard=False, white=False, arm=None):
-    """Small/medium cel figure. kind: stand_back | stand_front | seat_back. Feet/seat at bottom-centre."""
-    if white: hair = ("#D8D2CC", "#9A928C", "#F2EEEA", "#4A4440")
-    H_, W_ = int(260 * s), int(150 * s); L = Layer(H_, W_); ox = W_ / 2; k = s
-    P = lambda pts: [(ox + x * k, y * k) for x, y in pts]
-    if kind == "seat_back":
-        body = shape(H_, W_, P([(-52, 258), (-58, 200), (-46, 120), (-24, 96), (24, 96), (46, 120), (58, 200), (52, 258)]))
-        hy = 70 + 18 * bowed
-        L.part(body, cloak[0], cloak[1], light, 18 * k, seed, line=cloak[3], lw=max(1.2, 2 * k), hi=cloak[2], hi_depth=6 * k)
-        L.part(ell(H_, W_, ox, hy * k, 22 * k, 26 * k), hair[0], hair[1], light, 8 * k, seed + 1, line=hair[3], lw=max(1, 1.8 * k), hi=hair[2], hi_depth=4 * k)
-        L.part(ell(H_, W_, ox + 2 * k, (hy - 26) * k, 12 * k, 10 * k), hair[0], hair[1], light, 5 * k, seed + 2, line=hair[3], lw=max(1, 1.6 * k))   # topknot
-    else:
-        front = kind == "stand_front"
-        legs = shape(H_, W_, P([(-18, 200), (18, 200), (16, 258), (4, 258), (0, 222), (-4, 258), (-16, 258)]))
-        L.part(legs, skin[0], skin[1], light, 6 * k, seed, line=skin[3], lw=max(1, 1.6 * k))
-        cl = shape(H_, W_, P([(-30, 66), (30, 66), (44, 140), (40, 214), (-40, 214), (-44, 140)]))
-        L.part(cl, cloak[0], cloak[1], light, 16 * k, seed + 1, line=cloak[3], lw=max(1.2, 2 * k), hi=cloak[2], hi_depth=6 * k)
-        for x in (-26, -10, 8, 24): L.line(P([(x, 120), (x * 1.15, 212)]), max(1, 1.6 * k), cloak[1], taper=(0.1, 1, 0.6), clip=cl)
-        if arm == "raise":
-            a = shape(H_, W_, P([(26, 76), (40, 70), (62, 10), (52, 4)])); L.part(a, skin[0], skin[1], light, 5 * k, seed + 5, line=skin[3], lw=max(1, 1.6 * k))
-        if arm == "offer":
-            a = shape(H_, W_, P([(-28, 86), (-14, 96), (-60, 120), (-66, 110)])); L.part(a, skin[0], skin[1], light, 5 * k, seed + 5, line=skin[3], lw=max(1, 1.6 * k))
-        neck = shape(H_, W_, P([(-8, 50), (8, 50), (9, 70), (-9, 70)])); L.part(neck, skin[0], skin[1], light, 4 * k, seed + 2, line=skin[3], lw=max(1, 1.4 * k))
-        hy = 34 + 8 * bowed
-        hd = ell(H_, W_, ox, hy * k, 17 * k, 21 * k)
-        if front:
-            L.part(hd, skin[0], skin[1], light, 7 * k, seed + 3, line=skin[3], lw=max(1, 1.6 * k))
-            L.part(shape(H_, W_, P([(-18, hy - 4), (-12, hy - 20), (12, hy - 20), (18, hy - 4), (14, hy - 14), (-14, hy - 14)])), hair[0], hair[1], light, 4 * k, seed + 6, line=hair[3], lw=max(1, 1.4 * k))
-            if k > 0.7:
-                for sx in (-1, 1): L.fill(ell(H_, W_, ox + sx * 6 * k, (hy + 1) * k, 1.8 * k, 2.2 * k), "#1A0C06")
-            if beard: L.part(shape(H_, W_, P([(-14, hy + 6), (14, hy + 6), (10, hy + 26), (0, hy + 32), (-10, hy + 26)])), hair[0], hair[1], light, 4 * k, seed + 7, line=hair[3], lw=max(1, 1.2 * k))
-        else:
-            L.part(hd, hair[0], hair[1], light, 7 * k, seed + 3, line=hair[3], lw=max(1, 1.6 * k), hi=hair[2], hi_depth=4 * k)
-        L.part(ell(H_, W_, ox + 2 * k, (hy - 20) * k, 10 * k, 8 * k), hair[0], hair[1], light, 4 * k, seed + 4, line=hair[3], lw=max(1, 1.4 * k))
-    if rim: L.rim(light, max(2, 3 * k), rim, 0.8, seed + 9)
-    return L.finish(seed + 10, 0.03)
+def _cape_index(cloak):
+    return {FLAX: 3, SEAL: 1}.get(tuple(cloak), 2)
+
+
+def person(kind="stand_back", s=1.0, cloak=FLAX, skin=SKIN, hair=HAIR, light=(1.0, -0.3), rim="#FFE0B0", seed=0, bowed=0.0, beard=False, white=False, arm=None, view=None):
+    """Character in the approved face-sheet style (bodies.figure: SDF head + body, cel shadow, coloured line, rim, lash-flick eyes).
+    Same signature as the v1 puppet so every scene upgrades in place. Feet/seat at bottom-centre of a (260*s x ~150*s) canvas."""
+    hgt = max(24, int(260 * s))
+    pose = "seat" if kind == "seat_back" else "stand"
+    view = view or {"seat_back": "back", "stand_back": "back", "stand_front": "front"}.get(kind, "3q")
+    arms = "knees" if pose == "seat" else (["down", "raise"] if arm == "raise" else ("offer" if arm == "offer" else "down"))
+    f = bodies.figure(hgt, pose=pose, view=view, arms=arms, cape=_cape_index(cloak), white=white,
+                      beard=("full" if white else "short") if beard else None, seed=int(seed) % 997, light=light,
+                      rim_col=rim or "#E8C8A0", bow=0.6 * bowed)
+    return f
 
 
 def silhouette_person(s=1.0, col="#120A14", weapon=None, seed=0, stride=0.0):
-    H_, W_ = int(260 * s), int(170 * s); L = Layer(H_, W_); ox = W_ / 2; k = s
+    """Symbolic silhouette (reference device for threat) built on the same body model, plus a weapon."""
+    H_, W_ = int(260 * s), int(190 * s); L = Layer(H_, W_); k = s; ox = W_ / 2
+    f = bodies.figure(max(24, int(258 * s)), pose="stand", view="side", stride=0.5 * stride, fill=col, seed=int(seed) % 997)
+    over(L.img, f, int(ox - f.shape[1] / 2), H_ - f.shape[0])
     P = lambda pts: [(ox + x * k, y * k) for x, y in pts]
-    L.fill(shape(H_, W_, P([(-28, 66), (28, 66), (36, 150), (24, 210), (20 + 14 * stride, 258), (6, 258), (0, 216), (-6 - 14 * stride, 258), (-20, 258), (-26, 210), (-36, 150)])), col)
-    L.fill(ell(H_, W_, ox, 40 * k, 17 * k, 21 * k), col); L.fill(ell(H_, W_, ox + 2 * k, 18 * k, 10 * k, 8 * k), col)
     if weapon == "musket": L.line(P([(-40, 200), (20, 40), (34, 6)]), 6 * k, col, taper=(1, 1, 1))
     if weapon == "axe":
         L.line(P([(26, 70), (52, 10)]), 6 * k, col, taper=(1, 1, 1)); L.fill(shape(H_, W_, P([(44, 4), (70, 8), (66, 30), (50, 22)])), col)
@@ -117,17 +97,20 @@ def silhouette_person(s=1.0, col="#120A14", weapon=None, seed=0, stride=0.0):
     return L.img
 
 
-def crowd_seated(w, h, rows, seed, horizon_y, front_y, s0=0.35, s1=1.05, bowed=0.0, rim="#E8D8C0"):
-    """Back-view seated crowd in perspective rows (far small -> near large). Returns RGBA."""
+def crowd_seated(w, h, rows, seed, horizon_y, front_y, s0=0.35, s1=1.05, bowed=0.0, rim="#E8D8C0", variants=10):
+    """Seated crowd of face-sheet-style people in perspective rows (far small -> near large); mostly back views, some heads
+    turned (3/4) so faces read, a few white-haired elders. Returns RGBA."""
     img = np.zeros((h, w, 4), np.float32); rng = np.random.default_rng(seed); cache = {}
+    cloaks = [FLAX, SEAL, ("#8A6A4A", "#5A4028", "#B08C64", "#2A1A0C"), FLAX, SEAL]
     for r in range(rows):
         u = r / max(1, rows - 1); y = horizon_y + (front_y - horizon_y) * u ** 1.6; s = s0 + (s1 - s0) * u ** 1.6
         n = int(w / (105 * s)) + 2; xs = np.sort(np.linspace(-60, w + 60, n) + rng.uniform(-45, 45, n) * s)
         for x in xs:
-            key = (round(s, 2), int(rng.integers(0, 4)))
+            v = int(rng.integers(0, variants)); key = (round(s, 2), v)
             if key not in cache:
-                cloak = [FLAX, SEAL, ("#8A6A4A", "#5A4028", "#B08C64", "#2A1A0C"), ("#6A5A48", "#40342A", "#8C7A64", "#1E160E")][key[1]]
-                cache[key] = person("seat_back", s, cloak=cloak, seed=seed + key[1] + int(s * 100), bowed=bowed, rim=rim)
+                view = ["back", "back", "back", "3q", "3qr", "back", "back", "3qr", "back", "3q"][v % 10]
+                cache[key] = person("seat_back", s * float(np.random.default_rng(v).uniform(0.92, 1.08)), cloak=cloaks[v % len(cloaks)],
+                                    seed=seed * 31 + v * 7 + r, bowed=bowed, rim=rim, white=(v in (4, 8)) and not bowed, view=view)
             f = cache[key]; over(img, f, int(x - f.shape[1] / 2), int(y - f.shape[0] + rng.uniform(-10, 10) * s))
     return img
 
