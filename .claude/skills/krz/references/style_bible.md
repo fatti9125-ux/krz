@@ -64,3 +64,8 @@ Most acting is done with **pose swaps** (15 L036, L072), **eye-only animation** 
 - Show real peoples with dignity. Use real names, spellings, and macrons exactly as in the sources (e.g. "MĀORI ON THE MOVE"). Verify period geography and indigenous place names.
 - Never present an artist-made illustration as an archival document. Give archive inserts a distinct presentation (paper edge, caption, credit), and label artist recreations as such.
 - Derive original motifs and designs from your own story. This skill teaches techniques; it is not a licence to reuse the reference's characters or artwork.
+
+## Project note (Moriori series)
+
+- **No owl mascot.** The user excludes the owl, both the sponsor/presenter mascot and the owl-as-guide motif. Use other original motifs (the watcher eyes in clouds, carved trees, the albatross).
+- **Characters:** option 2 (AI-repainted per shot, high-quality pass `paintchar.paint_hq`). Hand-drawn art can replace it later.

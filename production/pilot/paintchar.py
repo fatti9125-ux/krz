@@ -123,3 +123,70 @@ def state_variant(painted, guide_base, guide_state, thr=0.06, grow=7):
     a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), grow / 3)[..., None]
     out[..., :3] = painted[..., :3] * (1 - a) + np.clip(src, 0, 1) * a
     return out
+
+
+# ------------------------------------------------------------------ high-quality pass (option 2)
+STYLE_HQ = "storybook 2D animation, hand-painted illustration, thin brown outlines, cel shading, rim light"
+NEG_HQ = ("photo, 3d render, realistic, anime, chibi, deformed, bad anatomy, extra limbs, extra fingers, two heads, text, "
+          "shirt, robe, belt buckle, strap, flowers, ground, scenery, shadow on floor")
+BG_HQ = np.array([0.86, 0.88, 0.86], np.float32)
+
+
+def _cutout(im, sil, Wc):
+    """Character mask from: distance to the flat background colour, inside a generous zone around the pose guide."""
+    d = np.linalg.norm(im - BG_HQ, axis=2)
+    k = max(5, int(Wc * 0.07)) | 1; zone = cv2.dilate((sil > 0.3).astype(np.uint8), np.ones((k, k), np.uint8))
+    fg = ((d > 0.09) & (zone > 0)).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1: fg = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+    filled = fg.copy(); cnts, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); cv2.drawContours(filled, cnts, -1, 1, -1)
+    edge = filled & (cv2.erode(filled, np.ones((13, 13), np.uint8)) == 0)
+    glow = edge & ((d < 0.2) | (im.mean(2) > 0.80)); filled = (filled & ~glow).astype(np.uint8)
+    filled = cv2.morphologyEx(filled, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    er = max(2, int(Wc / 200)); filled = cv2.erode(filled, np.ones((2 * er + 1, 2 * er + 1), np.uint8))
+    return cv2.GaussianBlur(filled.astype(np.float32), (0, 0), 0.9)
+
+
+def describe_hq(pose, view, arms, white, beard, cape):
+    who = "old Polynesian man, white hair and beard" if white else ("Polynesian man, black topknot, short beard" if beard else "muscular Polynesian man, black topknot")
+    dress = ["dark fur cape", "straw cape", "brown fur cape", "straw cape"][cape % 4]
+    v = {"back": "from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
+    p = {"seat": "sitting cross-legged", "stand": "standing"}[pose]
+    a = {"raise": ", fist raised", "offer": ", holding basket of fish", "knees": ""}.get(arms if isinstance(arms, str) else arms[1], "")
+    return f"full body {who}, bare chest, {dress}, green flax kilt, {p}{a}, {v}, copper skin"
+
+
+def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=False, beard=None, seed=0, light=(-0.6, -0.5),
+             rim_col="#FFE0B0", bow=0.0, stride=0.0, expr="neutral", fill=None, strength=0.74, steps=8, **_):
+    if fill is not None:
+        return paint(height, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride, fill=fill)
+    os.makedirs(CACHE, exist_ok=True)
+    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 1)).encode()).hexdigest()[:16]
+    fn = os.path.join(CACHE, "hq_" + key + ".png")
+    if not os.path.exists(fn):
+        import torch
+        from PIL import Image
+        g = bodies.figure(940 if pose == "stand" else 640, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed,
+                          light=light, rim_col=rim_col, bow=bow, stride=stride, expr=expr)
+        hh, ww = g.shape[:2]; Hc = 1024; Wc = int(np.ceil(max(ww * 1.5, 640) / 64) * 64) if pose == "stand" else 896
+        can = np.ones((Hc, Wc, 3), np.float32) * BG_HQ; x0 = (Wc - ww) // 2; y0 = Hc - hh - 24
+        a = g[..., 3:4]; can[y0:y0 + hh, x0:x0 + ww] = can[y0:y0 + hh, x0:x0 + ww] * (1 - a) + g[..., :3] * a
+        sil = np.zeros((Hc, Wc), np.float32); sil[y0:y0 + hh, x0:x0 + ww] = g[..., 3]
+        prompt = describe_hq(pose, view, arms, white, beard, cape) + ", plain grey background, " + STYLE_HQ
+        out = pipe()(prompt, image=Image.fromarray((can * 255).astype(np.uint8)), negative_prompt=NEG_HQ, strength=strength,
+                     num_inference_steps=steps, guidance_scale=1.5, generator=torch.manual_seed(3000 + seed)).images[0]
+        im = np.asarray(out, np.float32) / 255
+        alpha = _cutout(im, sil, Wc)
+        hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+        hsv[..., 1] = np.clip(hsv[..., 1] * 1.18 + 6, 0, 255); im = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32) / 255
+        im = np.clip(im * np.array([1.03, 1.0, 0.95], np.float32), 0, 1)
+        ow = max(2, int(Wc / 220)); ring = np.clip(alpha - cv2.erode(alpha, np.ones((2 * ow + 1, 2 * ow + 1), np.uint8)), 0, 1)
+        im = im * (1 - ring[..., None] * 0.85) + np.array([0.23, 0.12, 0.07], np.float32) * ring[..., None] * 0.85
+        ys, xs = np.nonzero(alpha > 0.05)
+        if len(xs) == 0: raise RuntimeError("empty cutout")
+        rgba = np.dstack([im, alpha])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        cv2.imwrite(fn, cv2.cvtColor((np.clip(rgba, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA))
+    rgba = cv2.cvtColor(cv2.imread(fn, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA).astype(np.float32) / 255
+    s = height / rgba.shape[0]
+    return cv2.resize(rgba, (max(1, int(rgba.shape[1] * s)), int(height)), interpolation=cv2.INTER_AREA)
