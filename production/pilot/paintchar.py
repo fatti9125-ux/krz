@@ -103,7 +103,10 @@ def repaint(rgba, prompt, key, seed=0, strength=0.45, pad=0.06):
     a = cv2.erode((rgba[..., 3] > 0.5).astype(np.uint8), np.ones((5, 5), np.uint8))
     leak = ((np.linalg.norm(im - BG, axis=2) < 0.16) | ((im[..., 1] > im[..., 0] + 0.06) & (im[..., 1] > im[..., 2] + 0.06))).astype(np.uint8)
     near = cv2.dilate((1 - a), np.ones((25, 25), np.uint8))           # only background-coloured pixels touching the edge
-    a = (a & ~(leak & near).astype(bool)).astype(np.uint8); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    greenish = (im[..., 1] > im[..., 0] + 0.04) & (im[..., 1] > im[..., 2] + 0.04) & (im.mean(2) > 0.45)   # close-ups have no green
+    a = (a & ~(leak & near).astype(bool) & ~greenish).astype(np.uint8); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n_, lab_, st_, _ = cv2.connectedComponentsWithStats(a)
+    if n_ > 1: a = (lab_ == 1 + np.argmax(st_[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
     a = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.2)
     return np.dstack([im, a]).astype(np.float32)
 
