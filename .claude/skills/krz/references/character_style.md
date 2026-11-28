@@ -148,3 +148,31 @@ Re-checking the clips at native size (`study2` crowd, small-figure and mid-shot 
 - **Animation:** `anim.py` gives each plate a depth map (Depth-Anything-V2-Small). The camera always moves forward (push plus pan) with depth parallax. Each new scene forms over the moving previous one (`form()`: far to near, with a wet edge).
 - **Overlays:** labels, titles, eyes, mist, embers and rain are drawn on top in krz style.
 - **Disclosure:** generated imagery should be disclosed where platforms require it. Cultural details (clothing, setting) still need checking against Moriori sources.
+
+## Full-source study (the user's Drive copy of the original, 25,182 frames)
+
+I reviewed the whole video at 1 fps (18 one-minute contact sheets) and checked characters at native size: `reference_analysis/evidence/full_chars_a.jpg` and `full_chars_b.jpg`, at source 175, 178.5, 622, 640, 646, 668, 672, 690, 20, 445, 465 and 955 s.
+
+**The character style is a modern 2D storybook / TV-animation illustration, not a rigged puppet or a 3D head:**
+- **Line:** thin, slightly broken dark brown (not black) outlines on the silhouette and main folds. Interior detail is drawn with colour, not line.
+- **Colour:** warm, saturated, flat local colours (copper-brown skin, green flax, cream or white feather capes, red or black kilts). Painted texture (gouache or dry-brush) shows inside the fills.
+- **Shading:** one hard cel shadow in a warmer, deeper hue (skin goes red-brown), placed by form (under the brow, nose side, under the chin, the far side of the torso), plus a soft bounce colour. Highlights are small and painted. A strong rim light picks out the silhouette (fire-orange, sky-cyan or sunset-gold, by scene).
+- **Anatomy:** stylised but believable. Heroic adults are broad-shouldered with big chests, arms and hands and a slight V-taper; heads are about 1/7 of the body. Children have big heads, huge round eyes and round cheeks. Elders are sinewy, with grey hair.
+- **Faces:** big expressive eyes (large dark iris, white catchlight, heavy upper lash line), thick angular brows, a strong nose, a wide mouth that can open into a full grin or shout, and teeth drawn as one white shape. Acting is broad and readable: shock, grin, sneer, grief, a tear.
+- **Hair:** chunky dark masses with a few strand lines: topknots, long hair tied back, curly children's hair.
+- **Costume and props:** flax kilts in strands, feather cloaks with white fringes, bone or greenstone pendants, carved clubs and staffs, muskets and axes. Moko and tattoo patterns appear on some invaders (as depicted); Moriori are shown without moko.
+- **Scales:** at a distance, figures keep this same drawing style with less detail. Background crowds can drop to simplified figures, or to a deep-tone silhouette band with rim light as a deliberate graphic device (clip 07; 619–633 s).
+- **Watercolour vignette register:** in the paper montages (e.g. 640–660 s), characters switch to loose ink line plus watercolour on cream. Same designs, lighter rendering.
+- **Animation:** mostly held drawings with camera moves, pose swaps, blinks and mouth changes. Characters are drawn per shot (no rig look).
+
+The video also contains:
+- a sponsor segment (an owl mascot plus mattress ads, about 189–240 s)
+- presenter and owl inserts
+- a behind-the-scenes section at the end
+
+These are not story style and are excluded from the style rules.
+
+**Implication for production:**
+- Code-built bodies (`bodies.py`) and SDF heads do not reach this look.
+- The closest automated match is to paint each character per shot (`paintchar.paint` / `repaint`) and keep identity through one painted base plus small state variants.
+- The best route is still hand-drawn character art (or approved commissioned assets) composited into the krz scenes.
