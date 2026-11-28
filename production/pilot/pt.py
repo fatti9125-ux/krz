@@ -161,6 +161,9 @@ def grain(img, seed, amt=0.025):
 
 
 # ---------- lettering ----------
+MACRON = {"Ā": "A", "Ē": "E", "Ī": "I", "Ō": "O", "Ū": "U", "ā": "a", "ē": "e", "ī": "i", "ō": "o", "ū": "u"}
+
+
 def text_mask(text, font, size, pad=40, tracking=0, lines=None, line_scales=None, align="center", leading=1.0):
     """Render text (optionally multi-line, stacked hierarchy) to a mask with per-letter boxes for write-on."""
     lines = lines or [text]; line_scales = line_scales or [1.0] * len(lines)
@@ -169,7 +172,7 @@ def text_mask(text, font, size, pad=40, tracking=0, lines=None, line_scales=None
     for ln, f in zip(lines, fonts):
         x = 0; bb = []
         for ch in ln:
-            l, t, r, b = f.getbbox(ch); adv = f.getlength(ch) + tracking; bb.append((x, adv)); x += adv
+            c0 = MACRON.get(ch, ch); l, t, r, b = f.getbbox(c0); adv = f.getlength(c0) + tracking; bb.append((x, adv)); x += adv
         widths.append(x); boxes.append(bb)
     heights = [int(size * s * leading) for s in line_scales]
     Wt = int(max(widths) + 2 * pad); Ht = int(sum(heights) + 2 * pad + size * 0.3)
@@ -178,7 +181,11 @@ def text_mask(text, font, size, pad=40, tracking=0, lines=None, line_scales=None
     for ln, f, bb, wd, hh in zip(lines, fonts, boxes, widths, heights):
         x0 = pad + (Wt - 2 * pad - wd) / 2 if align == "center" else pad
         for ch, (x, adv) in zip(ln, bb):
-            d.text((x0 + x, y), ch, font=f, fill=255)
+            base = MACRON.get(ch)
+            d.text((x0 + x, y), base or ch, font=f, fill=255)
+            if base:   # brush macron bar above the letter (font has no precomposed glyph)
+                l_, t_, r_, b_ = f.getbbox(base); bh = max(3, int(f.size * 0.09))
+                d.rounded_rectangle((x0 + x + l_ + adv * 0.08, y + t_ - bh * 2.6, x0 + x + r_ - adv * 0.08, y + t_ - bh * 1.4), radius=bh // 2, fill=255)
             if ch.strip(): letters.append((int(x0 + x - 4), int(y - 6), int(x0 + x + adv + 6), int(y + hh * 1.15)))
         y += hh
     return np.asarray(img, np.float32) / 255, letters
@@ -227,7 +234,7 @@ def reveal_letters(paint, letters, t_frames, f_per_letter=1.7, overlap=3, wipe_d
 
 def ribbon(text, fill, tail, ink="#1E1A18", size=64, seed=1, font=F_MARKER, sub=None, sub_size=30, sub_color=None):
     """Hand-lettered flag ribbon with folded, notched tails. Returns RGBA + centre x."""
-    f = ImageFont.truetype(font, size); tw = int(f.getlength(text)); th = int(size * 1.25)
+    f = ImageFont.truetype(font, size); tw = int(f.getlength("".join(MACRON.get(c, c) for c in text))); th = int(size * 1.25)
     padx = int(size * 0.55); bw, bh = tw + 2 * padx, th + int(size * 0.25); tl = int(size * 0.9)
     Wr = bw + 2 * tl + 20; Hr = bh + int(size * 0.5) + (int(sub_size * 1.6) if sub else 0)
     canvas = np.zeros((Hr, Wr, 4), np.float32); x0 = tl + 10; y0 = 10
