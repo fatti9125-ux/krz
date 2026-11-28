@@ -116,7 +116,7 @@ class PaperMontage:
         a = art_canvas(); box = scene_box(cw, H, [(0, "#8FB4C4"), (0.6, "#D8E2DC"), (1, "#D8E2DC")], 101, sea_top=560, sea_cols=("#6EA2B0", "#3E7890", "#2A5A78"))
         box, _ = kit.land(box, [(80, 600), (200, 520), (380, 500), (520, 560), (560, 640), (80, 660)], "#6E7C50", "#4A5638", "#98A672", 102, n=400)
         over(box, brig(0.95, 3), 330, 180); a = box; a[..., 3] = 1
-        V.append(kit.Vignette(a, 560, 470, 420, 330, cue("जहाज", 19) - 0.2, 1.1, 11))
+        V.append(kit.Vignette(a, 560, 470, 420, 330, cue("कुछ", 17.4) + 0.1, 1.3, 11))
         # 2. hundreds of hungry, sick people come ashore (flat lilac de-emphasised crowd + rowboats) (cue: सैकड़ों)
         a = art_canvas(); box = scene_box(cw, H, [(0, "#B8C4CC"), (1, "#E4E2DA")], 111, sea_top=600, sea_cols=("#7AA6B2", "#5A8A9C", "#3E6E84"))
         box, _ = kit.land(box, [(780, 760), (1100, 690), (1500, 680), (1600, 760), (1600, 1080), (780, 1080)], "#C8B48C", "#9A8662", "#E2D0A8", 112, depth=10, n=300)
