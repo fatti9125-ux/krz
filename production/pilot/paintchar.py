@@ -100,6 +100,26 @@ def repaint(rgba, prompt, key, seed=0, strength=0.45, pad=0.06):
         hsv[..., 1] = np.clip(hsv[..., 1] * 1.22 + 6, 0, 255); im = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32) / 255
         cv2.imwrite(fn, cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR))
     im = cv2.cvtColor(cv2.imread(fn), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
-    a = cv2.erode((rgba[..., 3] > 0.5).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32)
-    a = cv2.GaussianBlur(a, (0, 0), 1.2)
+    a = cv2.erode((rgba[..., 3] > 0.5).astype(np.uint8), np.ones((5, 5), np.uint8))
+    leak = ((np.linalg.norm(im - BG, axis=2) < 0.16) | ((im[..., 1] > im[..., 0] + 0.06) & (im[..., 1] > im[..., 2] + 0.06))).astype(np.uint8)
+    near = cv2.dilate((1 - a), np.ones((25, 25), np.uint8))           # only background-coloured pixels touching the edge
+    a = (a & ~(leak & near).astype(bool)).astype(np.uint8); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    a = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.2)
     return np.dstack([im, a]).astype(np.float32)
+
+
+def state_variant(painted, guide_base, guide_state, thr=0.06, grow=7):
+    """Animate a painted close-up: only where the guide changes between base and state (eyes, mouth) do we swap in the guide's
+    state pixels, colour-matched to the painted face around that region. Face identity stays fixed."""
+    diff = np.abs(guide_state[..., :3] - guide_base[..., :3]).max(2) > thr
+    if not diff.any(): return painted
+    m = cv2.dilate(diff.astype(np.uint8), np.ones((grow, grow), np.uint8))
+    ring = cv2.dilate(m, np.ones((grow * 3, grow * 3), np.uint8)) & (1 - m)
+    out = painted.copy(); src = guide_state[..., :3].copy()
+    for c in range(3):                     # match guide colours to the painted palette in the surrounding ring
+        gm, gs = src[..., c][ring > 0].mean(), src[..., c][ring > 0].std() + 1e-3
+        pm, ps = painted[..., c][ring > 0].mean(), painted[..., c][ring > 0].std() + 1e-3
+        src[..., c] = (src[..., c] - gm) / gs * ps + pm
+    a = cv2.GaussianBlur(m.astype(np.float32), (0, 0), grow / 3)[..., None]
+    out[..., :3] = painted[..., :3] * (1 - a) + np.clip(src, 0, 1) * a
+    return out
