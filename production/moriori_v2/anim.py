@@ -30,7 +30,7 @@ class Plate:
         key = os.path.join(cache_dir, os.path.basename(path).replace(".png", "_depth.npy"))
         if os.path.exists(key): d = np.load(key)
         else: d = depth_of(im); np.save(key, d)
-        s = H * margin / im.shape[0]; w, h = int(im.shape[1] * s), int(im.shape[0] * s)
+        s = max(H * margin / im.shape[0], W * 1.06 / im.shape[1]); w, h = int(im.shape[1] * s), int(im.shape[0] * s)
         img = cv2.resize(im, (w, h), interpolation=cv2.INTER_LANCZOS4).astype(np.float32) / 255
         g = cv2.GaussianBlur(img, (0, 0), 1.2); img = np.clip(img + 0.35 * (img - g), 0, 1)        # crisp the upscale
         tex = noise(h, w, 4, seed, 2)[..., None] - 0.5; img = np.clip(img * (1 + 0.05 * tex), 0, 1)  # brush tooth

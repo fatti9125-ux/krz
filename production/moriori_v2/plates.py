@@ -7,35 +7,35 @@ from diffusers import AutoPipelineForText2Image
 
 STYLE = "2D animated film still, gouache illustration, textured brush strokes, colored outlines"
 PEOPLE = "brown-skinned Moriori people in brown flax cloaks and sealskin capes, topknots"
-COLD = "cold treeless island, no palm trees, no necklaces"
-W_, H_, WP = 1344, 768, 1792          # full frame / panorama width
+NEG = "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render"
+W_, H_, WP, WC = 1344, 768, 1792, 1152   # full frame / panorama / close single-subject width
 
 PLATES = [
- ("p01_island", WP, "a low treeless grassy island with cliffs in the misty grey Pacific ocean, cold wind, fog banks over the water, seabirds, overcast, wide view"),
+ ("p01_island", WP, "a low treeless island with dark cliffs and tussock grass in a misty grey ocean, cold wind, fog banks, seabirds, wide view"),
  ("p02_coast", W_, "windswept grassy coast in mist, flax bushes bending in cold wind, grey sea and cliffs, overcast"),
- ("p03_crowd", WP, f"wide view from behind of a thousand {PEOPLE} seated in rows on a grassy headland, elders standing in front facing them, overcast sky, sea"),
- ("p04_faces", W_, f"close group of worried {PEOPLE} seated in a crowd, side view, tense faces, overcast light, grassy field"),
+ ("p03_crowd", WP, "wide view from behind of a huge crowd of brown-skinned Polynesian men seated in rows on treeless tussock grassland above the sea, fur capes, topknot buns, elders standing in front, overcast"),
+ ("p04_faces", W_, "worried brown-skinned Polynesian men seated close together in a crowd, side view, fur capes over bare shoulders, topknot buns, tense faces, overcast, tussock grass"),
  ("p05_ship", W_, "an 1830s two-masted sailing brig anchored in a rocky island bay, grey sky, small rowboats near the shore"),
  ("p06_ashore", W_, "hundreds of exhausted hungry Maori travellers wading ashore from rowboats onto a beach, weary, wrapped in blankets, overcast"),
- ("p07_kindness", W_, f"{PEOPLE} giving baskets of fish and food to weary travellers in a village of thatched huts, warm firelight, kindness"),
+ ("p07_kindness", W_, "brown-skinned Polynesian villagers in fur capes and flax kilts giving baskets of fish to weary travellers beside thatched huts on a treeless coast, firelight, kindness"),
  ("p08_raid", WP, "night village of thatched huts on fire, dark silhouettes of armed men with muskets and axes walking between the huts, orange smoke, no blood"),
  ("p09_flee", W_, "villagers fleeing across dark hills at night away from a burning village, smoke and embers, silhouettes, no blood"),
- ("p10_young", W_, f"angry young {PEOPLE} gathered around a fire at night, clenched fists, intense faces, firelight on faces"),
- ("p11_stand", W_, f"a young brown-skinned Polynesian Moriori man in a brown flax cloak with topknot standing with raised fist, shouting to a seated crowd, grey sky"),
- ("p12_elder_rise", W_, f"an old Polynesian elder with white beard and topknot in a sealskin cape rising to stand among a seated crowd, calm, overcast coast"),
- ("p13_elder_close", W_, "single portrait of one old brown-skinned Polynesian Moriori elder, white beard, white topknot, sealskin cape, calm stern face, three-quarter view, misty sea"),
- ("p14_ancestors", W_, "translucent pale spirits of Polynesian ancestors, men and women in flax cloaks standing in a row in the mist on a hill, an old elder in front, moonlight"),
- ("p15_bowed", WP, f"{PEOPLE} seated in a large crowd with heads bowed, wooden clubs laid down on the grass in front of them, overcast sky, peaceful decision"),
- ("p16_empty", W_, "an empty abandoned village of thatched huts at dusk on a bleak coast, one lone figure standing, cold wind, sorrow"),
- ("p17_title", WP, "dusk on a wild coast with a large old tree with a carved human figure in its trunk in the foreground, purple and orange sky, calm sea, cliffs"),
- ("p18_storm", W_, "dark storm clouds over a headland, silhouettes of many warriors standing on the cliff, red and purple sky, ominous"),
- ("p19_scale", W_, "an old wooden balance scale on a rock by the sea, a white albatross feather on one pan and a wooden club on the other, soft light"),
+ ("p10_young", W_, "angry young brown-skinned Polynesian men with topknot buns and fur capes gathered around a campfire at night on a treeless coast, clenched fists, firelight on faces"),
+ ("p11_stand", WC, "a young brown-skinned Polynesian man with hair tied in a topknot bun, bare-chested, fur cape, raising his fist and shouting, a seated crowd behind him, treeless grassland, grey sky"),
+ ("p12_elder_rise", W_, "an old brown-skinned Polynesian elder with a long white beard, fur cape over bare shoulders, rising to stand among a seated crowd of men, treeless grassland, overcast coast"),
+ ("p13_elder_close", W_, "one old brown-skinned Polynesian man alone on the right side, long white beard, white topknot, fur cape over bare shoulders, calm stern face, empty misty sea on the left"),
+ ("p14_ancestors", W_, "translucent pale spirits of Polynesian ancestors in fur capes standing in a row in the mist on a treeless hill, an old white-bearded elder in front, moonlight"),
+ ("p15_bowed", WP, "a large crowd of brown-skinned Polynesian men in fur capes seated on treeless tussock grassland with heads bowed, wooden clubs laid down on the grass in front of them, overcast"),
+ ("p16_empty", W_, "an empty abandoned village of thatched huts at dusk on a bleak treeless coast, one lone figure standing, cold wind, sorrow"),
+ ("p17_title", WP, "dusk on a wild treeless coast, a large gnarled old tree with a human figure carved into its trunk in the foreground, purple and orange sky, calm sea, cliffs"),
+ ("p18_storm", W_, "dark storm clouds over a treeless headland, silhouettes of many warriors with muskets standing on the cliff edge, red and purple sky, ominous"),
+ ("p19_scale", W_, "an old wooden balance scale standing on a flat rock by a grey sea, a single white feather on the left pan and a carved wooden club on the right pan, soft light"),
  ("p20_night", W_, "moonlit cliff at night, an old man in a cloak looking at the sea, a white albatross gliding, stars, deep blue"),
  ("p22_voyage", WP, "a Polynesian double-hulled voyaging canoe with crab-claw sails crossing the open blue ocean, sailors paddling, big swells, sunny clouds"),
  ("p23_rough", W_, "a Polynesian voyaging canoe battling rough grey seas under dark storm clouds near a rocky island, spray, wind"),
  ("p24_bleak", WP, "bleak windswept island coast in rain, wind-bent trees, grey rocks, cold grey sea, low clouds"),
- ("p25_food", W_, f"{PEOPLE} fishing on a rocky shore, baskets of fish, fur seals resting on the rocks, seabirds and albatross flying, bright sea"),
- ("p26_family", W_, f"a family of {PEOPLE} standing on a grassy cliff at golden sunset seen from behind, looking out to sea, warm light"),
+ ("p25_food", W_, "brown-skinned Polynesian people in fur capes fishing on a rocky treeless shore, baskets of fish, fur seals resting on rocks, albatross flying, cold bright sea"),
+ ("p26_family", W_, "a Polynesian family seen from behind standing on a grassy treeless cliff at golden sunset, father, mother and two children in fur capes and flax kilts, looking out to sea"),
 ]
 
 
@@ -50,8 +50,8 @@ def main():
         seed = 100 + i
         if os.path.exists(fn) and not only: continue
         t = time.time()
-        im = p(f"{prompt}, {COLD}, {STYLE}", num_inference_steps=4, guidance_scale=0.0, width=w, height=H_, generator=torch.manual_seed(seed)).images[0]
-        im.save(fn); meta[pid] = dict(prompt=f"{prompt}, {COLD}, {STYLE}", seed=seed, w=w, h=H_, model="stabilityai/sdxl-turbo", steps=4)
+        im = p(f"{prompt}, {STYLE}", negative_prompt=NEG, num_inference_steps=4, guidance_scale=1.5, width=w, height=H_, generator=torch.manual_seed(seed)).images[0]
+        im.save(fn); meta[pid] = dict(prompt=f"{prompt}, {STYLE}", negative=NEG, cfg=1.5, seed=seed, w=w, h=H_, model="stabilityai/sdxl-turbo", steps=4)
         print(pid, round(time.time() - t), flush=True)
     mp = os.path.join(out, "plates_meta.json"); old = json.load(open(mp)) if os.path.exists(mp) else {}
     old.update(meta); json.dump(old, open(mp, "w"), indent=1)
