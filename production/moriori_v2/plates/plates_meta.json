@@ -1,0 +1,194 @@
+{
+ "p01_island": {
+  "prompt": "a low treeless island with dark cliffs and tussock grass in a misty grey ocean, cold wind, fog banks, seabirds, wide view, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 100,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p03_crowd": {
+  "prompt": "wide view from behind of a huge crowd of brown-skinned Polynesian men seated in rows on treeless tussock grassland above the sea, fur capes, topknot buns, elders standing in front, overcast, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 102,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p04_faces": {
+  "prompt": "worried brown-skinned Polynesian men seated close together in a crowd, side view, fur capes over bare shoulders, topknot buns, tense faces, overcast, tussock grass, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 103,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p07_kindness": {
+  "prompt": "brown-skinned Polynesian villagers in fur capes and flax kilts giving baskets of fish to weary travellers beside thatched huts on a treeless coast, firelight, kindness, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 106,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p10_young": {
+  "prompt": "angry young brown-skinned Polynesian men with topknot buns and fur capes gathered around a campfire at night on a treeless coast, clenched fists, firelight on faces, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 109,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p11_stand": {
+  "prompt": "a young brown-skinned Polynesian man with hair tied in a topknot bun, bare-chested, fur cape, raising his fist and shouting, a seated crowd behind him, treeless grassland, grey sky, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 110,
+  "w": 1152,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p12_elder_rise": {
+  "prompt": "an old brown-skinned Polynesian elder with a long white beard, fur cape over bare shoulders, rising to stand among a seated crowd of men, treeless grassland, overcast coast, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 111,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p13_elder_close": {
+  "prompt": "one old brown-skinned Polynesian man alone on the right side, long white beard, white topknot, fur cape over bare shoulders, calm stern face, empty misty sea on the left, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 112,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p14_ancestors": {
+  "prompt": "translucent pale spirits of Polynesian ancestors in fur capes standing in a row in the mist on a treeless hill, an old white-bearded elder in front, moonlight, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 113,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p15_bowed": {
+  "prompt": "a large crowd of brown-skinned Polynesian men in fur capes seated on treeless tussock grassland with heads bowed, wooden clubs laid down on the grass in front of them, overcast, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 114,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p16_empty": {
+  "prompt": "an empty abandoned village of thatched huts at dusk on a bleak treeless coast, one lone figure standing, cold wind, sorrow, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 115,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p17_title": {
+  "prompt": "dusk on a wild treeless coast, a large gnarled old tree with a human figure carved into its trunk in the foreground, purple and orange sky, calm sea, cliffs, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 116,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p18_storm": {
+  "prompt": "dark storm clouds over a treeless headland, silhouettes of many warriors with muskets standing on the cliff edge, red and purple sky, ominous, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 117,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p19_scale": {
+  "prompt": "an old wooden balance scale standing on a flat rock by a grey sea, a single white feather on the left pan and a carved wooden club on the right pan, soft light, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 118,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p20_night": {
+  "prompt": "moonlit cliff at night, an old man in a cloak looking at the sea, a white albatross gliding, stars, deep blue, cold treeless island, no palm trees, no necklaces, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "seed": 119,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p22_voyage": {
+  "prompt": "a Polynesian double-hulled voyaging canoe with crab-claw sails crossing the open blue ocean, sailors paddling, big swells, sunny clouds, cold treeless island, no palm trees, no necklaces, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "seed": 120,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p23_rough": {
+  "prompt": "a Polynesian voyaging canoe battling rough grey seas under dark storm clouds near a rocky island, spray, wind, cold treeless island, no palm trees, no necklaces, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "seed": 121,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p24_bleak": {
+  "prompt": "bleak windswept island coast in rain, wind-bent trees, grey rocks, cold grey sea, low clouds, cold treeless island, no palm trees, no necklaces, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "seed": 122,
+  "w": 1792,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p25_food": {
+  "prompt": "brown-skinned Polynesian people in fur capes fishing on a rocky treeless shore, baskets of fish, fur seals resting on rocks, albatross flying, cold bright sea, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 123,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ },
+ "p26_family": {
+  "prompt": "a Polynesian family seen from behind standing on a grassy treeless cliff at golden sunset, father, mother and two children in fur capes and flax kilts, looking out to sea, 2D animated film still, gouache illustration, textured brush strokes, colored outlines",
+  "negative": "palm trees, tropical plants, necklace, lei, flowers, robe, monk, duplicate, two heads, extra arms, text, photo, 3d render",
+  "cfg": 1.5,
+  "seed": 124,
+  "w": 1344,
+  "h": 768,
+  "model": "stabilityai/sdxl-turbo",
+  "steps": 4
+ }
+}
