@@ -126,3 +126,25 @@ Never draw two front-facing almond eyes on a head turned beyond about 3/4. The s
 - It hides an eye that faces away or sits behind the nose.
 
 Elder Maren's close-up in the pilot was re-posed as a true 3/4 view using this method; the earlier profile silhouette had two frontal eyes, which is wrong.
+
+## Second user review: characters at every scale, scenes in a forward-moving series
+
+The user reviewed the Moriori part-1 v1 output and rejected two things:
+1. **Puppet characters.** Code-built figures (cone crowds, boxy cloaks, SDF heads) read as puppets.
+2. **White/cream paper backgrounds.** They want none at all.
+
+Re-checking the clips at native size (`study2` crowd, small-figure and mid-shot sheets) confirms:
+- **Everyone is an illustrated person, at every scale.** Even 40-px figures in a rowboat or a far crowd have real anatomy, poses, faces, costume folds and painted texture (clips 01, 08, 09, 13, 16–17). Distant people are simplified, but they are never shapes or silhouettes, except where silhouettes are a deliberate symbolic device.
+- **One illustration style for everyone:** coloured line, warm saturated gouache-like fills, brush texture, cel-ish shadow, expressive faces. A crowd is many individually drawn people in the same style as the hero.
+- **Scenes come as a series that keeps moving forward.** Each scene is a full painted world. The next one forms over it (painting in from far to near, or blooming through mist or ink) while the camera keeps travelling. There is no blank page between ideas. (The pack does contain cream-paper montages, e.g. clips 05–06 and 20, but this user does not want them: use full-bleed painted scenes only.)
+
+### Implementation that meets this (production/moriori_v2)
+
+- **Plates:** painted illustration plates come from a local SDXL-Turbo (CPU bf16 with AMX, 4 steps, cfg 1.5, negative prompt), about 40–60 s per 1344×768 or 1792×768 plate (`plates.py`). Prompts are original: there are no artist or studio names, and every prompt fits in 77 CLIP tokens.
+- **Prompt rules learned:**
+  - Negation inside the prompt ("no palm trees") *adds* the object, so describe what you want instead ("treeless tussock grassland"). Put unwanted things in the negative prompt, which only takes effect with cfg > 1.
+  - "Cloak" tends to produce monk-like robes. "Bare-chested, flax kilt, fur cape over the shoulders" gives the right silhouette.
+  - Wide frames duplicate a single large subject (two heads). Generate close single-subject shots at 1152×768 and scale them to cover the frame.
+- **Animation:** `anim.py` gives each plate a depth map (Depth-Anything-V2-Small). The camera always moves forward (push plus pan) with depth parallax. Each new scene forms over the moving previous one (`form()`: far to near, with a wet edge).
+- **Overlays:** labels, titles, eyes, mist, embers and rain are drawn on top in krz style.
+- **Disclosure:** generated imagery should be disclosed where platforms require it. Cultural details (clothing, setting) still need checking against Moriori sources.
