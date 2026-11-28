@@ -290,7 +290,9 @@ class NineOfTen:
     def __init__(self):
         self.paper = kit.paper_bg(W, H, 23)
         self.figs = [kit.person("stand_front", 1.5, cloak=[kit.FLAX, kit.SEAL][k % 2], seed=300 + k, beard=k % 3 == 0, rim=None) for k in range(10)]
-        self.dark = [kit.silhouette_person(1.5, "#3A2A44", None, k) for k in range(10)]
+        self.dark = []
+        for f_ in self.figs:
+            d_ = f_.copy(); d_[..., :3] = hexc("#3A2A44"); self.dark.append(d_)
         self.t_ten = cue("दस", 61.6); self.t_nine = cue("नौ", 62.2); self.t0 = 59.2
         m, _ = pt.text_mask("9 / 10", pt.F_MARKER, 150, pad=30); self.txt = pt.paint_text(m, "#B8302A", 4, drips=10)
 
@@ -303,7 +305,7 @@ class NineOfTen:
             over(f, self.figs[k], x, int(y + (1 - a) * 30), a)
             if k != 6:
                 d = np.clip((t - self.t_nine - 0.09 * (k if k < 6 else k - 1)) / 0.3, 0, 1)
-                if d > 0: over(f, self.dark[k], x - 10, int(y), d * 0.95)
+                if d > 0: over(f, self.dark[k], x, int(y), d * 0.95)
         if t > self.t_nine + 1.0:
             p = min(1, (t - self.t_nine - 1.0) * 2.5); over(f, self.txt, W // 2 - self.txt.shape[1] // 2, 800, p)
         return view(f, 0, 0, 1.0 + 0.01 * u)[..., :3]
