@@ -4,6 +4,7 @@ import os, sys, json
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kit, pt, toon
+import paintchar
 from kit import W, H, hexc, noise, blur, wash, strokes, poly_mask, ellipse_mask, warp, over, view, comp, ease, ease_io, Layer, shape, ell, spline
 sys.path.insert(0, os.path.join(HERE, "..", "pilot"))
 import faces
@@ -234,6 +235,13 @@ class YoungMen:
         for (hd, sd), kw in zip(self.heads, self.kw):      # warm the ray-march cache before workers fork
             faces.render_face(hd, expr="stern", seed=sd, **kw, **self.light)
         self.t0 = 34.66; self.t_twice = cue("गुने", 38.7); self.t_sea = cue("समुन्दर", 41.9)
+        for i in range(3):                                       # paint every expression state once (before workers fork)
+            hd, sd = self.heads[i]
+            for lid_q in (0.0, 0.5, 1.0):
+                for op_q in ((0.0, 0.35) if i == 2 else (0.0,)):
+                    ex = dict(faces.EXPR["stern"]); ex["lid"] = max(lid_q, faces.EXPR["stern"]["lid"]) if lid_q else faces.EXPR["stern"]["lid"]; ex["open"] = op_q
+                    paintchar.repaint(faces.render_face(hd, expr=ex, seed=sd, **self.kw[i], **self.light),
+                                      "angry young Polynesian man with topknot, bare shoulders, fur cape, firelight", ("young", i, lid_q, op_q), seed=sd)
 
     def frame(self, t):
         u = t - self.t0; f = self.bg.copy()
@@ -246,7 +254,10 @@ class YoungMen:
             if t < t_in: continue
             ex = dict(faces.EXPR["stern"]); ex["lid"] = max(ex["lid"], kit.blink(t, t_in + 1.5 + i * 0.9, 3, 1, 2))
             if i == 2 and t > self.t_twice: ex["open"] = 0.35 * np.clip((t - self.t_twice) * 3, 0, 1) * (1 - np.clip((t - self.t_twice - 1.2) * 3, 0, 1))
-            im = faces.render_face(hd, expr=ex, seed=sd, **kw, **self.light)
+            lid_q = 0.0 if ex["lid"] < 0.25 else (0.5 if ex["lid"] < 0.75 else 1.0); op_q = 0.35 if ex["open"] > 0.15 else 0.0
+            ex["lid"] = max(lid_q, faces.EXPR["stern"]["lid"]) if lid_q else faces.EXPR["stern"]["lid"]; ex["open"] = op_q
+            im = paintchar.repaint(faces.render_face(hd, expr=ex, seed=sd, **kw, **self.light),
+                                   "angry young Polynesian man with topknot, bare shoulders, fur cape, firelight", ("young", i, lid_q, op_q), seed=sd)
             a = min(1, (t - t_in) * 3); x, y = self.place[i]
             kit.put(f, im, x - u * 4 * (1 if i != 1 else -1), y + 20 * (1 - a), a)
         return view(np.dstack([f, np.ones((H, W), np.float32)]), 0, 0, 1.0 + 0.008 * u)[..., :3]
@@ -268,6 +279,11 @@ class Elder:
             g[..., :3] = lum * hexc("#F6E6C8") * 1.15 + 0.08; g[..., 3] *= 0.55; self.anc.append(g)
         faces.render_face(self.head, **self.kw)
         self.t0 = 43.65; self.t_no = cue("नहीं", 47.2); self.t_anc = cue("पुर्खों", 50.0); self.t_vow = cue("कसम", 55.0)
+        for gz in (-0.5, 0.9, -0.4):
+            for lid_q in (0.0, 0.5, 1.0):
+                ex = dict(faces.EXPR["stern"]); ex["brow"] = -0.5; ex["lid"] = max(lid_q, faces.EXPR["stern"]["lid"])
+                paintchar.repaint(faces.render_face(self.head, expr=ex, gaze=(gz, 0), **self.kw),
+                                  "old Polynesian elder with long white beard and white topknot, sealskin fur cape, calm stern face", ("elder", gz, lid_q), seed=9)
 
     def frame(self, t):
         u = t - self.t0; f = self.bg.copy()
@@ -279,7 +295,9 @@ class Elder:
         ex = dict(faces.EXPR["stern"]); ex["brow"] = -0.5
         ex["lid"] = max(kit.blink(t, self.t0 + 1.9, 3, 1, 2), kit.blink(t, self.t_no + 0.9, 3, 1, 2), kit.blink(t, self.t_vow + 0.5, 3, 2, 2))
         gz = -0.5 if t < self.t_no else (0.9 if t < self.t_no + 3.4 else -0.4)        # looks to camera on "No"
-        im = faces.render_face(self.head, expr=ex, gaze=(gz, 0), **self.kw)
+        lid_q = 0.0 if ex["lid"] < 0.25 else (0.5 if ex["lid"] < 0.75 else 1.0); ex["lid"] = max(lid_q, faces.EXPR["stern"]["lid"])
+        im = paintchar.repaint(faces.render_face(self.head, expr=ex, gaze=(gz, 0), **self.kw),
+                               "old Polynesian elder with long white beard and white topknot, sealskin fur cape, calm stern face", ("elder", gz, lid_q), seed=9)
         rise = (1 - ease(np.clip(u / 1.2, 0, 1))) * 160                                 # he stands: rises into frame
         kit.put(f, im, 760, int(0 + rise))
         return view(np.dstack([f, np.ones((H, W), np.float32)]), 0, 0, 1.0 + 0.006 * u)[..., :3]

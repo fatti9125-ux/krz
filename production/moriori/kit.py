@@ -2,7 +2,7 @@
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 import numpy as np, cv2
-import pt, toon, bodies
+import pt, toon, bodies, paintchar
 from pt import W, H, hexc, noise, blur, wash, strokes, poly_mask, ellipse_mask, warp, over, view, comp, ease, ease_io
 from toon import Layer, shape, ell, stroke, spline
 
@@ -78,7 +78,7 @@ def person(kind="stand_back", s=1.0, cloak=FLAX, skin=SKIN, hair=HAIR, light=(1.
     pose = "seat" if kind == "seat_back" else "stand"
     view = view or {"seat_back": "back", "stand_back": "back", "stand_front": "front"}.get(kind, "3q")
     arms = "knees" if pose == "seat" else (["down", "raise"] if arm == "raise" else ("offer" if arm == "offer" else "down"))
-    f = bodies.figure(hgt, pose=pose, view=view, arms=arms, cape=_cape_index(cloak), white=white,
+    f = paintchar.paint(hgt, pose=pose, view=view, arms=arms, cape=_cape_index(cloak), white=white,
                       beard=("full" if white else "short") if beard else None, seed=int(seed) % 997, light=light,
                       rim_col=rim or "#E8C8A0", bow=0.6 * bowed)
     return f
@@ -110,7 +110,7 @@ def crowd_seated(w, h, rows, seed, horizon_y, front_y, s0=0.35, s1=1.05, bowed=0
             if key not in cache:
                 view = ["back", "back", "back", "3q", "3qr", "back", "back", "3qr", "back", "3q"][v % 10]
                 cache[key] = person("seat_back", s * float(np.random.default_rng(v).uniform(0.92, 1.08)), cloak=cloaks[v % len(cloaks)],
-                                    seed=seed * 31 + v * 7 + r, bowed=bowed, rim=rim, white=(v in (4, 8)) and not bowed, view=view)
+                                    seed=seed * 31 + v * 7, bowed=bowed, rim=rim, white=(v in (4, 8)) and not bowed, view=view)
             f = cache[key]; over(img, f, int(x - f.shape[1] / 2), int(y - f.shape[0] + rng.uniform(-10, 10) * s))
     return img
 
