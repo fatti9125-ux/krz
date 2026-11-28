@@ -83,7 +83,7 @@ def paint(height, pose="stand", view="front", arms="down", cape=0, white=False, 
 def repaint(rgba, prompt, key, seed=0, strength=0.45, pad=0.06):
     """Repaint any RGBA guide (e.g. a faces.render_face close-up) in the clip style; returns RGBA same size as the guide.
     Uses the guide's own alpha (no keying) so animated states stay registered."""
-    os.makedirs(CACHE, exist_ok=True); fn = os.path.join(CACHE, "rp_" + hashlib.md5(repr((key, seed, strength, prompt, 1)).encode()).hexdigest()[:16] + ".png")
+    os.makedirs(CACHE, exist_ok=True); fn = os.path.join(CACHE, "rp_" + hashlib.md5(repr((key, seed, strength, prompt, 2)).encode()).hexdigest()[:16] + ".png")
     h, w = rgba.shape[:2]
     if not os.path.exists(fn):
         import torch
@@ -92,8 +92,8 @@ def repaint(rgba, prompt, key, seed=0, strength=0.45, pad=0.06):
         Wc, Hc = int(np.ceil(Wc * sc / 64) * 64), int(np.ceil(Hc * sc / 64) * 64)
         g = cv2.resize(rgba, (Wc, Hc), interpolation=cv2.INTER_AREA); can = np.ones((Hc, Wc, 3), np.float32) * BG
         can = can * (1 - g[..., 3:4]) + g[..., :3] * g[..., 3:4]
-        out = pipe()(prompt + ", " + STYLE, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)), negative_prompt=NEG,
-                     strength=strength, num_inference_steps=max(3, int(np.ceil(1 / strength)) + 1), guidance_scale=1.2,
+        out = pipe()(prompt + ", " + STYLE_HQ, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)), negative_prompt=NEG_HQ,
+                     strength=strength, num_inference_steps=8, guidance_scale=1.5,
                      generator=torch.manual_seed(2000 + seed)).images[0]
         im = cv2.resize(np.asarray(out, np.float32) / 255, (w, h), interpolation=cv2.INTER_LANCZOS4)
         hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
@@ -128,23 +128,31 @@ def state_variant(painted, guide_base, guide_state, thr=0.06, grow=7):
 # ------------------------------------------------------------------ high-quality pass (option 2)
 STYLE_HQ = "storybook 2D animation, hand-painted illustration, thin brown outlines, cel shading, rim light"
 NEG_HQ = ("photo, 3d render, realistic, anime, chibi, deformed, bad anatomy, extra limbs, extra fingers, two heads, text, "
-          "shirt, robe, belt buckle, strap, flowers, ground, scenery, shadow on floor")
+          "shirt, robe, belt, buckle, gold, metal, jewelry, strap, flowers, ground, scenery, glow, aura")
 BG_HQ = np.array([0.86, 0.88, 0.86], np.float32)
 
 
 def _cutout(im, sil, Wc):
-    """Character mask from: distance to the flat background colour, inside a generous zone around the pose guide."""
-    d = np.linalg.norm(im - BG_HQ, axis=2)
+    """Character mask: flood the real background (and its pale glow) in from the image border, then keep the largest blob
+    inside a generous zone around the pose guide."""
+    h, w = im.shape[:2]
+    border = np.concatenate([im[:8].reshape(-1, 3), im[-8:].reshape(-1, 3), im[:, :8].reshape(-1, 3), im[:, -8:].reshape(-1, 3)])
+    bg = np.median(border, 0)
+    d = np.linalg.norm(im - bg, axis=2)
+    hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32) / 255
+    bgish = ((d < 0.16) | ((hsv[..., 2] > 0.74) & (hsv[..., 1] < 0.30) & (d < 0.32))).astype(np.uint8)
+    n, lab = cv2.connectedComponents(bgish)
+    edge_labels = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    bgmask = np.isin(lab, list(edge_labels))
+    kp = max(5, int(Wc * 0.035)) | 1; protect = cv2.dilate((sil > 0.3).astype(np.uint8), np.ones((kp, kp), np.uint8)) > 0
+    bgmask = bgmask & ~(protect & (d > 0.12))             # pale hair/beard/cape inside the figure is never background
     k = max(5, int(Wc * 0.07)) | 1; zone = cv2.dilate((sil > 0.3).astype(np.uint8), np.ones((k, k), np.uint8))
-    fg = ((d > 0.09) & (zone > 0)).astype(np.uint8)
-    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    fg = ((~bgmask) & (zone > 0)).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(fg)
     if n > 1: fg = (lab == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
     filled = fg.copy(); cnts, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); cv2.drawContours(filled, cnts, -1, 1, -1)
-    edge = filled & (cv2.erode(filled, np.ones((13, 13), np.uint8)) == 0)
-    glow = edge & ((d < 0.2) | (im.mean(2) > 0.80)); filled = (filled & ~glow).astype(np.uint8)
-    filled = cv2.morphologyEx(filled, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-    er = max(2, int(Wc / 200)); filled = cv2.erode(filled, np.ones((2 * er + 1, 2 * er + 1), np.uint8))
+    er = max(2, int(Wc / 260)); filled = cv2.erode(filled, np.ones((2 * er + 1, 2 * er + 1), np.uint8))
     return cv2.GaussianBlur(filled.astype(np.float32), (0, 0), 0.9)
 
 
@@ -154,7 +162,7 @@ def describe_hq(pose, view, arms, white, beard, cape):
     v = {"back": "from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
     p = {"seat": "sitting cross-legged", "stand": "standing"}[pose]
     a = {"raise": ", fist raised", "offer": ", holding basket of fish", "knees": ""}.get(arms if isinstance(arms, str) else arms[1], "")
-    return f"full body {who}, bare chest, {dress}, green flax kilt, {p}{a}, {v}, copper skin"
+    return f"full body {who}, bare chest, {dress}, green flax kilt tied with woven cord, {p}{a}, {v}, copper skin"
 
 
 def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=False, beard=None, seed=0, light=(-0.6, -0.5),
@@ -162,7 +170,7 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
     if fill is not None:
         return paint(height, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride, fill=fill)
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 1)).encode()).hexdigest()[:16]
+    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4)).encode()).hexdigest()[:16]
     fn = os.path.join(CACHE, "hq_" + key + ".png")
     if not os.path.exists(fn):
         import torch
@@ -175,7 +183,7 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
         sil = np.zeros((Hc, Wc), np.float32); sil[y0:y0 + hh, x0:x0 + ww] = g[..., 3]
         prompt = describe_hq(pose, view, arms, white, beard, cape) + ", plain grey background, " + STYLE_HQ
         out = pipe()(prompt, image=Image.fromarray((can * 255).astype(np.uint8)), negative_prompt=NEG_HQ, strength=strength,
-                     num_inference_steps=steps, guidance_scale=1.5, generator=torch.manual_seed(3000 + seed)).images[0]
+                     num_inference_steps=steps, guidance_scale=2.0, generator=torch.manual_seed(3000 + seed)).images[0]
         im = np.asarray(out, np.float32) / 255
         alpha = _cutout(im, sil, Wc)
         hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)

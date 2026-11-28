@@ -78,7 +78,7 @@ def person(kind="stand_back", s=1.0, cloak=FLAX, skin=SKIN, hair=HAIR, light=(1.
     pose = "seat" if kind == "seat_back" else "stand"
     view = view or {"seat_back": "back", "stand_back": "back", "stand_front": "front"}.get(kind, "3q")
     arms = "knees" if pose == "seat" else (["down", "raise"] if arm == "raise" else ("offer" if arm == "offer" else "down"))
-    f = paintchar.paint(hgt, pose=pose, view=view, arms=arms, cape=_cape_index(cloak), white=white,
+    f = paintchar.paint_hq(hgt, pose=pose, view=view, arms=arms, cape=_cape_index(cloak), white=white,
                       beard=("full" if white else "short") if beard else None, seed=int(seed) % 997, light=light,
                       rim_col=rim or "#E8C8A0", bow=0.6 * bowed)
     return f
