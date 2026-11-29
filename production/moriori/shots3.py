@@ -38,6 +38,16 @@ def F(h, seed, **kw): return paintchar.paint_hq(int(h), seed=seed, **kw)
 def P(prompt, h, seed=0, aspect=1.0): return props.prop(prompt, int(h), seed=seed, aspect=aspect)
 
 
+def ISO(prompt, h, seed=0, aspect=1.0):
+    """Prop that must be a cut-out object: ask for isolation; if the cut still fills its box, feather it into a ragged painted vignette."""
+    im = P(prompt + ", isolated on a plain light grey background, no sky, no landscape, no scenery", h, seed, aspect)
+    a = im[..., 3]
+    if (a > 0.5).mean() > 0.8:
+        hh, ww = a.shape; m = warp(ellipse_mask(hh, ww, ww / 2, hh / 2, ww * 0.47, hh * 0.46), min(hh, ww) * 0.05, 60, seed + 5)
+        im = im.copy(); im[..., 3] = a * cv2.GaussianBlur(m.astype(np.float32), (0, 0), min(hh, ww) * 0.02)
+    return im
+
+
 def tint(img, col, amt):
     o = img.copy(); o[..., :3] = o[..., :3] * (1 - amt) + hexc(col) * amt; return o
 
@@ -133,7 +143,7 @@ def s06():
     t0, t1 = 163.4, 172.2; w, h = W + 300, H + 100
     bg = sets.coast(w, h, [(0, "#14141E"), (0.5, "#3A3A4E"), (1, "#5A5A62")], 601, clouds=10, cloud_col="#4A4A5A", under="#1A1A24",
                     lands=[(sets.hills(w, 800, 60, 3), "#3A4A2E", "#1E2A16", "#5A6A3E")])
-    tree = P("single huge ancient tree trunk with a human figure carved into the bark, dendroglyph", 1000, 11, 0.8)
+    tree = ISO("single huge ancient kopi tree with a human figure carved into the bark, whole tree with roots", 1000, 12, 0.8)
     title = Title(["NUNUKU'S", "LAW"], "#F2E2B8", C("कानून", 170.3) - 0.6, 1160, 470, size=120, scales=[0.8, 1.2], seed=71)
     fx = [FX("rain", seed=6, n=380, col="#9AA0B0"), FX("lightning", times=[163.6, C("अंतरियां", 166.4), 167.9], x=1500, y1=500)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 60, H / 2 + 50, 1.0), (t1, W / 2 + 150, H / 2 + 30, 1.1)], [S(tree, 1160, 1120, p=1.0)], fx=fx, labels=[title], name="law")
@@ -253,7 +263,7 @@ def s13():
 
 @shot("S14_chatham", 220.1, ("wipe", 0.8))
 def s14():
-    t0, t1 = 220.1, 223.6; w, h = W + 900, H
+    t0, t1 = 220.1, 223.6; w, h = W + 900, H + 100
     bg = sets.coast(w, h, [(0, "#5A9AD0"), (0.6, "#D6E6EA"), (1, "#E8F0EE")], 1401, sea=(720, SEA_DAY), clouds=9)
     sh = ship(820, 2)
     tab = Tab(kit.tab("HMS CHATHAM", "#E8862F", "#9E4A1C", 60, 6), C("HMS", 222.1) - 0.3, 1100, 120)
@@ -474,7 +484,7 @@ def s28():
 def s29():
     t0, t1 = 312.4, 320.3; w, h = W + 300, H
     bg = sets.whare(w, h, 2901, glow=(1150, 820, 480))
-    ch = F(560, 29001, pose="kneel", view="3qr", arms=["down", "reach"], who=MAORI_CHIEF + ", kneeling, drawing in the sand with a stick")
+    ch = F(600, 29002, view="3qr", arms=["down", "point"], who=MAORI_CHIEF + ", pointing down at a drawing on the ground")
     sit = [F(330, 29010 + k, pose="seat", view=["3q", "3qr", "back"][k % 3], who=MAORI) for k in range(4)]
     isle = np.zeros((260, 520, 4), np.float32); Li = Layer(260, 520); Li.line([(40, 150), (120, 70), (260, 50), (400, 90), (480, 160), (380, 220), (220, 210), (90, 200), (40, 150)], 6, "#F2DCA8", taper=(1, 1, 1)); isle = Li.img
     fish = P("simple chalk line drawing of a fish", 70, 122, 2.0)
@@ -489,7 +499,7 @@ def s29():
 def s30():
     t0, t1 = 320.3, 327.5; w, h = W + 700, H + 60
     bg = sets.coast(w, h, [(0, "#7A8A9A"), (0.55, "#C8CCC8"), (1, "#C8CCC4")], 3001, sea=(600, SEA_GREY), clouds=7,
-                    lands=[(sets.hills(w, 600, 100, 30), "#4A5A44", "#2A3428", "#6A7A5A")])
+                    lands=[([(1900, 610), (2200, 470), (2500, 440), (w + 60, 500), (w + 60, 640), (1900, 640)], "#4A5A44", "#2A3428", "#6A7A5A")])
     rod = ship(560, 6, "brig"); waka = P("Maori war canoe full of paddling warriors, side view", 170, 131, 3.0)
     sp = [S(rod, 1500, 860, sway=0.8, p=0.9)]
     sp += [S(waka, -300 - k * 400, 960 + 40 * k, path=[(t0, -300 - k * 420, 960 + 40 * k), (325.5, 900 - k * 300, 940 + 40 * k)], p=1.0 + 0.1 * k, bob=(4, 0.8), seed=k) for k in range(3)]
@@ -735,13 +745,13 @@ def s47():
 def s48():
     t0, t1 = 457.3, 465.5; w, h = W + 300, H + 100
     bg = sets.room(w, h, 4801, wall="#8A7458", wall2="#5A4A38", windows=[(300, 120, 200, 420), (1700, 120, 200, 420)])
-    bench = P("tall dark wooden judge's bench in a courtroom, front view", 520, 201, 2.0)
+    bench = ISO("single tall dark wooden judge's bench desk, front view", 520, 203, 2.0)
     judge = F(520, 48001, view="front", arms=["down", "staff"], who="British colonial judge 1870, black robe, white curled wig, stern")
     gavel = P("single wooden judge's gavel", 120, 202, 1.4)
     el = F(380, 48002, view="back", white=True, beard="full", who=ELDER + ", standing small, seen from behind")
     tg = C("नियम", 462.4)
     doc = sets.parchment(300, 380, 4803); m, _ = pt.text_mask("1840", pt.F_MARKER, 90, pad=6); tp = pt.paint_text(m, "#B8302A", 3); over(doc, tp, 150 - tp.shape[1] // 2, 140)
-    sp = [S(judge, 1150, 700, breathe=0.01), S(bench, 1150, 1000), S(gavel, 1420, 560, anchor="center", rot=[(t0, -20), (tg - 0.3, -40), (tg, 10), (tg + 0.3, -20)]),
+    sp = [S(judge, 1150, 880, breathe=0.01), S(bench, 1150, 1000), S(gavel, 1420, 560, anchor="center", rot=[(t0, -20), (tg - 0.3, -40), (tg, 10), (tg + 0.3, -20)]),
           S(el, 1150, 1180, p=1.2), S(doc, 600, 700, anchor="center", t_in=C("1840", 464.0) - 0.4, intro="drop", dur=0.4, rot=[(t0, -8)], shadow=0.5)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 150, H / 2 + 80, 1.0), (t1, W / 2 + 150, H / 2 + 60, 1.1)], sp, fx=[FX("flash", times=[tg])], name="court")
 
@@ -869,7 +879,7 @@ def s56():
     t0, t1 = 514.5, 521.3; w, h = W + 400, H + 60
     bg = sets.coast(w, h, [(0, "#6AA0D0"), (0.55, "#D8E8F0"), (1, "#D8E8F0")], 5601, sea=(600, SEA_DAY), clouds=7,
                     lands=[([(-60, 720), (w + 60, 700), (w + 60, h + 60), (-60, h + 60)], "#6A9A44", "#3A6A24", "#9AC066")])
-    mar = P("modern Maori marae meeting house with carved red front gable and veranda, front view, New Zealand", 520, 261, 1.6)
+    mar = ISO("single modern Maori marae meeting house with carved red front gable and veranda, front view", 520, 262, 1.6)
     ppl = [F(300, 56001 + k, view="back", who=["modern Polynesian man in a black jacket, seen from behind", "modern Polynesian woman in a green dress, seen from behind", "Polynesian child in a red jacket, seen from behind"][k % 3], stride=0.4) for k in range(5)]
     sp = [S(mar, 1200, 760, t_in=t0 + 0.3, intro="grow", dur=2.0)]
     sp += [S(im, 500 + k * 260, 1000, path=[(t0, 400 + k * 280, 1060), (t1, 700 + k * 200, 930)], bob=(4, 1.4), p=1.1, seed=k) for k, im in enumerate(ppl)]
@@ -915,7 +925,7 @@ def s58():
 def s59():
     t0, t1 = 537.5, 543.7; w, h = W + 400, H + 60
     bg = sets.coast(w, h, [(0, "#5A90C8"), (0.55, "#D0E0E8"), (1, "#D8E4E8")], 5901, clouds=8, lands=[(sets.hills(w, 820, 20, 59), "#6A8A4A", "#3A5A28", "#8AAA66")])
-    bh = P("New Zealand parliament buildings in Wellington, round beehive building beside a stone parliament house, front view", 640, 271, 1.7)
+    bh = ISO("New Zealand parliament buildings, round beehive building beside a stone parliament house, front view", 640, 272, 1.7)
     sp = [S(bh, 1150, 900, breathe=0.0)]
     tab = Tab(kit.tab("2021", "#E04A9C", "#7A3B9E", 58, 59), C("2021", 538.6) - 0.2, 120, 90)
     return Shot(t0, t1, bg, [(t0, W / 2 + 200, H / 2 + 60, 1.12), (t1, W / 2 + 200, H / 2 + 30, 1.0)], sp, labels=[tab], fx=[FX("birds", y=200, count=6, seed=59)], name="parliament")

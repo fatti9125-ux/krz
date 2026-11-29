@@ -64,7 +64,8 @@ def whare(w, h, seed, glow=None, dark=0.0):
         x = 160 + k * 520; L.part(shape(h, w, [(x - 70, h * 0.06), (x + 70, h * 0.06), (x + 70, h * 0.76), (x - 70, h * 0.76)], smooth=False), "#7A3A22", "#4A2012", (-0.6, -0.4), 8, seed + k, line="#1A0A04", lw=3, hi="#A05432")
         for j in range(9):
             y = h * 0.1 + j * h * 0.072; L.line([(x - 50, y), (x, y + 30), (x + 50, y)], 6, "#E8D8B0" if j % 2 else "#1A0A04", taper=(1, 1, 1))
-        L.fill(ell(h, w, x, h * 0.16, 26, 34), "#F2EAD8"); L.fill(ell(h, w, x - 10, h * 0.16, 9, 11), "#2A1808"); L.fill(ell(h, w, x + 10, h * 0.16, 9, 11), "#2A1808")
+        th = np.linspace(0, 4.2 * np.pi, 60); r = 4 + 30 * th / th[-1]                 # koru spiral, not a face
+        L.line([(x + float(rr * np.cos(a)), h * 0.16 + float(rr * np.sin(a))) for a, rr in zip(th, r)], 6, "#E8D8B0", taper=(1, 1, 1))
     for k in range(int(w / 300) + 2):                      # rafters (heke) with kowhaiwhai scroll pattern
         x = k * 300; L.line([(x, 0), (x + 240, h * 0.08)], 26, "#6A3A20", taper=(1, 1, 1)); L.line([(x + 40, 6), (x + 200, h * 0.06)], 4, "#E8D8C0", taper=(1, 1, 1))
     img = over(img, L.finish(seed + 7))
