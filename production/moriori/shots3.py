@@ -942,12 +942,12 @@ def s59():
 @shot("S60_apology", 543.7, ("bleed", 0.7))
 def s60():
     t0, t1 = 543.7, 550.4; w, h = W + 300, H
-    bg = sets.whare(w, h, 6001, glow=(1100, 500, 900))
+    bg = sets.room(w, h, 6001, wall="#6E8A62", wall2="#4A6440", floor="#3E5A34", panel="#6A4A2E", windows=[(260, 90, 180, 440), (1000, 70, 200, 470), (1800, 90, 180, 440)])   # debating chamber, green
     mn = F(620, 60001, view="3qr", bow=0.45, arms=["chest", "down"], who="New Zealand government minister 2021, dark suit, head bowed, hand on heart")
     els = [F(600, 60002, view="3q", white=True, beard="full", who="Moriori elder 2021, white hair and beard, dark jacket with a feather cloak over the shoulders"),
            F(580, 60003, view="3q", who="Moriori woman elder 2021, grey hair, black dress, feather cloak over the shoulders")]
-    doc = shots2.document(["MORIORI CLAIMS", "SETTLEMENT ACT", "2021"], w=300, h=380, seed=61)
-    sp = [S(els[0], 560, 1000), S(els[1], 820, 1010, seed=2), S(mn, 1480, 1000, breathe=0.01), S(doc, 1060, 900, anchor="center", t_in=C("कानून", 548.4) - 0.6, intro="drop", dur=0.5, rot=[(t0, 6)], shadow=0.5)]
+    doc = shots2.document(["MORIORI CLAIMS", "SETTLEMENT ACT", "2021"], w=520, h=380, seed=61)
+    sp = [S(els[0], 560, 1000), S(els[1], 820, 1010, seed=2), S(mn, 1480, 1000, breathe=0.01), S(doc, 1060, 720, anchor="center", t_in=C("कानून", 548.4) - 0.6, intro="drop", dur=0.5, rot=[(t0, 6)], shadow=0.5)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 150, H / 2, 1.04), (t1, W / 2 + 150, H / 2, 1.1)], sp, name="apology")
 
 
