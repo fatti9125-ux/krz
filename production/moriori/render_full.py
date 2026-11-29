@@ -10,27 +10,55 @@ END = 609.5
 G = render_m.G; X = {}
 
 
-def build():
-    t0 = time.time(); render_m.build()
-    SEQ, T = shots2.build_seq(); X["T"] = T
-    C = shots2.cue
-    # reprises of part-1 scenes (same characters), inserted in time order
-    rep = [("AM_field", 387.9, ("field", lambda t: G["field"].frame(t, 387.9 - 1.0))), ("AN_young", 394.5, ("young", lambda t: G["young"].frame(t - 394.5 + 38.2))),
-           ("AP_bowed", 408.3, ("bowed", lambda t: G["bowed"].frame(t, 408.3 - 1.0))), ("BB_ancestors", 585.4, ("elder", lambda t: G["elder"].frame(t - 585.4 + 51.5))),
-           ("BC_end", 590.4, ("family", lambda t: G["family"].frame(min(t - 590.4 + 124.5, 124.5 + 14.0))))]
-    seq = [(n, t, (lambda o: (lambda t: o.frame(t)))(obj), tr) for (n, t, obj, tr) in SEQ] + [(n, t, fn, "bleed") for (n, t, (_, fn)) in rep]
-    seq.sort(key=lambda s: s[1]); X["seq"] = seq
+def _free_pipe():
+    import gc, paintchar
+    paintchar._P = None; gc.collect()
+
+
+def build_index():
+    SEQ, T = shots2.build_seq(); X["T"] = T; C = shots2.cue
+    rep = [("AM_field", 387.9, lambda: shots.Field(False), lambda o, t: o.frame(t, 387.9 - 1.0)),
+           ("AN_young", 394.5, lambda: shots.YoungMen(), lambda o, t: o.frame(t - 394.5 + 38.2)),
+           ("AP_bowed", 408.3, lambda: shots.Field(True), lambda o, t: o.frame(t, 408.3 - 1.0)),
+           ("BB_ancestors", 585.4, lambda: shots.Elder(), lambda o, t: o.frame(t - 585.4 + 51.5)),
+           ("BC_end", 590.4, lambda: shots.Family(), lambda o, t: o.frame(min(t - 590.4 + 124.5, 124.5 + 14.0)))]
+    seq = [(n, t, fac, (lambda o, t: o.frame(t)), tr) for (n, t, fac, tr) in SEQ] + [(n, t, fac, fr, "bleed") for (n, t, fac, fr) in rep]
+    seq.sort(key=lambda s: s[1]); X["seq"] = seq; X["objs"] = {}
     X["tabs"] = dict(awa=kit.tab("TE AWAPĀTIKI", "#E8862F", "#9E4A1C", 60, 71), end1=kit.title_layer(["PEACE IS", "NOT WEAKNESS"], [0.8, 1.0], "#F07A2A", 150, 20, 91))
     X["cue"] = dict(law=C("कानून", 171.05) - 0.6, musket=C("Musket", 280.9) - 0.3, end=C("कमजोरी", 600.3) - 1.2)
-    print(f"built all in {time.time() - t0:.0f}s; {len(seq)} new scenes", flush=True)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    G.setdefault("vig", (1 - 0.2 * np.clip((np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)) - 0.55) / 0.9, 0, 1) ** 1.6)[..., None])
+    G.setdefault("tex", pt.paper(H, W, 77, "#FFFFFF")); G.setdefault("bleed", kit.noise(H, W, 160, 5, 4) * 0.8 + np.linspace(0, 0.2, W, dtype=np.float32)[None, :])
+
+
+def idx_at(t):
+    return max(k for k, s in enumerate(X["seq"]) if s[1] <= t) if t >= X["seq"][0][1] else -1
+
+
+def ensure(t0, t1):
+    """Build exactly the scenes needed for [t0, t1] (incl. the previous one for the bleed); drop the rest."""
+    need = set(); a, b = idx_at(max(t0 - 0.7, 0)), idx_at(t1)
+    for k in range(max(a, 0), b + 1): need.add(k)
+    if a >= 0 and a - 1 >= 0 and X["seq"][a][1] > t0 - 0.7: need.add(a - 1)
+    for k in list(X["objs"]):
+        if k not in need: del X["objs"][k]
+    import gc; gc.collect()
+    for k in sorted(need):
+        if k not in X["objs"]:
+            t_ = time.time(); X["objs"][k] = X["seq"][k][2](); print(f"  built {X['seq'][k][0]} {time.time() - t_:.0f}s", flush=True)
+    if t0 < 127.6 + 0.7 and "part1" not in G: render_m.build(); G["part1"] = True
+    _free_pipe()
+
+
+def fr(k, t):
+    return np.asarray(X["seq"][k][3](X["objs"][k], t), np.float32)[..., :3]
 
 
 def scene_at(t):
     if t < 127.6: return "part1", render_m.scene(t)[1]
-    seq = X["seq"]; i = max(k for k, s in enumerate(seq) if s[1] <= t)
-    name, st, fn, tr = seq[i]; f = np.asarray(fn(t), np.float32)[..., :3]
+    i = idx_at(t); name, st, fac, frm, tr = X["seq"][i]; f = fr(i, t)
     if tr == "bleed" and t < st + 0.6:
-        prev = np.asarray(render_m.scene(t)[1] if i == 0 else seq[i - 1][2](t), np.float32)[..., :3]
+        prev = np.asarray(render_m.scene(t)[1], np.float32)[..., :3] if i == 0 else fr(i - 1, t)
         f = kit.bleed(prev, f, (t - st) / 0.6, G["bleed"])
     return name, f
 
@@ -70,10 +98,15 @@ def nframes(p):
 
 
 def main():
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); build()
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); build_index()
+    if "--prepaint" in sys.argv:                                # paint every cast member, one scene at a time (low memory)
+        for k, s in enumerate(X["seq"]):
+            t_ = time.time(); o = s[2](); del o; import gc; gc.collect(); print(f"prepaint {s[0]} {time.time() - t_:.0f}s", flush=True)
+        return
     if "--stills" in sys.argv:
         ts = [float(x) for x in sys.argv[sys.argv.index("--stills") + 1].split(",")]; ims = []
         for t in ts:
+            ensure(t, t)
             im = render_frame(int(round(t * 24))).copy(); cv2.putText(im, f"{t:.1f}s {scene_at(t)[0]}", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (255, 255, 0), 3)
             ims.append(cv2.resize(im, (640, 360), interpolation=cv2.INTER_AREA))
         while len(ims) % 4: ims.append(np.zeros_like(ims[0]))
@@ -81,14 +114,16 @@ def main():
     N = int(END * 24); CH = 480; chunks = list(range(0, N, CH))
     if "--chunks" in sys.argv: a, b = map(int, sys.argv[sys.argv.index("--chunks") + 1].split(":")); chunks = chunks[a:b]
     import multiprocessing as mp
-    with mp.get_context("fork").Pool(int(os.environ.get("KRZ_WORKERS", "4"))) as pool:
+    if True:
         for c0 in chunks:
             c1 = min(N, c0 + CH); fn = os.path.join(out, f"chunk_{c0:06d}.mp4")
             if os.path.exists(fn) and nframes(fn) == c1 - c0: continue
+            ensure(c0 / 24.0, c1 / 24.0)
             t0 = time.time(); tmp = fn + ".part.mp4"
             ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "24", "-i", "-",
                                    "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
-            for im in pool.imap(render_frame, range(c0, c1), chunksize=4): ff.stdin.write(im.tobytes())
+            with mp.get_context("fork").Pool(int(os.environ.get("KRZ_WORKERS", "4"))) as pool:
+                for im in pool.imap(render_frame, range(c0, c1), chunksize=4): ff.stdin.write(im.tobytes())
             ff.stdin.close(); ff.wait(); os.replace(tmp, fn); print(f"chunk {c0}-{c1} {time.time() - t0:.0f}s", flush=True)
     print("done", flush=True)
 

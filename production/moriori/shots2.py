@@ -362,26 +362,26 @@ def build_seq():
     SEQ = []
     nz_hills = [(-60, 760), (400, 690), (900, 700), (1500, 740), (2100, 720), (2800, 760), (2800, 1200), (-60, 1200)]
     # 1. early wars (127.6-142.2)
-    SEQ.append(("Q_war", 127.6, Ink(127.6, 301, sil=[(260, 1.7, "club", 0.6, 127.9, None), (560, 1.9, "club", 0.0, 128.2, None), (1100, 2.1, "club", 0.6, 128.5, None),
+    SEQ.append(("Q_war", 127.6, lambda: Ink(127.6, 301, sil=[(260, 1.7, "club", 0.6, 127.9, None), (560, 1.9, "club", 0.0, 128.2, None), (1100, 2.1, "club", 0.6, 128.5, None),
                                                       (1420, 1.8, "club", 0.0, 128.8, None), (1750, 1.6, "club", 0.6, 129.1, None)], huts=(400, 1500),
                                        flash=(C("मारे", 137.5),)), "bleed"))
     # 2. Nunuku name (142.2-149.4)
     nun = dict(head=dict(hair="topknot", beard="full", age=0.75, jaw=1.15, nose=1.1, brow=1.3, skin=kit.SKIN, hair_col=("#7A7470", "#4A4440", "#A8A29E", "#1E1A18"), cloth=kit.SEAL, blush=0.1),
                yaw=-0.35, x=620, y=40, prompt="wise Polynesian chief with grey topknot and grey beard, feather in hair, fur cape, determined face", size=1040)
-    SEQ.append(("R_nunuku", 142.2, Portrait(142.2, [nun], [(0, "#2A1020"), (0.5, "#7A2A2A"), (1, "#C8602E")], 311,
+    SEQ.append(("R_nunuku", 142.2, lambda: Portrait(142.2, [nun], [(0, "#2A1020"), (0.5, "#7A2A2A"), (1, "#C8602E")], 311,
                                             tabs=[(("NUNUKU-WHENUA", "#E8862F", "#9E4A1C", 66, 21), C("नुनुकू", 148.1) + 0.05, 140, 300)], blinks=(145.0, 147.2)), "bleed"))
     # 3. Nunuku stands between the fighters (149.4-163.4)
     figs = [dict(h=430, seed=501, x=1080, y=920, white=False, view="front", arms=["down", "raise"], who="wise Polynesian chief with grey topknot and grey beard, fur cape, green flax kilt")]
     for k, x in enumerate((300, 470, 640)): figs.append(dict(h=360 - k * 10, seed=510 + k, x=x, y=900 + k * 8, view="3q", arms="down", who="angry Polynesian warrior with topknot, holding a wooden club, flax kilt"))
     for k, x in enumerate((1520, 1690, 1860)): figs.append(dict(h=360 - k * 10, seed=520 + k, x=x, y=900 + k * 8, view="3qr", arms="down", who="angry Polynesian warrior with topknot, holding a wooden spear, flax kilt"))
-    SEQ.append(("S_stand", 149.4, Land(149.4, 163.4, [(0, "#4A3A5A"), (0.4, "#B8706A"), (0.6, "#F0B080"), (1, "#F0B080")], 321, sea=(640, ("#C08A7A", "#6A5A7A", "#3A3A5A")),
+    SEQ.append(("S_stand", 149.4, lambda: Land(149.4, 163.4, [(0, "#4A3A5A"), (0.4, "#B8706A"), (0.6, "#F0B080"), (1, "#F0B080")], 321, sea=(640, ("#C08A7A", "#6A5A7A", "#3A3A5A")),
                                        lands=[(nz_hills, "#6A6A3A", "#44441E", "#9A9A5A", ("#8A8A4A", "#6A6A3A", "#B0B070"))], figs=figs, cam=(80, 300, 1.0, 1.08), fx=("embers",)), "bleed"))
     # 4. Nunuku's Law (163.4-172.2)
     clubs = Layer(H, W + 400); rng = np.random.default_rng(5)
     for k in range(18):
         x = rng.uniform(200, 2100); y = rng.uniform(930, 1040); a = rng.uniform(-0.3, 0.3); ln = rng.uniform(130, 200)
         clubs.line([(x, y), (x + ln * np.cos(a), y + ln * np.sin(a))], rng.uniform(10, 14), "#6A4828", taper=(0.7, 1, 1.5))
-    law = Land(163.4, 172.2, [(0, "#3A4A6E"), (0.45, "#C8907A"), (0.62, "#F6C88A"), (1, "#F6C88A")], 331, sea=(660, ("#E8B890", "#7A8AA0", "#4A5A7A")),
+    law = lambda: Land(163.4, 172.2, [(0, "#3A4A6E"), (0.45, "#C8907A"), (0.62, "#F6C88A"), (1, "#F6C88A")], 331, sea=(660, ("#E8B890", "#7A8AA0", "#4A5A7A")),
                lands=[([(-60, 880), (600, 840), (1400, 860), (2300, 880), (2300, 1200), (-60, 1200)], "#7A6A3A", "#4E4226", "#A89060", ("#9A8A4A", "#7A6A3A", "#C8B070"))],
                props=[(clubs.finish(3), 0, 0)], cam=(40, 300, 1.0, 1.05))
     T["law_title"] = kit.title_layer(["NUNUKU'S", "LAW"], [0.8, 1.0], "#E86A2A", 190, 26, 81)
@@ -392,12 +392,12 @@ def build_seq():
     v2 = blob_art(cw, 1060, 520, 320, 260, "#E8C890", 2, [(fig(320, 532, view="front", who=M_WOMAN), 980, 700), (fig(210, 533, view="front", who=M_CHILD), 1120, 700)])
     v3 = blob_art(cw, 1700, 520, 320, 260, "#B8D0A0", 3, [(fig(300, 534, pose="seat", view="3q", white=True, beard="full", cape=1), 1620, 690), (fig(290, 535, pose="seat", view="3qr", cape=0), 1800, 690)])
     v4 = blob_art(cw, 2320, 520, 320, 260, "#D8B0A0", 4, [(fig(340, 536, view="3q", arms=["down", "raise"], cape=2), 2320, 700)])
-    SEQ.append(("U_life", 172.2, Montage(172.2, 183.4, [(v1, 420, 520, 320, 260, 172.4), (v2, 1060, 520, 320, 260, 174.4), (v3, 1700, 520, 320, 260, 177.0), (v4, 2320, 520, 320, 260, 179.6)], 341), "bleed"))
+    SEQ.append(("U_life", 172.2, lambda: Montage(172.2, 183.4, [(v1, 420, 520, 320, 260, 172.4), (v2, 1060, 520, 320, 260, 174.4), (v3, 1700, 520, 320, 260, 177.0), (v4, 2320, 520, 320, 260, 179.6)], 341), "bleed"))
     # 6. the staff duel (183.4-192.4)
     duel = [dict(h=470, seed=541, x=760, y=960, view="3q", arms=["down", "raise"], who="Polynesian man holding a long wooden staff, topknot, flax kilt"),
             dict(h=470, seed=542, x=1180, y=960, view="3qr", arms=["down", "raise"], who="Polynesian man holding a long wooden staff, topknot, flax kilt")]
     crowd = kit.crowd_seated(W + 400, H + 60, 3, 31, 640, 760, s0=0.3, s1=0.5)
-    SEQ.append(("V_duel", 183.4, Land(183.4, 192.4, [(0, "#7A9AB8"), (0.5, "#C8D2D2"), (1, "#C8D2D2")], 351, sea=(560, ("#8AA0A2", "#6A8A90", "#4E727E")),
+    SEQ.append(("V_duel", 183.4, lambda: Land(183.4, 192.4, [(0, "#7A9AB8"), (0.5, "#C8D2D2"), (1, "#C8D2D2")], 351, sea=(560, ("#8AA0A2", "#6A8A90", "#4E727E")),
                                       lands=[([(-60, 600), (800, 570), (1600, 590), (2400, 600), (2400, 1200), (-60, 1200)], "#7C8A56", "#5A6840", "#A2AE70", ("#8E9A60", "#6E7C48", "#B0B880"))],
                                       props=[(crowd, 0, 0)], figs=duel, cam=(120, 260, 1.02, 1.1)), "bleed"))
     T["blood_t"] = C("खून", 189.8)
@@ -405,53 +405,53 @@ def build_seq():
     emp = blob_art(cw, 600, 520, 420, 300, "#6A2A2A", 11, [(kit.silhouette_person(1.4, "#1A0A0A", "musket", k), 380 + k * 110, 720) for k in range(5)])
     isl = blob_art(cw, 1650, 520, 420, 300, None, 12, [(fig(260, 551, view="front", cape=3), 1600, 700), (fig(240, 552, view="front", who=M_WOMAN), 1700, 700)],
                    sky=([(0, "#7AB8D8"), (0.6, "#E8F0E8"), (1, "#E8F0E8")], 640, ("#6EA2B0", "#3E7890", "#2A5A78")))
-    SEQ.append(("W_world", 192.4, Montage(192.4, 207.6, [(emp, 600, 520, 420, 300, 192.6), (isl, 1650, 520, 420, 300, C("कोने", 202.0) - 0.5)], 361, pan=600), "bleed"))
+    SEQ.append(("W_world", 192.4, lambda: Montage(192.4, 207.6, [(emp, 600, 520, 420, 300, 192.6), (isl, 1650, 520, 420, 300, C("कोने", 202.0) - 0.5)], 361, pan=600), "bleed"))
     # 8. peace won't last (207.6-213.2)
-    SEQ.append(("X_calm", 207.6, Land(207.6, 213.2, [(0, "#5A7AA8"), (0.4, "#C8A8A8"), (0.58, "#F6C88A"), (1, "#FBE0A8")], 371, sea=(600, ("#E8B890", "#7A8AA0", "#4A5A7A")),
+    SEQ.append(("X_calm", 207.6, lambda: Land(207.6, 213.2, [(0, "#5A7AA8"), (0.4, "#C8A8A8"), (0.58, "#F6C88A"), (1, "#FBE0A8")], 371, sea=(600, ("#E8B890", "#7A8AA0", "#4A5A7A")),
                                       lands=[([(-60, 820), (700, 760), (1400, 780), (2200, 800), (2200, 1200), (-60, 1200)], "#7A6A3A", "#4E4226", "#A89060", ("#9A8A4A", "#7A6A3A", "#C8B070"))],
                                       cam=(40, 200, 1.0, 1.04), darken=(C("अमन", 210.8), 2.0, "#2A1A3A", 0.55)), "bleed"))
     # 9. HMS Chatham on the horizon (213.2-226.0)
     watch = [dict(h=330, seed=561, x=1180, y=1000, view="back", cape=3), dict(h=300, seed=562, x=1330, y=1000, view="back", who=M_WOMAN), dict(h=200, seed=563, x=1460, y=1000, view="back", who=M_CHILD)]
     ship = shots.brig(0.55, 7)
-    SEQ.append(("Y_ship", 213.2, Land(213.2, 226.0, [(0, "#8AB0C8"), (0.55, "#D8E2DC"), (1, "#D8E2DC")], 381, sea=(600, ("#7AA6B2", "#4E7890", "#2A5A78")),
+    SEQ.append(("Y_ship", 213.2, lambda: Land(213.2, 226.0, [(0, "#8AB0C8"), (0.55, "#D8E2DC"), (1, "#D8E2DC")], 381, sea=(600, ("#7AA6B2", "#4E7890", "#2A5A78")),
                                       lands=[([(800, 1200), (900, 900), (1300, 860), (1900, 870), (2300, 900), (2300, 1200)], "#6E7C50", "#4A5638", "#98A672", ("#8E9A60", "#6E7C48", "#B0B880"))],
                                       props=[(ship, 380, 600 - ship.shape[0] + 20)], figs=watch, cam=(60, 200, 1.0, 1.1),
                                       tabs=[(("NOVEMBER 1791", "#E04A9C", "#7A3B9E", 58, 5), C("1791", 214.0) + 0.1, 120, 90), (("HMS CHATHAM", "#E8862F", "#9E4A1C", 56, 6), C("HMS", 222.1), 380, 300)]), "bleed"))
     # 10. the claim (226.0-233.8)
     sail = [dict(h=380, seed=571, x=900, y=960, view="3q", who=OFFICER), dict(h=360, seed=572, x=1080, y=960, view="3qr", who=SAILOR), dict(h=350, seed=573, x=760, y=960, view="3q", who=SAILOR)]
     fl = flag_union(); pole = Layer(H, W + 300); pole.line([(1240, 960), (1240, 520)], 8, "#4A2E18", taper=(1, 1, 1)); over(pole.img, fl, 1244, 520)
-    SEQ.append(("Z_claim", 226.0, Land(226.0, 233.8, [(0, "#8AB0C8"), (0.55, "#D8E2DC"), (1, "#D8E2DC")], 391, sea=(620, ("#7AA6B2", "#4E7890", "#2A5A78")),
+    SEQ.append(("Z_claim", 226.0, lambda: Land(226.0, 233.8, [(0, "#8AB0C8"), (0.55, "#D8E2DC"), (1, "#D8E2DC")], 391, sea=(620, ("#7AA6B2", "#4E7890", "#2A5A78")),
                                       lands=[([(-60, 820), (700, 800), (1500, 810), (2300, 830), (2300, 1200), (-60, 1200)], "#D8C08C", "#A8905E", "#F0DCAC")],
                                       props=[(rowboat(), 200, 700), (pole.img, 0, 0)], figs=sail, cam=(40, 200, 1.0, 1.06),
                                       tabs=[(("CHATHAM ISLANDS", "#F2C230", "#B8861E", 56, 7), C("चैथम", 232.0), 1220, 380)]), "bleed"))
     # 11. the net, the shot (233.8-246.7)
     t_shot = C("गोली", 237.5)
-    SEQ.append(("AA_shot", 233.8, Ink(233.8, 401, top="#0A1424", mid="#2A2A4A", glow="#6A4A5A", hot="#C8804A", sil=[(500, 1.9, "musket", 0.0, None, None), (1250, 1.9, None, 0.0, None, t_shot + 0.15)],
+    SEQ.append(("AA_shot", 233.8, lambda: Ink(233.8, 401, top="#0A1424", mid="#2A2A4A", glow="#6A4A5A", hot="#C8804A", sil=[(500, 1.9, "musket", 0.0, None, None), (1250, 1.9, None, 0.0, None, t_shot + 0.15)],
                                      flash=(t_shot,), net=True), "bleed"))
     T["tama_tab"] = (kit.tab("TAMAKARORO", "#E8862F", "#9E4A1C", 60, 9), C("तामा", 239.5))
     # 12. sealers, whalers, sickness (246.7-263.0)
     s1 = blob_art(cw, 500, 520, 380, 280, None, 21, [(shots.brig(0.45, 11), 500, 640)], sky=([(0, "#8AA0B0"), (1, "#D8DCD8")], 600, ("#6E8A9C", "#4E6A7C", "#2E4A5C")))
     s2 = blob_art(cw, 1240, 520, 360, 270, "#B8C8D0", 22, [(fig(300, 581, view="3q", who="whaler sailor 1830s with harpoon, wool cap, striped shirt"), 1240, 700)])
     s3 = blob_art(cw, 1980, 520, 400, 280, "#C8C0B8", 23, [(fig(300, 582, pose="seat", view="3q", cape=1), 1880, 690), (fig(280, 583, pose="seat", view="3qr", who=M_WOMAN), 2080, 690)])
-    SEQ.append(("AB_sick", 246.7, Montage(246.7, 263.0, [(s1, 500, 520, 380, 280, 246.9), (s2, 1240, 520, 360, 270, 249.6), (s3, 1980, 520, 400, 280, C("बिमारियों", 256.6) - 1.0)], 411), "bleed"))
+    SEQ.append(("AB_sick", 246.7, lambda: Montage(246.7, 263.0, [(s1, 500, 520, 380, 280, 246.9), (s2, 1240, 520, 360, 270, 249.6), (s3, 1980, 520, 400, 280, C("बिमारियों", 256.6) - 1.0)], 411), "bleed"))
     T["sick_fade"] = C("फ्लू", 256.0)
     # 13. the news travels west (263.0-276.5)
-    SEQ.append(("AC_news", 263.0, MapG(263.0, 276.5, labels=[(("RĒKOHU", "#E04A9C", "#7A3B9E", 50), 263.4, 183.45, -43.4), (("FOOD · NO FIGHTING", "#F4ECD8", "#B8A880", 40), 264.6, 179.5, -42.2)],
+    SEQ.append(("AC_news", 263.0, lambda: MapG(263.0, 276.5, labels=[(("RĒKOHU", "#E04A9C", "#7A3B9E", 50), 263.4, 183.45, -43.4), (("FOOD · NO FIGHTING", "#F4ECD8", "#B8A880", 40), 264.6, 179.5, -42.2)],
                                        routes=[([(183.1, -43.8), (180.0, -42.6), (176.5, -41.6), (174.9, -41.3)], 263.6, 268.0, "#FFF8E8")], eyes_at=C("गलत", 268.6)), "bleed"))
     # 14. Musket Wars title (276.5-284.0)
-    mw = Land(276.5, 284.0, [(0, "#2A2A3E"), (0.5, "#6A5A6A"), (0.7, "#B87A5A"), (1, "#B87A5A")], 421, lands=[(nz_hills, "#4A4A3A", "#2A2A1E", "#6A6A50")],
+    mw = lambda: Land(276.5, 284.0, [(0, "#2A2A3E"), (0.5, "#6A5A6A"), (0.7, "#B87A5A"), (1, "#B87A5A")], 421, lands=[(nz_hills, "#4A4A3A", "#2A2A1E", "#6A6A50")],
               cam=(40, 300, 1.0, 1.06), fx=("rain",), clouds=10, cloud_col="#6A6A7A", under="#2A2A3A")
     T["musket_title"] = kit.title_layer(["THE", "MUSKET WARS"], [0.6, 1.0], "#E84A2A", 170, 30, 82)
     SEQ.append(("AD_musket", 276.5, mw, "bleed"))
     # 15. traders bring muskets (284.0-292.0)
     tr = blob_art(cw, 900, 520, 520, 330, "#E8C890", 31, [(fig(420, 591, view="3qr", who=TRADER), 760, 760), (fig(420, 592, view="3q", who=M_WARRIOR), 1060, 760)])
-    SEQ.append(("AE_trade", 284.0, Montage(284.0, 292.0, [(tr, 900, 520, 520, 330, 284.2)], 431, pan=300), "bleed"))
+    SEQ.append(("AE_trade", 284.0, lambda: Montage(284.0, 292.0, [(tr, 900, 520, 520, 330, 284.2)], 431, pan=300), "bleed"))
     # 16. the wars (292.0-298.0)
-    SEQ.append(("AF_wars", 292.0, Ink(292.0, 441, sil=[(200, 1.8, "musket", 0.6, None, None), (520, 2.0, "musket", 0.0, None, None), (1000, 2.2, "musket", 0.6, None, None),
+    SEQ.append(("AF_wars", 292.0, lambda: Ink(292.0, 441, sil=[(200, 1.8, "musket", 0.6, None, None), (520, 2.0, "musket", 0.0, None, None), (1000, 2.2, "musket", 0.6, None, None),
                                                       (1400, 1.9, "axe", 0.0, None, None), (1700, 1.7, "musket", 0.6, None, None)], huts=(300, 1200, 1800),
                                      flash=(292.6, 294.1, 295.3)), "bleed"))
     # 17. Ngāti Mutunga / Ngāti Tama map (298.0-312.4)
-    SEQ.append(("AG_tribes", 298.0, MapG(298.0, 312.4, labels=[(("NGĀTI MUTUNGA", "#E8862F", "#9E4A1C", 40), C("गाती", 299.5), 172.6, -38.6), (("NGĀTI TAMA", "#E04A9C", "#7A3B9E", 40), C("गाती", 300.7), 172.6, -39.4),
+    SEQ.append(("AG_tribes", 298.0, lambda: MapG(298.0, 312.4, labels=[(("NGĀTI MUTUNGA", "#E8862F", "#9E4A1C", 40), C("गाती", 299.5), 172.6, -38.6), (("NGĀTI TAMA", "#E04A9C", "#7A3B9E", 40), C("गाती", 300.7), 172.6, -39.4),
                                                                (("TARANAKI", "#F2C230", "#B8861E", 40), C("तराना", 302.9), 174.1, -39.9), (("WELLINGTON", "#F4ECD8", "#B8A880", 40), C("वेलिंग्टन", 306.7), 174.8, -41.9)],
                                          routes=[([(174.2, -39.3), (174.6, -40.1), (174.8, -40.8), (174.8, -41.25)], C("गवा", 305.5), C("वेलिंग्टन", 306.7) + 0.8, "#B8302A")],
                                          focus=(174.6, -40.3, 1.8, 299.0, 302.0)), "bleed"))
@@ -460,24 +460,24 @@ def build_seq():
             dict(h=330, seed=602, x=1240, y=960, pose="seat", view="3qr", who="Maori warrior with tattooed face and topknot, flax cloak"),
             dict(h=470, seed=603, x=960, y=960, view="front", arms=["down", "raise"], who="Maori chief with tattooed face, feather cloak, pointing")]
     fire = Layer(H, W + 300); fire.fill(ell(H, W + 300, 980, 950, 90, 26), "#FFB04A")
-    SEQ.append(("AH_plan", 312.4, Land(312.4, 320.3, [(0, "#0A1430"), (0.5, "#24406A"), (1, "#2A3A5A")], 451, lands=[([(-60, 900), (2300, 900), (2300, 1200), (-60, 1200)], "#3A3424", "#1E1A10", "#5A5034")],
+    SEQ.append(("AH_plan", 312.4, lambda: Land(312.4, 320.3, [(0, "#0A1430"), (0.5, "#24406A"), (1, "#2A3A5A")], 451, lands=[([(-60, 900), (2300, 900), (2300, 1200), (-60, 1200)], "#3A3424", "#1E1A10", "#5A5034")],
                                        props=[(fire.img, 0, 0)], figs=plan, stars=200, cam=(80, 220, 1.02, 1.08), fx=("embers",), grade=("#FF9A40", 0.08)), "bleed"))
     # 19. seizing the Rodney (320.3-335.3)
     rod = shots.brig(0.9, 13); board = [dict(h=330, seed=611 + k, x=1100 + k * 170, y=990, view="3q", who=M_WARRIOR, stride=0.4) for k in range(4)]
-    SEQ.append(("AI_rodney", 320.3, Land(320.3, 335.3, [(0, "#8A9AA8"), (0.55, "#D0D4D0"), (1, "#D0D4D0")], 461, sea=(640, ("#6E8A9C", "#4E6A7C", "#2E4A5C")),
+    SEQ.append(("AI_rodney", 320.3, lambda: Land(320.3, 335.3, [(0, "#8A9AA8"), (0.55, "#D0D4D0"), (1, "#D0D4D0")], 461, sea=(640, ("#6E8A9C", "#4E6A7C", "#2E4A5C")),
                                          lands=[([(900, 1200), (900, 960), (2400, 960), (2400, 1200)], "#6A4A2E", "#3A2414", "#8A6A4A")],
                                          props=[(rod, 200, 680 - rod.shape[0] + 30)], figs=board, cam=(60, 280, 1.0, 1.06),
                                          tabs=[(("NOVEMBER 1835", "#E04A9C", "#7A3B9E", 58, 11), C("1835", 321.2) + 0.1, 120, 90), (("RODNEY", "#E8862F", "#9E4A1C", 56, 12), C("रौडनी", 324.0), 400, 260),
                                                (("≈ 470", "#F4ECD8", "#B8A880", 64, 13), C("470", 332.6), 1500, 200)]), "bleed"))
     # 20. the voyage (335.3-350.1)
-    SEQ.append(("AJ_voyage", 335.3, Land(335.3, 350.1, [(0, "#3A4A5A"), (0.5, "#6A7A86"), (1, "#8A9496")], 471, sea=(600, ("#5A7080", "#3A5060", "#22384A")),
+    SEQ.append(("AJ_voyage", 335.3, lambda: Land(335.3, 350.1, [(0, "#3A4A5A"), (0.5, "#6A7A86"), (1, "#8A9496")], 471, sea=(600, ("#5A7080", "#3A5060", "#22384A")),
                                          props=[(shots.brig(0.8, 14), 600, 260)], cam=(60, 260, 1.0, 1.06), fx=("rain",), clouds=12, cloud_col="#9AA2A8", under="#4A5260",
                                          tabs=[(("+ 430", "#F4ECD8", "#B8A880", 64, 14), C("430", 347.8), 1400, 200)]), "bleed"))
     # 21. the Moriori care for them (350.1-371.5)
     care = [dict(h=300, seed=621, x=520, y=980, pose="seat", view="3q", who=M_SICK), dict(h=290, seed=622, x=760, y=985, pose="seat", view="3qr", who=M_SICK),
             dict(h=280, seed=623, x=1020, y=980, pose="seat", view="3q", who=M_SICK), dict(h=430, seed=624, x=1320, y=980, view="3qr", arms="offer", cape=3),
             dict(h=420, seed=625, x=1560, y=980, view="3qr", arms="offer", who=M_WOMAN), dict(h=440, seed=626, x=1800, y=980, view="3qr", white=True, beard="full", cape=1)]
-    SEQ.append(("AK_care", 350.1, Land(350.1, 371.5, [(0, "#8AA8C0"), (0.55, "#E0E0D4"), (1, "#E0E0D4")], 481, sea=(600, ("#7AA6B2", "#5A8A9C", "#3E6E84")),
+    SEQ.append(("AK_care", 350.1, lambda: Land(350.1, 371.5, [(0, "#8AA8C0"), (0.55, "#E0E0D4"), (1, "#E0E0D4")], 481, sea=(600, ("#7AA6B2", "#5A8A9C", "#3E6E84")),
                                        lands=[([(-60, 820), (700, 800), (1500, 810), (2400, 830), (2400, 1200), (-60, 1200)], "#D8C08C", "#A8905E", "#F0DCAC")],
                                        figs=care, cam=(40, 420, 1.0, 1.08)), "bleed"))
     # 22. dividing the land (371.5-387.9)
@@ -485,7 +485,7 @@ def build_seq():
     walk += [dict(h=300, seed=635, x=1700, y=960, view="back", cape=3), dict(h=280, seed=636, x=1860, y=960, view="back", who=M_WOMAN)]
     stakes = Layer(H, W + 500)
     for k in range(6): stakes.line([(420 + k * 260, 990), (420 + k * 260, 900)], 9, "#5A3A20", taper=(1, 1, 1))
-    SEQ.append(("AL_divide", 371.5, Land(371.5, 387.9, [(0, "#7A8A98"), (0.5, "#C0C4C0"), (1, "#C0C4C0")], 491, sea=(600, ("#7E9AA0", "#4E7584", "#2E5268")),
+    SEQ.append(("AL_divide", 371.5, lambda: Land(371.5, 387.9, [(0, "#7A8A98"), (0.5, "#C0C4C0"), (1, "#C0C4C0")], 491, sea=(600, ("#7E9AA0", "#4E7584", "#2E5268")),
                                          lands=[([(-60, 760), (800, 730), (1600, 750), (2500, 760), (2500, 1200), (-60, 1200)], "#7C8A56", "#5A6840", "#A2AE70", ("#8E9A60", "#6E7C48", "#B0B880"))],
                                          props=[(stakes.finish(2), 0, 0)], figs=walk, cam=(40, 460, 1.0, 1.06), darken=(C("गुलाम", 383.4), 1.6, "#2A1A2A", 0.45)), "bleed"))
     # 23-26 reprises are added by the renderer (Field / YoungMen / chiefs / bowed)
@@ -493,7 +493,7 @@ def build_seq():
                    yaw=0.4, x=40, y=140, size=920, prompt="Polynesian chief with dark grey topknot and beard, fur cape, calm resolute face"),
               dict(head=dict(hair="topknot", beard="short", age=0.6, jaw=1.1, nose=1.15, brow=1.3, skin=kit.SKIN, hair_col=("#3A2A22", "#1A100C", "#6A5040", "#080402"), cloth=kit.FLAX, blush=0.1),
                    yaw=-0.4, x=980, y=150, size=920, prompt="Polynesian chief with black topknot and short beard, straw cape, calm resolute face", t_in=C("तापाता", 401.1))]
-    SEQ.append(("AO_chiefs", 400.4, Portrait(400.4, chiefs, [(0, "#6A7A8C"), (0.6, "#B8BCB8"), (1, "#8A9AA0")], 501, strokes_cols=("#8A96A2", "#B2B8BA", "#6E7C8A"),
+    SEQ.append(("AO_chiefs", 400.4, lambda: Portrait(400.4, chiefs, [(0, "#6A7A8C"), (0.6, "#B8BCB8"), (1, "#8A9AA0")], 501, strokes_cols=("#8A96A2", "#B2B8BA", "#6E7C8A"),
                                              tabs=[(("TŌREA", "#E8862F", "#9E4A1C", 60, 31), C("तोरिया", 400.5), 120, 120), (("TAPATA", "#E04A9C", "#7A3B9E", 60, 32), C("तापाता", 401.1) + 0.1, 1500, 120)],
                                              blinks=(403.0, 406.5)), "bleed"))
     # 27. the atrocity, symbolically (416.8-429.0)
@@ -508,15 +508,15 @@ def build_seq():
             L = Layer(H, W); L.fill(ell(H, W, 1400, 380, 90, 110), "#1A0C10"); L.fill(shape(H, W, [(1330, 420), (1480, 400), (1490, 450), (1340, 470)]), "#6A4030")
             kit.put(f, L.img, 0, 0, b)
         return f
-    SEQ.append(("AQ_atrocity", 416.8, Ink(416.8, 511, sil=[(300, 1.8, "musket", 0.0, None, None), (650, 1.8, "axe", 0.0, None, None)], extra=bound), "bleed"))
+    SEQ.append(("AQ_atrocity", 416.8, lambda: Ink(416.8, 511, sil=[(300, 1.8, "musket", 0.0, None, None), (650, 1.8, "axe", 0.0, None, None)], extra=bound), "bleed"))
     # 28. the elders' record + 1561 / 2500 (429.0-448.5)
     rec = blob_art(cw, 700, 540, 460, 320, "#E8D8B0", 41, [(fig(380, 641, pose="seat", view="3q", white=True, beard="full", cape=1), 700, 760)])
-    SEQ.append(("AR_record", 429.0, Montage(429.0, 436.9, [(rec, 700, 540, 460, 320, 429.2)], 521, pan=200), "bleed"))
-    SEQ.append(("AR2_grid", 436.9, Grid(436.9, 531, total=2500, lit_from=[(C("1561", 437.0), 1561, "1,561 / 2,500", "#B8302A")]), "bleed"))
+    SEQ.append(("AR_record", 429.0, lambda: Montage(429.0, 436.9, [(rec, 700, 540, 460, 320, 429.2)], 521, pan=200), "bleed"))
+    SEQ.append(("AR2_grid", 436.9, lambda: Grid(436.9, 531, total=2500, lit_from=[(C("1561", 437.0), 1561, "1,561 / 2,500", "#B8302A")]), "bleed"))
     # 29. 101 (448.5-457.3)
-    SEQ.append(("AS_101", 448.5, Grid(448.5, 541, total=2500, lit_from=[(448.5, 1561, None, None), (C("101", 451.0), 2399, "101", "#2A2A4A")]), "bleed"))
+    SEQ.append(("AS_101", 448.5, lambda: Grid(448.5, 541, total=2500, lit_from=[(448.5, 1561, None, None), (C("101", 451.0), 2399, "101", "#2A2A4A")]), "bleed"))
     # 30. land court, 97 % (457.3-477.4)
-    SEQ.append(("AT_land", 457.3, MapG(457.3, 477.4, labels=[(("1840", "#E04A9C", "#7A3B9E", 50), C("1840", 461.0), 182.6, -43.3)], focus=(183.45, -43.95, 3.2, 457.5, 461.0),
+    SEQ.append(("AT_land", 457.3, lambda: MapG(457.3, 477.4, labels=[(("1840", "#E04A9C", "#7A3B9E", 50), C("1840", 461.0), 182.6, -43.3)], focus=(183.45, -43.95, 3.2, 457.5, 461.0),
                                        chat_conv=(C("97", 469.2) - 1.5, C("97", 469.2) + 0.6)), "bleed"))
     # 31. forgotten: Tommy Solomon (477.4-494.0)
     tom = dict(head=dict(hair="long", hair_vol=0.6, beard=None, age=0.6, jaw=1.35, nose=1.1, brow=1.2, cheek=1.3, skin=kit.SKIN, hair_col=("#3A3A3A", "#1A1A1A", "#6A6A6A", "#0A0A0A"),
@@ -527,7 +527,7 @@ def build_seq():
         if a > 0:
             bp = T.setdefault("book", book_page()); kit.put(f, bp, 1300, 1080 - bp.shape[0] * ease(a) - 60)
         return f
-    SEQ.append(("AU_tommy", 477.4, Portrait(477.4, [tom], [(0, "#6A5A4A"), (0.6, "#B8A890"), (1, "#8A7A60")], 551, strokes_cols=("#8A7A60", "#B8A890", "#6A5A4A"),
+    SEQ.append(("AU_tommy", 477.4, lambda: Portrait(477.4, [tom], [(0, "#6A5A4A"), (0.6, "#B8A890"), (1, "#8A7A60")], 551, strokes_cols=("#8A7A60", "#B8A890", "#6A5A4A"),
                                             tabs=[(("TOMMY SOLOMON", "#E8862F", "#9E4A1C", 58, 41, "TAME HOROMONA REHE · d. 1933"), C("1933", 482.7) - 1.4, 110, 760)], blinks=(480.5, 486.0),
                                             extra=schoolbook), "bleed"))
     # 33. keeping the names (501.2-514.6)
@@ -535,11 +535,11 @@ def build_seq():
             dict(h=230, seed=652, x=1020, y=985, pose="seat", view="3q", who=M_CHILD), dict(h=220, seed=653, x=1180, y=985, pose="seat", view="3q", who=M_CHILD),
             dict(h=300, seed=654, x=1380, y=980, pose="seat", view="3q", who=M_WOMAN)]
     fire2 = Layer(H, W + 300); fire2.fill(ell(H, W + 300, 900, 960, 80, 24), "#FFB04A")
-    SEQ.append(("AW_keep", 501.2, Land(501.2, 514.6, [(0, "#0A1430"), (0.5, "#24406A"), (1, "#2A3A5A")], 561, lands=[([(-60, 920), (2300, 920), (2300, 1200), (-60, 1200)], "#3A3424", "#1E1A10", "#5A5034")],
+    SEQ.append(("AW_keep", 501.2, lambda: Land(501.2, 514.6, [(0, "#0A1430"), (0.5, "#24406A"), (1, "#2A3A5A")], 561, lands=[([(-60, 920), (2300, 920), (2300, 1200), (-60, 1200)], "#3A3424", "#1E1A10", "#5A5034")],
                                        props=[(fire2.img, 0, 0)], figs=keep, stars=220, cam=(60, 200, 1.02, 1.08), fx=("embers",), grade=("#FF9A40", 0.08)), "bleed"))
     # 34. Kōpinga Marae (514.6-537.5)
     mar = marae(); crowd2 = [dict(h=300, seed=661 + k, x=500 + k * 180, y=1010, view="back", cape=k % 4, who=(M_WOMAN if k % 3 == 1 else None)) for k in range(7)]
-    SEQ.append(("AX_marae", 514.6, Land(514.6, 537.5, [(0, "#6AA0D0"), (0.55, "#D8E8F0"), (1, "#D8E8F0")], 571, sea=(640, ("#6EA2B0", "#3E7890", "#2A5A78")),
+    SEQ.append(("AX_marae", 514.6, lambda: Land(514.6, 537.5, [(0, "#6AA0D0"), (0.55, "#D8E8F0"), (1, "#D8E8F0")], 571, sea=(640, ("#6EA2B0", "#3E7890", "#2A5A78")),
                                         lands=[([(-60, 760), (800, 740), (1600, 750), (2500, 760), (2500, 1200), (-60, 1200)], "#7C8A56", "#5A6840", "#A2AE70", ("#8E9A60", "#6E7C48", "#B0B880"))],
                                         props=[(mar, 760, 760 - mar.shape[0] + 20)], figs=crowd2, cam=(80, 380, 1.0, 1.08),
                                         tabs=[(("2005", "#E04A9C", "#7A3B9E", 58, 51), C("2005", 515.1) + 0.1, 120, 90), (("KŌPINGA MARAE", "#E8862F", "#9E4A1C", 56, 52), C("मराय", 518.5), 1300, 240),
@@ -550,7 +550,7 @@ def build_seq():
     for k in range(7): bee.fill(ell(H, cw, 650, 700 - k * 40, 200 - k * 22, 40), ["#E8E0D0", "#C8C0B0"][k % 2])
     bee.fill(shape(H, cw, [(420, 740), (880, 740), (880, 700), (420, 700)], smooth=False), "#8A8478"); over(par, bee.finish(2))
     doc = document(["MORIORI CLAIMS", "SETTLEMENT ACT", "2021"])
-    SEQ.append(("AY_2021", 537.5, Montage(537.5, 558.4, [(par, 650, 520, 440, 320, 537.7)], 581, pan=200,
+    SEQ.append(("AY_2021", 537.5, lambda: Montage(537.5, 558.4, [(par, 650, 520, 440, 320, 537.7)], 581, pan=200,
                                           texts=[(doc, C("कानून", 542.0), 1280, 160), (kit.tab("$18 MILLION", "#F2C230", "#B8861E", 64, 55), C("18", 553.35), 1320, 900),
                                                  (kit.tab("2021", "#E04A9C", "#7A3B9E", 58, 54), C("2021", 538.5) + 0.1, 120, 90)]), "bleed"))
     # 36. Maui Solomon (558.4-565.4)
@@ -559,8 +559,8 @@ def build_seq():
     for k in range(8): hands.line([(780, 860 + k * 26), (1480, 860 + k * 26)], 3, "#8A7A60", taper=(1, 1, 1), a=0.5)
     hands.part(shape(H, W + 300, [(1050, 1080), (1120, 900), (1240, 870), (1300, 960), (1260, 1080)]), "#A8693F", "#6E3A22", (-0.6, -0.5), 14, 3, line="#3E1A0C", lw=3)
     hands.line([(1240, 880), (1180, 800)], 10, "#2A2A3A", taper=(1, 1, 1))
-    SEQ.append(("AZ_maui", 558.4, Land(558.4, 565.4, [(0, "#5A4A3A"), (1, "#8A7A60")], 591, props=[(hands.finish(4), 0, 0)], clouds=0, cam=(60, 140, 1.0, 1.06),
+    SEQ.append(("AZ_maui", 558.4, lambda: Land(558.4, 565.4, [(0, "#5A4A3A"), (1, "#8A7A60")], 591, props=[(hands.finish(4), 0, 0)], clouds=0, cam=(60, 140, 1.0, 1.06),
                                        tabs=[(("MAUI SOLOMON", "#E8862F", "#9E4A1C", 58, 61, "GRANDSON OF TOMMY SOLOMON"), C("मावी", 558.4) + 0.2, 120, 100)]), "bleed"))
     # 37. the question again (565.4-585.4): scale
-    SEQ.append(("BA_scale", 565.4, Scale2(565.4, [(C("गलती", 572.1) - 0.3, 0.16), (C("दूसरी", 578.2), -0.18), (C("बिना", 584.1), -0.22)]), "bleed"))
+    SEQ.append(("BA_scale", 565.4, lambda: Scale2(565.4, [(C("गलती", 572.1) - 0.3, 0.16), (C("दूसरी", 578.2), -0.18), (C("बिना", 584.1), -0.22)]), "bleed"))
     return SEQ, T
