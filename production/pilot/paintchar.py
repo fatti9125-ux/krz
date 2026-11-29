@@ -169,11 +169,11 @@ def describe_hq(pose, view, arms, white, beard, cape):
 
 
 def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=False, beard=None, seed=0, light=(-0.6, -0.5),
-             rim_col="#FFE0B0", bow=0.0, stride=0.0, expr="neutral", fill=None, strength=0.74, steps=8, **_):
+             rim_col="#FFE0B0", bow=0.0, stride=0.0, expr="neutral", fill=None, strength=0.74, steps=8, who=None, **_):
     if fill is not None:
         return paint(height, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride, fill=fill)
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4)).encode()).hexdigest()[:16]
+    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4) + ((who,) if who else ())).encode()).hexdigest()[:16]
     fn = os.path.join(CACHE, "hq_" + key + ".png")
     if not os.path.exists(fn):
         import torch
@@ -184,7 +184,13 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
         can = np.ones((Hc, Wc, 3), np.float32) * BG_HQ; x0 = (Wc - ww) // 2; y0 = Hc - hh - 24
         a = g[..., 3:4]; can[y0:y0 + hh, x0:x0 + ww] = can[y0:y0 + hh, x0:x0 + ww] * (1 - a) + g[..., :3] * a
         sil = np.zeros((Hc, Wc), np.float32); sil[y0:y0 + hh, x0:x0 + ww] = g[..., 3]
-        prompt = describe_hq(pose, view, arms, white, beard, cape) + ", plain grey background, " + STYLE_HQ
+        if who:   # custom cast member, e.g. "British sailor 1791, blue jacket, white trousers, round hat"
+            v = {"back": "from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
+            p = {"seat": "sitting", "stand": "standing"}[pose] + (", walking" if stride else "")
+            a_ = {"raise": ", arm raised", "offer": ", holding out a basket", "knees": ""}.get(arms if isinstance(arms, str) else arms[1], "")
+            prompt = f"full body {who}, {p}{a_}, {v}, plain grey background, " + STYLE_HQ
+        else:
+            prompt = describe_hq(pose, view, arms, white, beard, cape) + ", plain grey background, " + STYLE_HQ
         out = pipe()(prompt, image=Image.fromarray((can * 255).astype(np.uint8)), negative_prompt=NEG_HQ, strength=strength,
                      num_inference_steps=steps, guidance_scale=2.0, generator=torch.manual_seed(3000 + seed)).images[0]
         im = np.asarray(out, np.float32) / 255
