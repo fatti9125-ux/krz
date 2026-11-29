@@ -239,7 +239,8 @@ class YoungMen:
         for i in range(3):                                       # paint each face once (before workers fork); states are variants
             hd, sd = self.heads[i]; ex = dict(faces.EXPR["stern"])
             g = faces.render_face(hd, expr=ex, seed=sd, **self.kw[i], **self.light)
-            self.base[i] = (g, paintchar.repaint(g, "angry young Polynesian man with topknot, bare shoulders, fur cape, firelight", ("young72", i), seed=sd, strength=0.72))
+            exc = dict(ex); exc["lid"] = 1.0; gc = faces.render_face(hd, expr=exc, seed=sd, **self.kw[i], **self.light)
+            self.base[i] = (g, paintchar.repaint(g, "angry young Polynesian man with topknot, bare shoulders, fur cape, firelight", ("young72", i), seed=sd, strength=0.72), gc)
 
     def frame(self, t):
         u = t - self.t0; f = self.bg.copy()
@@ -252,9 +253,8 @@ class YoungMen:
             if t < t_in: continue
             ex = dict(faces.EXPR["stern"]); ex["lid"] = max(ex["lid"], kit.blink(t, t_in + 1.5 + i * 0.9, 3, 1, 2))
             if i == 2 and t > self.t_twice: ex["open"] = 0.35 * np.clip((t - self.t_twice) * 3, 0, 1) * (1 - np.clip((t - self.t_twice - 1.2) * 3, 0, 1))
-            g0, p0 = self.base[i]
-            im = p0 if (ex["lid"] <= faces.EXPR["stern"]["lid"] + 0.05 and ex["open"] < 0.05) else \
-                paintchar.state_variant(p0, g0, faces.render_face(hd, expr=ex, seed=sd, **kw, **self.light))
+            g0, p0, gc = self.base[i]
+            im = paintchar.painted_lids(p0, g0, gc, max(0.0, ex["lid"] - faces.EXPR["stern"]["lid"]) / (1 - faces.EXPR["stern"]["lid"]))
             a = min(1, (t - t_in) * 3); x, y = self.place[i]
             kit.put(f, im, x - u * 4 * (1 if i != 1 else -1), y + 20 * (1 - a), a)
         return view(np.dstack([f, np.ones((H, W), np.float32)]), 0, 0, 1.0 + 0.008 * u)[..., :3]
@@ -278,6 +278,7 @@ class Elder:
         self.t0 = 43.65; self.t_no = cue("नहीं", 47.2); self.t_anc = cue("पुर्खों", 50.0); self.t_vow = cue("कसम", 55.0)
         ex = dict(faces.EXPR["stern"]); ex["brow"] = -0.5
         self.g0 = faces.render_face(self.head, expr=ex, gaze=(-0.5, 0), **self.kw)
+        exc = dict(ex); exc["lid"] = 1.0; self.g_closed = faces.render_face(self.head, expr=exc, gaze=(-0.5, 0), **self.kw)
         self.p0 = paintchar.repaint(self.g0, "old Polynesian elder with long white beard and white topknot, sealskin fur cape, calm stern face", ("elder72",), seed=9, strength=0.72)
 
     def frame(self, t):
@@ -289,9 +290,8 @@ class Elder:
                 kit.put(f, g, x - u * 3, y + 10 * np.sin(t * 0.7 + k), a * (0.7 + 0.3 * np.sin(t * 1.3 + k)))
         ex = dict(faces.EXPR["stern"]); ex["brow"] = -0.5
         ex["lid"] = max(kit.blink(t, self.t0 + 1.9, 3, 1, 2), kit.blink(t, self.t_no + 0.9, 3, 1, 2), kit.blink(t, self.t_vow + 0.5, 3, 2, 2))
-        gz = -0.5 if t < self.t_no else (0.9 if t < self.t_no + 3.4 else -0.4)        # looks to camera on "No"
-        im = self.p0 if (ex["lid"] <= faces.EXPR["stern"]["lid"] + 0.05 and abs(gz + 0.5) < 1e-3) else \
-            paintchar.state_variant(self.p0, self.g0, faces.render_face(self.head, expr=ex, gaze=(gz, 0), **self.kw))
+        # painted eyes stay identical all scene; blinks = painted lids (no guide-eye swap, no gaze swap)
+        im = paintchar.painted_lids(self.p0, self.g0, self.g_closed, ex["lid"])
         rise = (1 - ease(np.clip(u / 1.2, 0, 1))) * 160                                 # he stands: rises into frame
         kit.put(f, im, 760, int(0 + rise))
         return view(np.dstack([f, np.ones((H, W), np.float32)]), 0, 0, 1.0 + 0.006 * u)[..., :3]

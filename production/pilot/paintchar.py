@@ -201,3 +201,37 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
     rgba = cv2.cvtColor(cv2.imread(fn, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA).astype(np.float32) / 255
     s = height / rgba.shape[0]
     return cv2.resize(rgba, (max(1, int(rgba.shape[1] * s)), int(height)), interpolation=cv2.INTER_AREA)
+
+
+def painted_lids(painted, guide_open, guide_closed, lid, thr=0.06):
+    """Blink on a PAINTED face without changing its eyes: locate each eye from where the guide's open/closed states differ,
+    then cover the top `lid` fraction of that eye with skin sampled from the painted image just above it, plus a lash line."""
+    if lid <= 0.02: return painted
+    diff = (np.abs(guide_closed[..., :3] - guide_open[..., :3]).max(2) > thr).astype(np.uint8)
+    diff = cv2.morphologyEx(diff, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    out = painted.copy(); n, lab, st, _ = cv2.connectedComponentsWithStats(diff)
+    for k in range(1, n):
+        x, y, w, h, area = st[k]
+        if area < 30: continue
+        pad = max(3, int(h * 0.35)); x0, x1 = max(0, x - pad), min(out.shape[1], x + w + pad); y0, y1 = max(0, y - pad), min(out.shape[0], y + h + pad)
+        R = max(6, h); ya, yb, xa, xb = max(0, y0 - R), min(out.shape[0], y1 + R), max(0, x0 - R), min(out.shape[1], x1 + R)
+        ring = painted[ya:yb, xa:xb, :3].reshape(-1, 3)
+        mx, mn = ring.max(1), ring.min(1); sat = (mx - mn) / (mx + 1e-6)
+        ok = (sat > 0.35) & (mx < 0.92) & (mx > 0.35) & (ring[:, 0] > ring[:, 2])       # warm skin only (not white brows/hair, not dark lash)
+        skin = (np.median(ring[ok], 0) if ok.sum() > 20 else np.median(ring, 0)) * 0.93
+        eye = cv2.dilate((lab[y0:y1, x0:x1] == k).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32)
+        rows = np.arange(y1 - y0, dtype=np.float32)[:, None]; cut = (pad + h * min(1.0, lid)) + (pad if lid >= 0.98 else 0)
+        cover = eye * (rows <= cut)
+        cover = cv2.GaussianBlur(cover, (0, 0), 0.8)[..., None]
+        reg = out[y0:y1, x0:x1, :3]; out[y0:y1, x0:x1, :3] = reg * (1 - cover) + skin * cover
+        # lash line along the lid edge (dark brown), slightly curved
+        cols = np.where(eye.any(0))[0]
+        if len(cols) > 1:
+            cx = (cols[0] + cols[-1]) / 2; hw = (cols[-1] - cols[0]) / 2 + 1e-3
+            ln = np.zeros_like(eye)
+            for c in cols:
+                yy = int(min(cut, y1 - y0 - 1) - (0 if lid >= 0.98 else 2) + 2 * (1 - ((c - cx) / hw) ** 2) * (1 if lid >= 0.98 else -1))
+                ln[max(0, yy - 1):yy + 2, c] = 1
+            ln = cv2.GaussianBlur(ln, (0, 0), 0.7)[..., None] * 0.9
+            out[y0:y1, x0:x1, :3] = out[y0:y1, x0:x1, :3] * (1 - ln) + np.array([0.20, 0.10, 0.06], np.float32) * ln
+    return out
