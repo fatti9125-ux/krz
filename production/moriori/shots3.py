@@ -38,10 +38,18 @@ def F(h, seed, **kw): return paintchar.paint_hq(int(h), seed=seed, **kw)
 def P(prompt, h, seed=0, aspect=1.0): return props.prop(prompt, int(h), seed=seed, aspect=aspect)
 
 
-def ISO(prompt, h, seed=0, aspect=1.0):
+def ISO(prompt, h, seed=0, aspect=1.0, ell=(0.6, 0.62)):
     """Prop that must be a cut-out object: ask for isolation; if the cut still fills its box, feather it into a ragged painted vignette."""
     im = P(prompt + ", isolated on a plain light grey background, no sky, no landscape, no scenery", h, seed, aspect)
-    a = im[..., 3]
+    a = im[..., 3].copy()
+    hsv = cv2.cvtColor((np.clip(im[..., :3], 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    pale = ((hsv[..., 1] < 40) & (hsv[..., 2] > 200)).astype(np.uint8)          # leftover light-grey backdrop touching the border
+    n, lab = cv2.connectedComponents(pale); edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    if edge:
+        kill = np.isin(lab, list(edge)).astype(np.float32); a = a * (1 - cv2.GaussianBlur(kill, (0, 0), 1.5)); im = im.copy(); im[..., 3] = a
+    hh, ww = a.shape                                                           # soften edges where the painting was cropped by its canvas
+    bm = warp(ellipse_mask(hh, ww, ww / 2, hh * 0.56, ww * ell[0], hh * ell[1]), min(hh, ww) * 0.05, 50, seed + 9).astype(np.float32)
+    bm[:4] = 0; bm[-4:] = 0; bm[:, :4] = 0; bm[:, -4:] = 0; im = im.copy(); a = a * cv2.GaussianBlur(bm, (0, 0), min(hh, ww) * 0.025); im[..., 3] = a
     if (a > 0.5).mean() > 0.8:
         hh, ww = a.shape; m = warp(ellipse_mask(hh, ww, ww / 2, hh / 2, ww * 0.47, hh * 0.46), min(hh, ww) * 0.05, 60, seed + 5)
         im = im.copy(); im[..., 3] = a * cv2.GaussianBlur(m.astype(np.float32), (0, 0), min(hh, ww) * 0.02)
@@ -143,10 +151,10 @@ def s06():
     t0, t1 = 163.4, 172.2; w, h = W + 300, H + 100
     bg = sets.coast(w, h, [(0, "#14141E"), (0.5, "#3A3A4E"), (1, "#5A5A62")], 601, clouds=10, cloud_col="#4A4A5A", under="#1A1A24",
                     lands=[(sets.hills(w, 800, 60, 3), "#3A4A2E", "#1E2A16", "#5A6A3E")])
-    tree = ISO("single huge ancient kopi tree with a human figure carved into the bark, whole tree with roots", 1000, 12, 0.8)
+    tree = tint(ISO("single huge ancient kopi tree with a human figure carved into the bark, whole tree with roots", 1300, 12, 0.8, ell=(0.5, 0.56)), "#2A2E44", 0.25)
     title = Title(["NUNUKU'S", "LAW"], "#F2E2B8", C("कानून", 170.3) - 0.6, 1160, 470, size=120, scales=[0.8, 1.2], seed=71)
     fx = [FX("rain", seed=6, n=380, col="#9AA0B0"), FX("lightning", times=[163.6, C("अंतरियां", 166.4), 167.9], x=1500, y1=500)]
-    return Shot(t0, t1, bg, [(t0, W / 2 + 60, H / 2 + 50, 1.0), (t1, W / 2 + 150, H / 2 + 30, 1.1)], [S(tree, 1160, 1120, p=1.0)], fx=fx, labels=[title], name="law")
+    return Shot(t0, t1, bg, [(t0, W / 2 + 60, H / 2 + 50, 1.0), (t1, W / 2 + 150, H / 2 + 30, 1.1)], [S(tree, 1160, 1180, p=1.0)], fx=fx, labels=[title], name="law")
 
 
 @shot("S07_strong", 172.2)
