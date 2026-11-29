@@ -248,7 +248,7 @@ class MapG(shots.Map):
             for k in range(0, n, 2):
                 d0, d1 = k * 14 * S, (k + 1) * 14 * S
                 q0 = np.array([np.interp(d0, seg, P[:, 0]), np.interp(d0, seg, P[:, 1])]); q1 = np.array([np.interp(d1, seg, P[:, 0]), np.interp(d1, seg, P[:, 1])])
-                cv2.line(lay, tuple(np.int32(q0)), tuple(np.int32(q1)), (*hexc(col), 1), int(5 * S), cv2.LINE_AA)
+                cv2.line(lay, (int(q0[0]), int(q0[1])), (int(q1[0]), int(q1[1])), tuple(float(x) for x in hexc(col)) + (1.0,), int(5 * S), cv2.LINE_AA)
             d = seg[-1] * p; hx, hy = np.interp(d, seg, P[:, 0]), np.interp(d, seg, P[:, 1])
             cv2.fillPoly(lay, [np.int32([[hx - 14 * S, hy], [hx + 14 * S, hy], [hx + 9 * S, hy + 7 * S], [hx - 9 * S, hy + 7 * S]])], (0.33, 0.22, 0.16, 1), cv2.LINE_AA)
             cv2.fillPoly(lay, [np.int32([[hx - 2 * S, hy - 2 * S], [hx + 2 * S, hy - 36 * S], [hx + 20 * S, hy - 4 * S]])], (0.98, 0.96, 0.9, 1), cv2.LINE_AA)
