@@ -16,6 +16,13 @@ WHITE = ("#D8D2CC", "#9A928C", "#F2EEEA", "#4A4440")
 CACHE = os.environ.get("KRZ_FIG_CACHE", os.path.expanduser("~/.cache/krz_figs"))
 
 
+# extra acting poses (elbow, wrist) for the side they are applied to; x is mirrored per side
+POSE_ARMS = {"point": ((2.55, -1.95, 0.35), (3.65, -1.85, 0.8)), "up": ((2.0, -0.8, 0.0), (2.15, 0.9, 0.1)),
+             "carry": ((1.6, -3.3, 0.6), (0.55, -3.1, 1.4)), "face": ((1.5, -2.6, 0.9), (0.45, -0.6, 1.1)),
+             "reach": ((2.0, -2.9, 0.8), (2.6, -3.3, 1.9)), "hip": ((2.25, -3.0, -0.2), (1.35, -4.2, 0.2)),
+             "staff": ((1.9, -3.1, 0.5), (2.0, -2.3, 1.1)), "chest": ((1.5, -3.0, 0.7), (0.3, -2.3, 0.9))}
+
+
 class Body(faces.Head):
     def __init__(self, pose="stand", arms="down", stride=0.0, bow=0.0, build=1.0, **kw):
         kw.setdefault("neck", False); super().__init__(**kw)
@@ -36,6 +43,7 @@ class Body(faces.Head):
             elif a == "offer" and sx < 0: el, wr = V(-1.8 * bw, -3.15, 0.55), V(-1.9, -3.2, 1.75)
             elif a == "knees": el, wr = V(sx * 1.75 * bw, -3.4, 0.45), V(sx * 1.65, -4.3, 1.15)
             elif a == "fist" and sx > 0: el, wr = V(1.6 * bw, -2.0, 0.6), V(1.3, -0.4, 0.9)
+            elif a in POSE_ARMS: e_, w_ = POSE_ARMS[a]; el, wr = V(sx * e_[0] * bw, e_[1], e_[2]), V(sx * w_[0], w_[1], w_[2])
             else: el, wr = V(sx * 1.72 * bw, -3.4, -0.05), V(sx * 1.8 * bw, -4.85, 0.15)
             s0 = sh[k]
             add(f"uarm{k}", (lambda s0, el: (lambda p: capsule(p, s0, el, 0.4)))(s0, el), "skin")
@@ -50,6 +58,12 @@ class Body(faces.Head):
                 add(f"shin{k}", (lambda a, b: (lambda p: capsule(p, a, b, 0.34)))(kn, an), "skin")
             add("kilt", lambda p: np.maximum(ellip(p, V(0, -4.55, 0.4), V(1.75, 0.55, 1.25)), p[..., 1] + 4.15 - 0.0 * p[..., 2]) if False else
                 np.maximum(ellip(p, V(0, -4.6, 0.35), V(1.7, 0.6, 1.2)), -(p[..., 1] + 5.05)), "kilt")
+        elif pose == "kneel":
+            for k, sx in enumerate((-1, 1)):
+                hip, kn, an = V(sx * 0.58, -4.6, -0.05), V(sx * 0.62, -7.05, 0.95), V(sx * 0.5, -7.35, -1.55)
+                add(f"thigh{k}", (lambda a, b: (lambda p: capsule(p, a, b, 0.52)))(hip, kn), "skin")
+                add(f"shin{k}", (lambda a, b: (lambda p: capsule(p, a, b, 0.34)))(kn, an), "skin")
+            add("kilt", lambda p: np.maximum(np.maximum(ellip(p, V(0, -5.6, 0.2), V(1.42 * bw, 1.95, 1.0)), -(p[..., 1] + 6.9)), p[..., 1] + 4.05), "kilt")
         else:
             for k, sx in enumerate((-1, 1)):
                 fwd = stride * (1 if k == 0 else -1)
@@ -86,7 +100,7 @@ def figure(height, pose="stand", view="front", arms="down", cape=0, white=False,
              beard=beard, age=0.8 if white else float(rng.uniform(0, 0.3)), skin=SKIN,
              hair_col=WHITE if white else HAIRS[seed % 2], brow_col="#E8E2DC" if white else None,
              cloth=CAPES[cape % len(CAPES)], kilt=KILT, blush=0.1)
-    top, bot = 1.45, (-5.2 if pose == "seat" else -10.3)
+    top, bot = 1.45, {"seat": -5.2, "kneel": -7.75}.get(pose, -10.3)
     half = (top - bot) / 2 * 1.04; cy = (top + bot) / 2
     size = int(height * 1.04 / 0.99)
     lx, ly = light; L3 = (lx, -ly, 0.55); R3 = (lx * 0.9, -ly * 0.9, -0.35)

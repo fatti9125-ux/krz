@@ -12,6 +12,7 @@ This skill turns a narration script into a painted, documentary-style animation 
 - `references/timing_and_motion.md`: measured camera speeds, easing, reveal/title/label/blink timings, audio findings.
 - `references/templates.md`: eight build recipes (T1–T8) with layer names, reference ranges, start values, and controls.
 - `references/clip_catalog.md`: which reference clip and frames to look at for any technique.
+- `references/scene_variety.md`: **never repeat a composition.** It gives the measured novelty rate (the reference repeats 2.9 % of its seconds), how each beat gets a new drawing, an acting beat or an object event, and the repeat audit tool. Read it before writing any shot plan.
 - `references/character_style.md`: **how characters are drawn**: cel-shaded flat colour, coloured outlines, lash-flick eyes, rim light. Read it before designing any character.
 
 ## The ten rules that define the look
@@ -35,7 +36,12 @@ This skill turns a narration script into a painted, documentary-style animation 
 4. **Pick a template per beat** (T1–T8) and fill one shot card per shot:
    `shot ID | VO phrase + in/out | visual objective | background layers | actor poses/eye lines | what enters when | camera | map/text | effects | sound | shot end | reuse/new assets | reference evidence`.
    Add normalised layer transforms and a timeline. Every shot ends in a readable state.
-5. **Check the plan:** no more than 2 simultaneous motions; each label has ≥ 4 s of readable hold; titles sit in VO gaps; reveals follow narrative order; cultural names, spellings, and geography are verified; artist recreations are distinguishable from archive inserts.
+5. **Check the plan:**
+   - No reprises. Every beat is a new composition (`references/scene_variety.md`).
+   - Each cut changes at least two of: size, angle, set, palette, register, lead character.
+   - Every shot has an acting beat or an object event.
+   - Run `production/moriori/tools/repeat_audit.py` on the cut; the target is ≤ 5 % repeated seconds.
+   - No more than 2 simultaneous motions; each label has ≥ 4 s of readable hold; titles sit in VO gaps; reveals follow narrative order; cultural names, spellings, and geography are verified; artist recreations are distinguishable from archive inserts.
 6. **Build the pilot** (default 45–60 s, 1920×1080, 24 fps unless the user asks otherwise) in the user's stack: After Effects (named layers + JSX), Adobe Animate (symbol timelines + JSFL), or Remotion (compositions + cue JSON). Deliver a playable MP4 plus the editable project. Validate by stepping key frames at output size, reading captions at output size, and checking A/V sync. Report anything you could not preview.
 
 Write plans to `production/shot_plan.md` and cue data to `production/cues.json`.

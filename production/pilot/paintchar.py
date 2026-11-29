@@ -85,6 +85,7 @@ def repaint(rgba, prompt, key, seed=0, strength=0.45, pad=0.06):
     Uses the guide's own alpha (no keying) so animated states stay registered."""
     os.makedirs(CACHE, exist_ok=True); fn = os.path.join(CACHE, "rp_" + hashlib.md5(repr((key, seed, strength, prompt, 2)).encode()).hexdigest()[:16] + ".png")
     h, w = rgba.shape[:2]
+    if not os.path.exists(fn) and os.environ.get("KRZ_STUB"): return rgba
     if not os.path.exists(fn):
         import torch
         from PIL import Image
@@ -159,12 +160,17 @@ def _cutout(im, sil, Wc):
     return cv2.GaussianBlur(filled.astype(np.float32), (0, 0), 0.9)
 
 
+ARM_WORDS = {"raise": ", fist raised", "offer": ", holding out a basket", "knees": "", "point": ", pointing with arm outstretched",
+             "up": ", both arms raised", "carry": ", carrying a bundle in both arms", "face": ", hands covering face in grief",
+             "reach": ", reaching out a hand", "hip": ", hands on hips", "staff": ", holding a tall wooden staff", "chest": ", hand on heart"}
+
+
 def describe_hq(pose, view, arms, white, beard, cape):
     who = "old Polynesian man, white hair and beard" if white else ("Polynesian man, black topknot, short beard" if beard else "muscular Polynesian man, black topknot")
     dress = ["dark fur cape", "straw cape", "brown fur cape", "straw cape"][cape % 4]
     v = {"back": "from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
-    p = {"seat": "sitting cross-legged", "stand": "standing"}[pose]
-    a = {"raise": ", fist raised", "offer": ", holding basket of fish", "knees": ""}.get(arms if isinstance(arms, str) else arms[1], "")
+    p = {"seat": "sitting cross-legged", "stand": "standing", "kneel": "kneeling"}[pose]
+    a = ARM_WORDS.get(arms if isinstance(arms, str) else (arms[1] if arms[1] != "down" else arms[0]), "")
     return f"full body {who}, bare chest, {dress}, green flax kilt tied with woven cord, {p}{a}, {v}, copper skin"
 
 
@@ -173,21 +179,31 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
     if fill is not None:
         return paint(height, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride, fill=fill)
     os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4) + ((who,) if who else ())).encode()).hexdigest()[:16]
+    lo = height < 520 and os.environ.get("KRZ_HQ_LO", "1") == "1"          # small on screen: 768 canvas (about 2x faster)
+    key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4) + ((who,) if who else ()) + (("lo",) if lo else ())).encode()).hexdigest()[:16]
+    if not lo:      # reuse a full-size painting if one exists
+        pass
+    else:
+        fk = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4) + ((who,) if who else ())).encode()).hexdigest()[:16]
+        if os.path.exists(os.path.join(CACHE, "hq_" + fk + ".png")): key = fk
     fn = os.path.join(CACHE, "hq_" + key + ".png")
+    if not os.path.exists(fn) and os.environ.get("KRZ_STUB"):          # layout preview: pose guide stands in for the painting
+        g = bodies.figure(int(height), pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride)
+        return g
     if not os.path.exists(fn):
         import torch
         from PIL import Image
-        g = bodies.figure(940 if pose == "stand" else 640, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed,
+        k_ = 0.75 if lo else 1.0
+        g = bodies.figure(int((940 if pose == "stand" else 640) * k_), pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed,
                           light=light, rim_col=rim_col, bow=bow, stride=stride, expr=expr)
-        hh, ww = g.shape[:2]; Hc = 1024; Wc = int(np.ceil(max(ww * 1.5, 640) / 64) * 64) if pose == "stand" else 896
-        can = np.ones((Hc, Wc, 3), np.float32) * BG_HQ; x0 = (Wc - ww) // 2; y0 = Hc - hh - 24
+        hh, ww = g.shape[:2]; Hc = int(1024 * k_); Wc = int(np.ceil(max(ww * 1.5, 640 * k_) / 64) * 64) if pose == "stand" else int(896 * k_)
+        can = np.ones((Hc, Wc, 3), np.float32) * BG_HQ; x0 = (Wc - ww) // 2; y0 = Hc - hh - int(24 * k_)
         a = g[..., 3:4]; can[y0:y0 + hh, x0:x0 + ww] = can[y0:y0 + hh, x0:x0 + ww] * (1 - a) + g[..., :3] * a
         sil = np.zeros((Hc, Wc), np.float32); sil[y0:y0 + hh, x0:x0 + ww] = g[..., 3]
         if who:   # custom cast member, e.g. "British sailor 1791, blue jacket, white trousers, round hat"
             v = {"back": "from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
-            p = {"seat": "sitting", "stand": "standing"}[pose] + (", walking" if stride else "")
-            a_ = {"raise": ", arm raised", "offer": ", holding out a basket", "knees": ""}.get(arms if isinstance(arms, str) else arms[1], "")
+            p = {"seat": "sitting", "stand": "standing", "kneel": "kneeling"}[pose] + (", walking" if stride else "")
+            a_ = ARM_WORDS.get(arms if isinstance(arms, str) else (arms[1] if arms[1] != "down" else arms[0]), "")
             prompt = f"full body {who}, {p}{a_}, {v}, plain grey background, " + STYLE_HQ
         else:
             prompt = describe_hq(pose, view, arms, white, beard, cape) + ", plain grey background, " + STYLE_HQ
