@@ -179,7 +179,7 @@ def paint_hq(height, pose="stand", view="front", arms="down", cape=0, white=Fals
     if fill is not None:
         return paint(height, pose=pose, view=view, arms=arms, cape=cape, white=white, beard=beard, seed=seed, light=light, bow=bow, stride=stride, fill=fill)
     os.makedirs(CACHE, exist_ok=True)
-    lo = height < 520 and os.environ.get("KRZ_HQ_LO", "1") == "1"          # small on screen: 768 canvas (about 2x faster)
+    lo = height < 700 and os.environ.get("KRZ_HQ_LO", "1") == "1"          # not a close figure: 768 canvas (about 2x faster)
     key = hashlib.md5(repr(("hq", pose, view, arms, cape, white, beard, seed, bow, stride, strength, steps, 4) + ((who,) if who else ()) + (("lo",) if lo else ())).encode()).hexdigest()[:16]
     if not lo:      # reuse a full-size painting if one exists
         pass
