@@ -24,7 +24,7 @@ def build_index():
            ("BC_end", 590.4, lambda: shots.Family(), lambda o, t: o.frame(min(t - 590.4 + 124.5, 124.5 + 14.0)))]
     seq = [(n, t, fac, (lambda o, t: o.frame(t)), tr) for (n, t, fac, tr) in SEQ] + [(n, t, fac, fr, "bleed") for (n, t, fac, fr) in rep]
     seq.sort(key=lambda s: s[1]); X["seq"] = seq; X["objs"] = {}
-    X["tabs"] = dict(awa=kit.tab("TE AWAPĀTIKI", "#E8862F", "#9E4A1C", 60, 71), end1=kit.title_layer(["PEACE IS", "NOT WEAKNESS"], [0.8, 1.0], "#F07A2A", 150, 20, 91))
+    X["tabs"] = dict(awa=kit.tab("TE AWAPĀTIKI", "#E8862F", "#9E4A1C", 60, 71), end1=kit.title_layer(["PEACE IS NOT WEAKNESS"], [1.0], "#F07A2A", 96, 14, 91))
     X["cue"] = dict(law=C("कानून", 171.05) - 0.6, musket=C("Musket", 280.9) - 0.3, end=C("कमजोरी", 600.3) - 1.2)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     G.setdefault("vig", (1 - 0.2 * np.clip((np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2)) - 0.55) / 0.9, 0, 1) ** 1.6)[..., None])
@@ -80,7 +80,13 @@ def overlays(name, f, t):
         tt = 388.3
         if t > tt: kit.put(f, pt.unfold(X["tabs"]["awa"], min(1, (t - tt) * 4)), 140, 110)
     if name == "BC_end" and t > c["end"]:
-        tl = pt.reveal_letters(X["tabs"]["end1"][0], X["tabs"]["end1"][1], (t - c["end"]) * 24, 1.7, 3); kit.put(f, tl, 960 - tl.shape[1] / 2, 300)
+        tl = pt.reveal_letters(X["tabs"]["end1"][0], X["tabs"]["end1"][1], (t - c["end"]) * 24, 1.7, 3); kit.put(f, tl, 960 - tl.shape[1] / 2, 18)
+    if name == "AZ_maui" and t > T["sig_t0"]:                  # pen writes a signature on the act
+        p = float(np.clip((t - T["sig_t0"]) / 3.0, 0, 1)); xs = np.linspace(820, 820 + 560 * p, max(2, int(80 * p)))
+        ys = 1000 + 18 * np.sin((xs - 820) / 22) * np.cos((xs - 820) / 57)
+        L = kit.Layer(H, W); L.line(list(zip(xs, ys)), 4, "#1A1A3A", taper=(0.6, 1, 0.6)); kit.put(f, L.img, 0, 0)
+        px, py = xs[-1], ys[-1]; P = kit.Layer(H, W); P.line([(px, py), (px + 90, py - 230)], 12, "#2A2A3A", taper=(0.3, 1, 1)); P.line([(px + 80, py - 205), (px + 98, py - 250)], 14, "#C8A040", taper=(1, 1, 1))
+        kit.put(f, P.img, 0, 0)
     return f
 
 

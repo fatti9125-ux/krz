@@ -266,6 +266,34 @@ class MapG(shots.Map):
         return f
 
 
+class ChathamMap:
+    """Large painted Chatham Islands (Rēkohu) map: land turns from Moriori green to red as the court hands over 97 %."""
+    def __init__(self, t0, t_1840, c0, c1):
+        self.t0, self.t_1840, self.c0, self.c1 = t0, t_1840, c0, c1
+        w, h = W + 200, H + 120; self.w, self.h = w, h
+        sea = np.ones((h, w), np.float32); lay = np.dstack([np.zeros((h, w, 3), np.float32), np.ones((h, w), np.float32)])
+        lay = over(lay, wash(sea, "#4E9EC0", 3, var=0.15, edge=0.0, color2="#2A6E9E")); strokes(lay, sea, ["#78C0D4", "#3A88B4", "#A0D8E0"], 2500, (40, 160), (4, 9), 0, 6, 0.25, 4)
+        lon = np.array([p[0] for p in shots.CHAT + shots.PITT]); lat = np.array([p[1] for p in shots.CHAT + shots.PITT])
+        sc = 1050 / (lon.max() - lon.min()); cx, cy = (lon.max() + lon.min()) / 2, (lat.max() + lat.min()) / 2
+        P = lambda pts: [((p[0] - cx) * sc * 0.75 + w / 2 + 60, -(p[1] - cy) * sc + h / 2 - 60) for p in pts]
+        m = np.maximum(poly_mask(h, w, toon.spline(P(shots.CHAT), 10)), poly_mask(h, w, toon.spline(P(shots.PITT), 10))); self.m = warp(m, 6, 40, 5)
+        L = Layer(h, w); L.part(self.m, "#8EB45A", "#5E7E3A", (-0.6, -0.5), 30, 6, line="#3A4A1E", lw=3, hi="#B8D07A"); self.green = L.finish(7)
+        L = Layer(h, w); L.part(self.m, "#C84A32", "#8A2A1E", (-0.6, -0.5), 30, 8, line="#4A1208", lw=3, hi="#E87A5A"); self.red = L.finish(9)
+        lx, ly = P([(183.55, -43.9)])[0]; self.lagoon = Layer(h, w).fill(ellipse_mask(h, w, lx, ly, 120, 80) * self.m, "#6AB0C4").img
+        self.bg = lay; self.tab = kit.tab("1840", "#E04A9C", "#7A3B9E", 60, 5); self.lab = kit.tab("RĒKOHU · CHATHAM ISLANDS", "#F2C230", "#B8861E", 46, 6)
+        self.pct = text_paint("97%", "#B8302A", 110, 5, 6); self.field = noise(h, w, 120, 7, 3)
+
+    def frame(self, t):
+        f = self.bg.copy(); p = float(np.clip((t - self.c0) / (self.c1 - self.c0), 0, 1))
+        over(f, self.green); r = self.red.copy(); r[..., 3] *= np.clip((p * 1.2 - self.field * 0.97 - 0.03) / 0.05, 0, 1) * (self.field < 0.97 + 1) ; over(f, r); over(f, self.lagoon)
+        over(f, self.lab, 150, 80)
+        if t > self.t_1840: over(f, pt.unfold(self.tab, min(1, (t - self.t_1840) * 4)), self.w - 460, 90)
+        bx, by = 160, self.h - 200; cv2.rectangle(f, (bx, by), (bx + 620, by + 50), (0.97, 0.95, 0.9, 1), -1); cv2.rectangle(f, (bx, by), (bx + 620, by + 50), (0.3, 0.2, 0.1, 1), 3)
+        cv2.rectangle(f, (bx + 3, by + 3), (bx + 3 + int(614 * 0.97 * p), by + 47), (0.72, 0.22, 0.16, 1), -1)
+        if p > 0.9: over(f, self.pct, bx + 640, by - 50, float(np.clip((p - 0.9) * 10, 0, 1)))
+        return view(f, 60 + (t - self.t0) * 2, 40, 1.0 + 0.004 * (t - self.t0))[..., :3]
+
+
 # ================================================================== counters (1561 / 2500, 101)
 class Grid:
     def __init__(self, t0, seed, total=2500, lit_from=None, cols=100, title=None):
@@ -451,8 +479,8 @@ def build_seq():
                                                       (1400, 1.9, "axe", 0.0, None, None), (1700, 1.7, "musket", 0.6, None, None)], huts=(300, 1200, 1800),
                                      flash=(292.6, 294.1, 295.3)), "bleed"))
     # 17. Ngāti Mutunga / Ngāti Tama map (298.0-312.4)
-    SEQ.append(("AG_tribes", 298.0, lambda: MapG(298.0, 312.4, labels=[(("NGĀTI MUTUNGA", "#E8862F", "#9E4A1C", 40), C("गाती", 299.5), 172.6, -38.6), (("NGĀTI TAMA", "#E04A9C", "#7A3B9E", 40), C("गाती", 300.7), 172.6, -39.4),
-                                                               (("TARANAKI", "#F2C230", "#B8861E", 40), C("तराना", 302.9), 174.1, -39.9), (("WELLINGTON", "#F4ECD8", "#B8A880", 40), C("वेलिंग्टन", 306.7), 174.8, -41.9)],
+    SEQ.append(("AG_tribes", 298.0, lambda: MapG(298.0, 312.4, labels=[(("NGĀTI MUTUNGA", "#E8862F", "#9E4A1C", 28), C("गाती", 299.5), 170.9, -38.35), (("NGĀTI TAMA", "#E04A9C", "#7A3B9E", 28), C("गाती", 300.7), 170.9, -39.05),
+                                                               (("TARANAKI", "#F2C230", "#B8861E", 28), C("तराना", 302.9), 176.9, -39.3), (("WELLINGTON", "#F4ECD8", "#B8A880", 28), C("वेलिंग्टन", 306.7), 176.6, -41.5)],
                                          routes=[([(174.2, -39.3), (174.6, -40.1), (174.8, -40.8), (174.8, -41.25)], C("गवा", 305.5), C("वेलिंग्टन", 306.7) + 0.8, "#B8302A")],
                                          focus=(174.6, -40.3, 1.8, 299.0, 302.0)), "bleed"))
     # 18. the plan by the fire (312.4-320.3)
@@ -516,8 +544,7 @@ def build_seq():
     # 29. 101 (448.5-457.3)
     SEQ.append(("AS_101", 448.5, lambda: Grid(448.5, 541, total=2500, lit_from=[(448.5, 1561, None, None), (C("101", 451.0), 2399, "101", "#2A2A4A")]), "bleed"))
     # 30. land court, 97 % (457.3-477.4)
-    SEQ.append(("AT_land", 457.3, lambda: MapG(457.3, 477.4, labels=[(("1840", "#E04A9C", "#7A3B9E", 50), C("1840", 461.0), 182.6, -43.3)], focus=(183.45, -43.95, 3.2, 457.5, 461.0),
-                                       chat_conv=(C("97", 469.2) - 1.5, C("97", 469.2) + 0.6)), "bleed"))
+    SEQ.append(("AT_land", 457.3, lambda: ChathamMap(457.3, C("1840", 461.0), C("97", 469.2) - 1.5, C("97", 469.2) + 0.6), "bleed"))
     # 31. forgotten: Tommy Solomon (477.4-494.0)
     tom = dict(head=dict(hair="long", hair_vol=0.6, beard=None, age=0.6, jaw=1.35, nose=1.1, brow=1.2, cheek=1.3, skin=kit.SKIN, hair_col=("#3A3A3A", "#1A1A1A", "#6A6A6A", "#0A0A0A"),
                                 cloth=("#4A4A5A", "#2A2A3A", "#6A6A7A", "#10101A"), blush=0.1),
@@ -551,14 +578,13 @@ def build_seq():
     bee.fill(shape(H, cw, [(420, 740), (880, 740), (880, 700), (420, 700)], smooth=False), "#8A8478"); over(par, bee.finish(2))
     doc = document(["MORIORI CLAIMS", "SETTLEMENT ACT", "2021"])
     SEQ.append(("AY_2021", 537.5, lambda: Montage(537.5, 558.4, [(par, 650, 520, 440, 320, 537.7)], 581, pan=200,
-                                          texts=[(doc, C("कानून", 542.0), 1280, 160), (kit.tab("$18 MILLION", "#F2C230", "#B8861E", 64, 55), C("18", 553.35), 1320, 900),
-                                                 (kit.tab("2021", "#E04A9C", "#7A3B9E", 58, 54), C("2021", 538.5) + 0.1, 120, 90)]), "bleed"))
+                                          texts=[(doc, C("कानून", 542.0), 1380, 160), (kit.tab("$18 MILLION", "#F2C230", "#B8861E", 64, 55), C("18", 553.35), 1420, 900),
+                                                 (kit.tab("2021", "#E04A9C", "#7A3B9E", 58, 54), C("2021", 538.5) + 0.1, 420, 90)]), "bleed"))
     # 36. Maui Solomon (558.4-565.4)
     hands = Layer(H, W + 300)
     hands.part(shape(H, W + 300, [(600, 1080), (700, 820), (1000, 760), (1500, 780), (1700, 1080)]), "#F4ECDA", "#D0C4A8", (-0.6, -0.5), 8, 2, line="#6A5A40", lw=3)
     for k in range(8): hands.line([(780, 860 + k * 26), (1480, 860 + k * 26)], 3, "#8A7A60", taper=(1, 1, 1), a=0.5)
-    hands.part(shape(H, W + 300, [(1050, 1080), (1120, 900), (1240, 870), (1300, 960), (1260, 1080)]), "#A8693F", "#6E3A22", (-0.6, -0.5), 14, 3, line="#3E1A0C", lw=3)
-    hands.line([(1240, 880), (1180, 800)], 10, "#2A2A3A", taper=(1, 1, 1))
+    T["sig_t0"] = C("मावी", 558.4) + 0.6
     SEQ.append(("AZ_maui", 558.4, lambda: Land(558.4, 565.4, [(0, "#5A4A3A"), (1, "#8A7A60")], 591, props=[(hands.finish(4), 0, 0)], clouds=0, cam=(60, 140, 1.0, 1.06),
                                        tabs=[(("MAUI SOLOMON", "#E8862F", "#9E4A1C", 58, 61, "GRANDSON OF TOMMY SOLOMON"), C("मावी", 558.4) + 0.2, 120, 100)]), "bleed"))
     # 37. the question again (565.4-585.4): scale
