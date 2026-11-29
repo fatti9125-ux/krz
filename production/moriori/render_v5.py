@@ -38,6 +38,7 @@ def ensure(t0, t1):
     if t0 < P1 + 1.2 and "part1" not in G:
         render_m.build(); G["part1"] = True
     if t0 < 60 and t1 > 55 and "accept" not in G: G["accept"] = shots3.p1_accept(56.3, G["T"]["nine"])
+    if "occ" not in G: G["occ"] = shots3.P("dark silhouette of a large rock and tree trunk, black", 1200, 901, 0.7)   # wipe occluder: paint before forking
     _free_pipe()
 
 
