@@ -473,7 +473,7 @@ def s18():
 @shot("S19_read", 129.7, ("bleed", 0.6))
 def s19():
     t0, t1 = 129.7, 133.0; w, h = W + 200, H + 200
-    bg = sahel(w, h, 1901, stops=[(0, "#9AB8C8"), (0.5, "#E8D8B0"), (1, "#F0DCA8")], y=820)
+    bg = sahel(w, h, 1901, stops=[(0, "#E09A68"), (0.5, "#F2C898"), (1, "#F6DCB0")], y=820, col=("#B87848", "#84522C", "#D89A64"), clouds=2)
     kid = CH("thomas_child", 900, view="3q", arms=["carry", "down"], seed=190)
     slate = np.zeros((230, 320, 4), np.float32); cv2.rectangle(slate, (0, 0), (319, 229), col4("#8A5A30"), -1); cv2.rectangle(slate, (18, 18), (301, 211), col4("#22262A"), -1)
     lt = ink_text("A B C", "#F6F2E8", 54, 6)
@@ -488,7 +488,7 @@ def s19():
 @shot("S20_paris", 133.0, ("smoke", 0.7))
 def s20():
     t0, t1 = 133.0, 141.6; w, h = W + 300, H + 200
-    bg = sets.desk(w, h, 2001)
+    bg = mottled(h, w, [(0, "#1E3A2E"), (1, "#2E5240")], ["#24443A", "#355E4A", "#1A3226"], 2001)   # green leather blotter: a Paris ministry, not the Ouagadougou table
     docs = []
     for k, nm in enumerate(("TAXES", "BORDERS", "SCHOOLS", "ARMY")):
         c = sets.parchment(330, 420, 2010 + k, col="#EEE2C4"); tp = ink_text(nm, "#2A1A12", 46, k); over(c, tp, (330 - tp.shape[1]) // 2, 40)
@@ -684,7 +684,7 @@ def s29():
 @shot("S30_motorbike", 214.8, ("bleed", 0.6))
 def s30():
     t0, t1 = 214.8, 222.8; w, h = W + 3000, H + 60
-    bg = sets.coast(w, h, HAZE, 3001, clouds=4, lands=ground(w, h, 820, ("#B08250", "#80582E", "#D0A068"), 11))
+    bg = sets.coast(w, h, [(0, "#5A8AC0"), (0.55, "#E8B0A0"), (1, "#F4D0A8")], 3001, clouds=6, cloud_col="#F6E0E0", under="#B8889A", lands=ground(w, h, 820, ("#A8603A", "#784022", "#C8805A"), 11))
     city = [ISO("row of low ochre concrete buildings with shop signs and flat roofs, West African city 1970s, side view", 340, 520 + k, 3.4) for k in range(3)]
     moto = ISO("old 1970s motorcycle, no rider, side view", 300, 523, 1.8)
     rider = CH("sankara_guitar", 470, pose="seat", view="side", arms=["reach", "reach"], seed=304, expr="grin")
@@ -705,10 +705,10 @@ def s30():
 @shot("S31_mali", 222.8, ("sketch", 0.8))
 def s31():
     t0, t1 = 222.8, 228.9; w, h = W + 300, H + 300
-    bg = sets.parchment(w, h, 3101, col="#E8D8B0")
+    bg = mottled(h, w, [(0, "#2A3226"), (1, "#3A4232")], ["#30382A", "#424A36", "#262C20"], 3101)   # army war-room board
     xy = africa_xy(w, h, lon0=-2.5, lat0=14.3, ppd=140)
     P_ = lambda pts: [xy(*p) for p in pts]
-    img = paint_poly(bg.copy(), P_(MALI), "#D0B07A", 3102); img = paint_poly(img, P_(BURKINA), "#C8A060", 3103)
+    img = paint_poly(bg.copy(), P_(MALI), "#8A8A5A", 3102, line="#C8302C"); img = paint_poly(img, P_(BURKINA), "#6E7A4A", 3103, line="#E8E0C8")
     bx = [xy(-1.2 + k * 0.5, 14.8 - 0.1 * k) for k in range(5)]
     fl = [S(ISO("small orange explosion flash, cartoon", 120, 530 + k % 2, 1.0), x, y, anchor="center", t_in=C("war", 226.5) + 0.3 * k, intro="pop", dur=0.2,
             t_out=C("war", 226.5) + 0.3 * k + 1.2, outro="smoke", dur_out=0.6) for k, (x, y) in enumerate(bx)]
@@ -733,7 +733,7 @@ def s32():
 @shot("S33_morocco", 232.6, ("bleed", 0.8))
 def s33():
     t0, t1 = 232.6, 243.4; w, h = W + 400, H + 1300
-    bg = sets.coast(w, h, [(0, "#3A78C0"), (0.5, "#9AC4E0"), (0.8, "#F2D8A8"), (1, "#E0A868")], 3301, clouds=9, band=(0.05, 0.6),
+    bg = sets.coast(w, h, [(0, "#B8582E"), (0.5, "#E89060"), (0.8, "#F2C08A"), (1, "#E8A868")], 3301, clouds=9, band=(0.05, 0.6),
                     lands=ground(w, h, h - 330, ("#D89A58", "#A86A34", "#F0B878"), 12))
     chute = ISO("paratrooper hanging under an open olive parachute, cartoon", 360, 540, 0.8)
     sp = [S(chute, 500 + k * 420, 200, path=[(t0, 500 + k * 420, 300 + k * 90), (t0 + 6, 600 + k * 420, h - 600)], sway=3, seed=k, p=0.9 + 0.05 * k) for k in range(4)]
