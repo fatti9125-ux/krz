@@ -45,7 +45,7 @@ class Head:
                hair="bun", hair_vol=1.0, beard=None, skin=("#C9845A", "#8E4630", "#EDAA76", "#5A2716"),
                hair_col=("#2E1E18", "#160C08", "#5C4034", "#0C0604"), iris="#5B3220", ears=True, neck=True,
                cloth=("#2E6068", "#163640", "#4C8A8E", "#0D1F25"), brow_col=None, lip_tint="#B8604E", blush=0.2,
-               feather=None, moko=False, earring=None, hood=None, kilt=None)
+               feather=None, moko=False, earring=None, hood=None, kilt=None, cap=None, shoe=None, stache=False)
 
     def __init__(self, **kw):
         self.p = dict(self.DEF); self.p.update(kw); P = self.p
@@ -104,6 +104,10 @@ class Head:
                 drape = np.maximum(ellip(p, V(0, -0.85, -0.28), V(0.80, 0.80, 0.52)), p[..., 2] - 0.0)
                 return np.maximum(np.maximum(shell, open_), -(p[..., 1] + 0.75))
             add("hood", hood, "hood")
+        if P["cap"]:                                                        # beret, slumped to the right side of the head
+            add("beret", lambda p: ellip(p, V(0.22, 0.80, -0.08), V(0.86, 0.30, 0.90)), "cap")
+        if P["stache"]:                                                     # moustache over the upper lip
+            add("stache", lambda p: ellip(p, V(0, -0.47, 0.50), V(0.30, 0.075, 0.16)), "hair")
         if P["beard"]:
             b = P["beard"]
             def beard(p):
@@ -182,7 +186,8 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     rimm = ((1 - np.clip(n[..., 2], 0, 1)) ** 2 > 0.55) & ((n @ Rv) > 0.25)
     L = Layer(size, size); m = hit.astype(np.float32)
     def soft(b): return cv2.GaussianBlur(b.astype(np.float32), (3, 3), 0)
-    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"], "hood": P["hood"] or P["cloth"], "kilt": P["kilt"] or P["cloth"]}
+    palettes = {"skin": P["skin"], "nose": P["skin"], "lips": P["skin"], "hair": P["hair_col"], "cloth": P["cloth"], "hood": P["hood"] or P["cloth"], "kilt": P["kilt"] or P["cloth"],
+                "cap": P["cap"] or P["cloth"], "shoe": P["shoe"] or P["hair_col"]}
     L.fill(m, P["skin"][0])                          # opaque base under every material (no seams at soft edges)
     for key, (base, sh, hi, line) in palettes.items():
         mk = soft(mat == key)
@@ -278,7 +283,7 @@ def render_face(head, yaw=0.0, pitch=0.0, size=560, light=(-0.6, 0.45, 0.65), ri
     inner = inner | (nedge & (behind > 0.05))                      # nose line only where it overlaps the cheek
     sil = toon.outline(m, 2.4)
     lines = np.clip(sil + soft(inner) * 0.9 + soft(edge_mat) * 0.8, 0, 1)
-    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where(((mat == "cloth") | (mat == "hood"))[..., None], hexc(P["cloth"][3]),
+    line_col = np.where((mat == "hair")[..., None], hexc(P["hair_col"][3]), np.where(((mat == "cloth") | (mat == "hood") | (mat == "cap"))[..., None], hexc(P["cloth"][3]),
                         np.where((mat == "kilt")[..., None], hexc((P["kilt"] or P["cloth"])[3]), hexc(P["skin"][3]))))
     L.img[..., :3] = L.img[..., :3] * (1 - lines[..., None]) + line_col * lines[..., None]
     L.img[..., 3] = np.maximum(L.img[..., 3], lines * m)
