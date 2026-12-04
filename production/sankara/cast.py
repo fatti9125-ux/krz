@@ -22,19 +22,19 @@ SKIN = "#6E4026"
 
 # ---------------------------------------------------------------- locked character designs
 CAST = {
-    "sankara": dict(dress=dict(costume="uniform", top="#6E6A3E", pants="#5E5A34", beret="#B8262A", skin=SKIN, stache=True, jaw=0.95, build=0.95),
-                    who="slim young West African army captain in his thirties, short black hair, thin moustache, warm wide smile, "
+    "sankara": dict(dress=dict(costume="uniform", top="#6E6A3E", pants="#5E5A34", beret="#B8262A", skin=SKIN, stache=0.45, jaw=0.86, build=0.86),
+                    who="very slim young West African army captain in his thirties, long narrow face, high cheekbones, close-cropped black hair, thin pencil moustache, warm wide smile, "
                         "olive green military fatigues, red beret, pistol holster on belt"),
-    "sankara_track": dict(dress=dict(costume="tracksuit", top="#C8302C", pants="#B8282A", shoe="#E8E4DC", skin=SKIN, stache=True, jaw=0.95, build=0.95),
-                          who="slim young West African man in his thirties, short black hair, thin moustache, red tracksuit with white stripes"),
-    "sankara_cadet": dict(dress=dict(costume="uniform", top="#B8A878", pants="#A89868", skin=SKIN, jaw=0.95, build=0.9, age=0.0),
+    "sankara_track": dict(dress=dict(costume="tracksuit", top="#C8302C", pants="#B8282A", shoe="#E8E4DC", skin=SKIN, stache=0.45, jaw=0.86, build=0.86),
+                          who="very slim young West African man in his thirties, long narrow face, high cheekbones, close-cropped hair, thin pencil moustache, red tracksuit with white stripes"),
+    "sankara_cadet": dict(dress=dict(costume="uniform", top="#B8A878", pants="#A89868", skin=SKIN, jaw=0.86, build=0.84, age=0.0),
                           who="West African military cadet aged twenty, short black hair, clean shaven, eager eyes, khaki cadet uniform"),
-    "sankara_guitar": dict(dress=dict(costume="shirt", top="#E8D8B0", pants="#4A4038", skin=SKIN, stache=True, jaw=0.95, build=0.95),
+    "sankara_guitar": dict(dress=dict(costume="shirt", top="#E8D8B0", pants="#4A4038", skin=SKIN, stache=0.45, jaw=0.86, build=0.86),
                            who="slim young West African man, short black hair, thin moustache, big grin, cream short shirt, dark trousers"),
     "thomas_child": dict(dress=dict(costume="tee", top="#E8DCC0", pants="#8A6A40", skin=SKIN, age=0.0, build=0.8),
                          who="West African boy aged eight, short black hair, big curious eyes, cream cotton shirt, brown shorts, barefoot"),
-    "compaore": dict(dress=dict(costume="uniform", top="#4E5A3A", pants="#46502E", skin="#5E3420", stache=True, jaw=1.15, build=1.05),
-                     who="West African army officer in his thirties, round face, short black hair, neat moustache, calm guarded eyes, "
+    "compaore": dict(dress=dict(costume="uniform", top="#4E5A3A", pants="#46502E", skin="#5E3420", jaw=1.2, build=1.08),
+                     who="West African army officer in his early thirties, round full face, broad nose, full cheeks, short black hair, clean shaven, calm guarded eyes, "
                          "dark green military fatigues"),
     "father": dict(dress=dict(costume="shirt", top="#D8CCB0", pants="#6A5A44", skin="#5E3420", stache=True, age=0.6, build=1.0),
                    who="West African father aged fifty, greying short hair, moustache, kind serious face, pale cotton shirt, dark trousers"),

@@ -107,7 +107,8 @@ class Head:
         if P["cap"]:                                                        # beret, slumped to the right side of the head
             add("beret", lambda p: ellip(p, V(0.22, 0.80, -0.08), V(0.86, 0.30, 0.90)), "cap")
         if P["stache"]:                                                     # moustache over the upper lip
-            add("stache", lambda p: ellip(p, V(0, -0.47, 0.50), V(0.30, 0.075, 0.16)), "hair")
+            st = 1.0 if P["stache"] is True else float(P["stache"])            # <1: thin pencil moustache
+            add("stache", lambda p: ellip(p, V(0, -0.47 + 0.02 * (1 - st), 0.50), V(0.30 - 0.04 * (1 - st), 0.075 * st, 0.16)), "hair")
         if P["beard"]:
             b = P["beard"]
             def beard(p):

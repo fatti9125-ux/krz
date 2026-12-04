@@ -113,7 +113,7 @@ def _dress_kw(d):
     if d.get("beret"): kw["cap"] = pal(d["beret"])
     kw["shoe"] = pal(d.get("shoe", "#2A1E18"))
     if d.get("skin"): kw["skin"] = pal(d["skin"], 0.66, 1.18, 0.3)
-    if d.get("stache"): kw["stache"] = True
+    if d.get("stache"): kw["stache"] = d["stache"]
     for k in ("age", "jaw", "nose", "brow", "hair_vol"):
         if k in d: kw[k] = d[k]
     return kw
