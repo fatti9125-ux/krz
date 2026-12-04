@@ -51,6 +51,41 @@ DIRT = ("#C08A50", "#8A5A30", "#E0AE70")
 RED = "#C8302C"
 
 
+def _plaster(img, region, colors, n, length, width, angle, jitter, alpha, seed, **kw):
+    if angle != 90: return pt.strokes(img, region, colors, n, length, width, angle, jitter, alpha, seed, **kw)   # floorboards keep their grain
+    return pt.strokes(img, region, colors, n, (18, 50), (12, 26), 0, 90, alpha * 0.6, seed, **kw)
+
+
+def room(*a, **k):
+    """sets.room with mottled plaster walls (the long vertical strokes read as rain)."""
+    old = sets.strokes; sets.strokes = _plaster
+    try: return sets.room(*a, **k)
+    finally: sets.strokes = old
+
+
+def mottled(h, w, stops, cols, seed):
+    bg = np.dstack([pt.gradient_v(h, w, stops), np.ones((h, w), np.float32)])
+    pt.strokes(bg, np.ones((h, w), np.float32), cols, int(w * h / 1800), (18, 50), (12, 26), 0, 90, 0.18, seed); return bg
+
+
+def flag_bwr(w=300, h=200):
+    """Upper Volta flag (1959-84): black / white / red horizontal bands, gently waving, on a pole."""
+    f = np.zeros((h, w, 4), np.float32)
+    for k, c in enumerate(("#151515", "#F4F2EC", "#C8202A")): f[k * h // 3:(k + 1) * h // 3, :] = col4(c)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); my = yy + 10 * np.sin(xx / w * 2 * np.pi) * (xx / w)
+    f = cv2.remap(f, xx, my, cv2.INTER_LINEAR, borderValue=0); pole = np.zeros((h + 260, w + 12, 4), np.float32); pole[:, :10] = col4("#5A3A22")
+    over(pole, f, 10, 0); return pole
+
+
+def unwhite(img, thr=0.66):
+    """Remove the pale paper slab a prop sometimes sits on: pale, low-saturation pixels connected to the image border."""
+    rgb = img[..., :3]; pale = ((rgb.min(-1) > thr) & (rgb.max(-1) - rgb.min(-1) < 0.16)) | (img[..., 3] < 0.3)
+    n, lab = cv2.connectedComponents(pale.astype(np.uint8), connectivity=4)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    m = np.isin(lab, list(edge)).astype(np.float32); m = cv2.GaussianBlur(m, (0, 0), 2)
+    o = img.copy(); o[..., 3] *= np.clip(1 - m * 1.5, 0, 1); return o
+
+
 def ground(w, h, y, col=DIRT, seed=1, amp=14):
     return [(sets.hills(w, y, amp, seed), *col)]
 
@@ -212,9 +247,9 @@ def s06():
 @shot("S07_aides", 36.4, ("bleed", 0.6))
 def s07():
     t0, t1 = 36.4, 42.2; w, h = W + 600, H + 60
-    bg = sets.room(w, h, 701, wall="#D8C8A0", wall2="#B8A47A", floor="#6A4A2E", panel="#8A6A44", windows=[(300, 150, 200, 380), (2100, 150, 200, 380)])
-    table = ISO("long wooden meeting table with papers, cups and an ashtray, three-quarter view", 300, 350, 3.6)
-    aides = [CH("aide", 560, pose="seat", view=v, arms=a, seed=70 + k) for k, (v, a) in enumerate([("3q", "chest"), ("3qr", "down"), ("front", "knees"), ("3q", "reach"), ("3qr", "point")])]
+    bg = room(w, h, 701, wall="#D8C8A0", wall2="#B8A47A", floor="#6A4A2E", panel="#8A6A44", windows=[(300, 150, 200, 380), (2100, 150, 200, 380)])
+    table = unwhite(ISO("long wooden meeting table with papers, cups and an ashtray, three-quarter view", 300, 350, 3.6))
+    aides = [CH(n, 560, pose="seat", view=v, arms=a, seed=70 + k) for k, (n, (v, a)) in enumerate(zip(("aide", "student", "farmer", "soldier", "aide"), [("3q", "chest"), ("3qr", "down"), ("front", "knees"), ("3q", "reach"), ("3qr", "point")]))]
     sp = [A(aides[k], 520 + k * 360, 820, amp=1.5, phase=k, neck=0.35, p=0.95) for k in range(5)] + [S(table, 1250, 1010, p=1.0)]
     # over-the-shoulder: two big dark heads/backs in the foreground (reference clip 17 grammar)
     fgA = silh(CH("aide", 1100, pose="seat", view="back", seed=78), "#2A1C14"); fgB = silh(CH("soldier", 1150, pose="seat", view="back", seed=79), "#2A1C14")
@@ -250,15 +285,15 @@ def s08():
 @shot("S09_army_meeting", 51.6, ("smoke", 0.9))
 def s09():
     t0, t1 = 51.6, 60.0; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 901, wall="#3A3E52", wall2="#22263A", floor="#2A2420", panel="#3A3028", windows=[(1700, 120, 220, 420)], dark=0.15)
-    table = ISO("long empty wooden meeting table with a green cloth and empty chairs around it, three-quarter view", 380, 370, 3.0)
+    bg = room(w, h, 901, wall="#3A3E52", wall2="#22263A", floor="#2A2420", panel="#3A3028", windows=[(1700, 120, 220, 420)], dark=0.15)
+    table = tint(unwhite(ISO("long wooden meeting table with papers, cups and an ashtray, three-quarter view", 300, 350, 3.6)), "#1E2440", 0.25)
     caps = [ISO("military peaked cap, side view", 90, 371 + k, 1.5) for k in range(4)]
     chair = ISO("single empty wooden chair at the head of a table, front view", 420, 375, 0.8)
     tl = C("army", 55.9)
-    sp = [S(table, 1150, 900), S(chair, 400, 960, p=1.05)] + [S(caps[k], 800 + k * 230, 760, t_in=tl - 0.3 + 0.25 * k, intro="drop", dur=0.3) for k in range(4)]
+    sp = [S(table, 1150, 920, s=1.35)] + [S(caps[k], 800 + k * 230, 760, t_in=tl - 0.3 + 0.25 * k, intro="drop", dur=0.3) for k in range(4)]
     fx = [FX("lantern", at=(1150, 300), r=560, dark=0.35), FX("grade", keys=[(t0, "#2A3A6A", 0.25), (C("never", 57.9), "#2A3A6A", 0.25), (t1, "#101428", 0.55)])]
     labs = [Text(lambda t: "TONIGHT · THE ARMY", "#E8D8B0", 1180, 170, size=60, t=C("tonight", 52.0))]
-    return Shot(t0, t1, bg, [(t0, W / 2 + 200, H / 2, 1.0), (C("never", 57.9), W / 2 - 220, H / 2 + 30, 1.12), (t1, W / 2 - 260, H / 2 + 30, 1.16)], sp,
+    return Shot(t0, t1, bg, [(t0, W / 2 + 200, H / 2, 1.0), (C("never", 57.9), W / 2 - 90, H / 2 + 30, 1.12), (t1, W / 2 - 110, H / 2 + 30, 1.16)], sp,
                 fx=fx, labels=labs, name="army_meeting")
 
 
@@ -270,7 +305,7 @@ def s10():
     tree = ISO("single large leafy neem tree", 640, 380, 1.1)
     door = C("slams", 62.5); fire = C("burst", 64.4)
     sh = silh(ISO("dark car parked behind a wall, only the roof visible, side view", 160, 381, 2.4), "#2A1E18")
-    sp = [S(tree, 1900, 800, p=0.85, sway=0.5), S(sh, 650, 760, p=0.92), S(wall, 1150, 900, p=0.95)]
+    sp = [S(tree, 1900, 800, p=0.85, sway=0.5), S(wall, 1150, 900, p=0.95)]
     fx = [FX("flash", times=[door], amt=0.35), FX("birds", y=330, count=12, seed=9, speed=9, t0=fire),
           FX("sparkle", n=40, seed=10, col="#FFF2C0", t0=fire, t1=fire + 3.0), FX("dust", n=80, seed=11, col="#E8C898", t0=fire)]
     fl = [FX("flash", times=[fire + 0.18 * k for k in range(14)], amt=0.22)]
@@ -283,15 +318,15 @@ def s10():
 @shot("S11_chaos", 68.5, ("flash", 0.3))
 def s11():
     t0, t1 = 68.5, 75.6; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 1101, wall="#D8C8A0", wall2="#B8A47A", floor="#6A4A2E", panel="#8A6A44", windows=[(1500, 150, 260, 380)])
+    bg = room(w, h, 1101, wall="#D8C8A0", wall2="#B8A47A", floor="#6A4A2E", panel="#8A6A44", windows=[(1500, 150, 260, 380)])
     tdrop, tglass, tholes = C("throw", 68.9), C("glass", 72.1), C("bullets", 73.7)
-    aides = [CH("aide", 640, view=v, arms=a, seed=110 + k) for k, (v, a) in enumerate([("3q", "face"), ("3qr", "up"), ("front", "face")])]
-    duck = [CH("aide", 380, pose="kneel", view=v, arms="face", seed=114 + k) for k, v in enumerate(("3q", "3qr", "front"))]
+    aides = [CH(n, 860, view=v, arms=a, seed=110 + k) for k, (n, v, a) in enumerate([("aide", "3q", "face"), ("soldier", "3qr", "up"), ("student", "front", "face")])]
+    duck = [CH(n, 560, pose="kneel", view=v, arms="face", seed=114 + k) for k, (n, v) in enumerate((("aide", "3q"), ("soldier", "3qr"), ("student", "front")))]
     sp = []
     for k in range(3):
-        x = 500 + k * 520
-        sp += [A(aides[k], x, 1000, amp=1.0, t_out=tdrop + 0.4 + 0.15 * k, outro="fade", dur_out=0.15),
-               S(duck[k], x, 1010, t_in=tdrop + 0.4 + 0.15 * k, intro="drop", dur=0.2)]
+        x = 450 + k * 600
+        sp += [A(aides[k], x, 1080, amp=1.0, t_out=tdrop + 0.4 + 0.15 * k, outro="fade", dur_out=0.15),
+               S(duck[k], x, 1090, t_in=tdrop + 0.4 + 0.15 * k, intro="drop", dur=0.2)]
     paper = [ISO("single sheet of paper, slightly curled, top view", 120, 390 + k, 0.8) for k in range(3)]
     sp += [S(paper[k % 3], 1100 + 200 * k, 760, anchor="center", t_in=tdrop, path=[(tdrop, 1000 + 150 * k, 800), (t1, 500 + 300 * k, 200 + 60 * k)],
              rot=[(tdrop, 0), (t1, 400 - 160 * k)], p=1.1) for k in range(5)]
@@ -314,12 +349,12 @@ def s11():
 @shot("S12_stands", 75.6, ("bleed", 0.5))
 def s12():
     t0, t1 = 75.6, 83.5; w, h = W + 200, H + 400
-    bg = sets.room(w, h, 1201, wall="#B8A880", wall2="#8A7A58", floor="#4A3420", panel="#6A5034", windows=[(1500, 260, 260, 400)], dark=0.25)
+    bg = room(w, h, 1201, wall="#B8A880", wall2="#8A7A58", floor="#4A3420", panel="#6A5034", windows=[(1500, 260, 260, 400)], dark=0.25)
     tup, tsay = C("stands", 76.5), C("want", 82.0)
     sk = CH("sankara_track", 1250, view="front", arms=["down", "down"], seed=12)
     cu = acting.Closeup("sankara_track", 1000, yaw=-0.15, expr="neutral", seed=121, t0=t0, t1=t1, expr2="stern", t2=C("me", 81.3), amp=0.8)
     sp = [A(sk, 1100, 1700, amp=0.8, t_in=tup - 0.2, intro="rise", dur=1.2, t_out=C("tells", 77.8) + 1.6, outro="fade", dur_out=0.6, p=1.0),
-          CU(cu, 1050, 1500, t_in=C("tells", 77.8) + 1.4, intro="fade", dur=0.7, p=1.0)]
+          CU(cu, 1050, 1270, t_in=C("tells", 77.8) + 1.4, intro="fade", dur=0.7, p=1.0)]
     def beams(f, t, cam):
         for k, x in enumerate((300, 800, 1500)):
             b = np.zeros(f.shape[:2], np.float32); cv2.line(b, (x, 0), (x + 380, H), 1, 30, cv2.LINE_AA); b = cv2.GaussianBlur(b, (0, 0), 16)
@@ -333,7 +368,7 @@ def s12():
 @shot("S13_door", 83.5, ("dissolve", 0.5))
 def s13():
     t0, t1 = 83.5, 88.8; w, h = W, H
-    bg = sets.room(w, h, 1301, wall="#4A3E30", wall2="#2A2218", floor="#2A2018", panel="#3A2C1E", dark=0.35)
+    bg = room(w, h, 1301, wall="#4A3E30", wall2="#2A2218", floor="#2A2018", panel="#3A2C1E", dark=0.35)
     door = np.zeros((h, w, 4), np.float32); cv2.rectangle(door, (800, 160), (1120, 900), (1.0, 0.97, 0.88, 1), -1)
     door = over(np.zeros_like(door), door); door[..., 3] = cv2.GaussianBlur(door[..., 3], (0, 0), 3)
     th, tout = C("raises", 85.1), C("steps", 86.6)
@@ -369,7 +404,7 @@ def s14():
 @shot("S15_beside", 96.0, ("bleed", 0.8))
 def s15():
     t0, t1 = 96.0, 105.1; w, h = W + 200, H + 60
-    bg = sets.room(w, h, 1501, wall="#6A5240", wall2="#3A2C22", floor="#2E241C", panel="#4A3626", dark=0.25)
+    bg = room(w, h, 1501, wall="#6A5240", wall2="#3A2C22", floor="#2E241C", panel="#4A3626", dark=0.25)
     sk = CH("sankara", 700, pose="seat", view="3q", arms=["down", "reach"], seed=15, expr="smile")
     cp = CH("compaore", 720, pose="seat", view="3qr", arms=["down", "chest"], seed=16)
     tf = C("friend", 103.6); tb = C("beside", 100.5)
@@ -380,7 +415,7 @@ def s15():
     eyes = FX("glow", at=(1260, 420), col="#FFE8A0", r=60, amt=0.0, t0=99)
     labs = [Tab(kit.tab("HIS BEST FRIEND", "#4A6A3A", "#2A3E22", 54, 16), tf + 0.2, 1350, 200)]
     return Shot(t0, t1, bg, [(t0, W / 2 - 100, H / 2 + 30, 1.12), (tb, W / 2, H / 2 + 30, 1.06), (t1, W / 2 + 120, H / 2 + 30, 1.0)], sp,
-                fx=[FX("lantern", at=(760, 260), r=620, dark=0.45)], labels=labs, name="beside")
+                fx=[FX("lantern", at=(560, -60), len=120, r=700, dark=0.45)], labels=labs, name="beside")
 
 
 # ================================================================== THE BOY FROM YAKO (105 - 204)
@@ -440,7 +475,7 @@ def s19():
     t0, t1 = 129.7, 133.0; w, h = W + 200, H + 200
     bg = sahel(w, h, 1901, stops=[(0, "#9AB8C8"), (0.5, "#E8D8B0"), (1, "#F0DCA8")], y=820)
     kid = CH("thomas_child", 900, view="3q", arms=["carry", "down"], seed=190)
-    slate = ISO("small black school slate with a wooden frame, front view", 260, 430, 1.3)
+    slate = np.zeros((230, 320, 4), np.float32); cv2.rectangle(slate, (0, 0), (319, 229), col4("#8A5A30"), -1); cv2.rectangle(slate, (18, 18), (301, 211), col4("#22262A"), -1)
     lt = ink_text("A B C", "#F6F2E8", 54, 6)
     def fade_letters(rgba, t):
         o = rgba.copy(); q = np.clip((t - t0 - 1.0) / 1.6, 0, 1); o[..., 3] *= 1 - q; return o
@@ -500,9 +535,9 @@ def s22():
     bg = sahel(w, h, 2201, stops=[(0, "#E09048"), (0.5, "#F2C080"), (1, "#F6D8A0")], y=880)
     cu = acting.Closeup("thomas_child", 980, yaw=-0.3, expr="neutral", seed=221, t0=t0, t1=t1, expr2="smile", t2=C("soldier", 151.0), amp=2.0)
     ghost = tint(CH("sankara_cadet", 900, view="front", arms=["down", "raise"], seed=222), "#FFE8C0", 0.45)
-    flag = ISO("small red and green flag on a stick waving", 260, 460, 0.8)
+    flag = flag_bwr()
     sp = [S(ghost, 1450, 1000, alpha=0.55, t_in=C("soldier", 151.0) - 0.4, intro="bloom", dur=1.0, p=0.8),
-          S(flag, 1700, 420, t_in=C("soldier", 151.0), intro="pop", dur=0.4, sway=3.0, p=0.8), CU(cu, 650, H + 60)]
+          S(flag, 1720, 640, t_in=C("soldier", 151.0), intro="pop", dur=0.4, sway=2.0, p=0.8, pivot=(0.0, 1.0)), CU(cu, 650, H + 60)]
     labs = [Text(lambda t: "OTHER IDEAS", "#7A2A1E", 1400, 140, size=70, t=C("ideas", 149.5))]
     return Shot(t0, t1, bg, [(t0, W / 2 + 60, H / 2 + 30, 1.06), (t1, W / 2 + 100, H / 2 + 30, 1.0)], sp, labels=labs, name="soldier_dream")
 
@@ -579,7 +614,7 @@ def s25():
 @shot("S26_reads", 180.2, ("smoke", 0.8))
 def s26():
     t0, t1 = 180.2, 188.8; w, h = W + 200, H + 60
-    bg = sets.room(w, h, 2601, wall="#3A3446", wall2="#22202E", floor="#2A2420", panel="#3A3028", dark=0.2)
+    bg = room(w, h, 2601, wall="#3A3446", wall2="#22202E", floor="#2A2420", panel="#3A3028", dark=0.2)
     cad = CH("sankara_cadet", 640, pose="seat", view="3q", arms=["carry", "carry"], seed=260)
     book = ISO("open thick book, pages glowing, three-quarter view", 200, 500, 1.5)
     lamp = ISO("old brass oil lamp, lit", 220, 501, 0.6)
@@ -587,7 +622,7 @@ def s26():
     sym = [(ISO("raised fist, simple flat drawing", 150, 502, 0.8), tr), (ISO("broken iron chain, simple flat drawing", 150, 503, 1.6), tr + 0.6),
            (ISO("small waving flag with a star, simple flat drawing", 150, 504, 1.0), tr + 1.2)]
     sp = [S(lamp, 560, 820, p=1.0), A(cad, 1000, 1000, amp=1.2, neck=0.35), S(book, 1060, 830, anchor="center")]
-    sp += [S(tint(im, "#FFE8B0", 0.35), 1060, 700, anchor="center", t_in=ti, path=[(ti, 1060, 760), (ti + 3, 760 + k * 300, 250)], intro="fade", dur=0.5,
+    sp += [S(tint(im, "#FFE8B0", 0.35), 1250, 780, anchor="center", t_in=ti, path=[(ti, 1250, 780), (ti + 3, 1350 + k * 260, 260)], intro="fade", dur=0.5,
              alpha=0.85, t_out=ti + 3.2, outro="smoke", dur_out=0.8) for k, (im, ti) in enumerate(sym)]
     labs = [Text(lambda t: "MARX", "#E8D8B0", 1500, 300, size=80, t=tm), Text(lambda t: "?", "#E8862F", 1500, 520, size=180, t=tq)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 60, H / 2 + 30, 1.0), (t1, W / 2 + 60, H / 2, 1.1)], sp,
@@ -597,8 +632,7 @@ def s26():
 @shot("S27_permission", 188.8, ("iris", 0.6))
 def s27():
     t0, t1 = 188.8, 194.1; w, h = W + 100, H + 60
-    bg = np.dstack([pt.gradient_v(h, w, [(0, "#1A1626"), (0.6, "#3A2A2E"), (1, "#6A3A2A")]), np.ones((h, w), np.float32)])
-    kit.strokes(bg, np.ones((h, w), np.float32), ["#2A2232", "#4A3238", "#5A3A30"], 1400, (60, 200), (5, 12), -10, 15, 0.25, 2701)
+    bg = mottled(h, w, [(0, "#1A1626"), (0.6, "#3A2A2E"), (1, "#6A3A2A")], ["#2A2232", "#4A3238", "#5A3A30"], 2701)
     cu = acting.Closeup("sankara_cadet", 1000, yaw=-0.25, expr="neutral", seed=271, t0=t0, t1=t1, expr2="stern", t2=C("permission", 192.5), amp=1.0,
                         rim_col="#FFC080")
     stamp = ink_text("PERMISSION?", "#B8282A", 70, 9)
@@ -630,7 +664,7 @@ def s28():
 @shot("S29_guitar", 204.2, ("wipe", 0.8))
 def s29():
     t0, t1 = 204.2, 214.8; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 2901, wall="#5A2A3A", wall2="#2A1220", floor="#2A1A14", panel="#4A2A20", dark=0.1)
+    bg = room(w, h, 2901, wall="#5A2A3A", wall2="#2A1220", floor="#2A1A14", panel="#4A2A20", dark=0.1)
     title = Title(["A SOLDIER", "WITH A GUITAR"], "#F2C04A", t0 + 0.2, 960, 280, size=110, scales=[0.85, 1.1], seed=73, t_out=t0 + 3.4)
     stiff = CH("sankara", 860, view="front", arms="down", seed=290)
     gt = CH("sankara_guitar", 860, view="3q", arms=["carry", "carry"], seed=291, expr="grin", extra=", playing an acoustic guitar")
@@ -663,7 +697,7 @@ def s30():
            A(friends[0], 2600, 990, amp=2.5, period=1.2), A(friends[1], 3000, 990, amp=2.5, period=1.4, phase=1)]
     cu = acting.Closeup("sankara_guitar", 760, yaw=-0.45, expr="grin", seed=303, t0=t0, t1=t1, amp=2.5, period=2.0)
     sp += [CU(cu, 3500, 1000, t_in=C("impossible", 220.6) - 0.3, intro="pop", dur=0.4, p=1.0)]
-    labs = [Tab(kit.tab("FUNNY · FAST-TALKING", "#E8862F", "#9E4A1C", 46, 32), tf, 2350, 300, world=True)]
+    labs = [Tab(kit.tab("FUNNY · FAST-TALKING", "#E8862F", "#9E4A1C", 46, 32), tf, 2700, 300, world=True)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 100, H / 2 + 30, 1.0), (tf, W / 2 + 2100, H / 2 + 30, 1.0), (t1, W / 2 + 2750, H / 2 + 30, 1.05)], sp,
                 fx=[FX("dust", seed=30, n=110, col="#E8C898")], labels=labs, name="motorbike")
 
@@ -681,7 +715,7 @@ def s31():
     labs = [Tab(kit.tab("1974", "#E04A9C", "#7A3B9E", 58, 33), C("1974", 223.6), 140, 90),
             Tab(kit.tab("MALI", "#8A7A5A", "#5A4A30", 52, 34), C("Mali", 227.6), *xy(-4.0, 17.0), world=True),
             Tab(kit.tab("UPPER VOLTA", "#4A6A3A", "#2A3E22", 50, 35), C("border", 225.6), *xy(-1.5, 12.0), world=True)]
-    return Shot(t0, t1, [(img, 1.0)], [(t0, w / 2, h / 2, 0.95), (t1, xy(-0.5, 14.6)[0], xy(-0.5, 14.6)[1], 1.25)], fl, labels=labs, name="mali")
+    return Shot(t0, t1, [(img, 1.0)], [(t0, w / 2, h / 2, 0.95), (t1, xy(-1.5, 14.6)[0], xy(-1.5, 14.6)[1], 1.06)], fl, labels=labs, name="mali")
 
 
 @shot("S32_hero", 228.9, ("bleed", 0.6))
@@ -691,7 +725,7 @@ def s32():
     sk = CH("sankara", 900, view="front", arms=["down", "raise"], seed=320, expr="grin")
     crowd = [silh(CH(n, 900, view="back", arms=a, seed=321 + k), "#3A2418") for k, (n, a) in enumerate([("farmer", "up"), ("farmer_w", ["down", "raise"]), ("aide", "up")])]
     sp = [A(sk, 1150, 1100, amp=2.0, p=1.0)] + [A(im, 400 + k * 700, 1450, amp=3, period=1.3, phase=k, p=1.35) for k, im in enumerate(crowd)]
-    labs = [Tab(kit.tab("A NATIONAL HERO", "#E8862F", "#9E4A1C", 54, 36), C("hero", 231.4) - 0.3, 1350, 220)]
+    labs = [Tab(kit.tab("A NATIONAL HERO", "#E8862F", "#9E4A1C", 54, 36), C("hero", 231.4) - 0.3, 1180, 220)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 200, H / 2 + 150, 1.08), (t1, W / 2 + 200, H / 2 + 130, 1.0)], sp,
                 fx=[FX("sparkle", n=80, seed=32, col="#F6E6A0")], labels=labs, name="hero")
 
@@ -721,10 +755,9 @@ def s33():
 @shot("S34_compaore", 243.4, ("iris", 0.6))
 def s34():
     t0, t1 = 243.4, 246.1; w, h = W + 100, H + 60
-    bg = np.dstack([pt.gradient_v(h, w, [(0, "#22303A"), (0.6, "#3A4A3E"), (1, "#5A5A40")]), np.ones((h, w), np.float32)])
-    kit.strokes(bg, np.ones((h, w), np.float32), ["#2A3A3A", "#4A5A48", "#3A4A3A"], 1400, (60, 200), (5, 12), -10, 15, 0.25, 3401)
+    bg = mottled(h, w, [(0, "#22303A"), (0.6, "#3A4A3E"), (1, "#5A5A40")], ["#2A3A3A", "#4A5A48", "#3A4A3A"], 3401)
     cu = acting.Closeup("compaore", 1000, yaw=0.35, expr="neutral", seed=341, t0=t0, t1=t1, amp=0.7, period=8, rim_col="#C8E0B0")
-    labs = [Tab(kit.tab("BLAISE COMPAORÉ", "#4A6A3A", "#2A3E22", 60, 41), C("Blaise", 244.5) - 0.2, 1350, 330)]
+    labs = [Tab(kit.tab("BLAISE COMPAORÉ", "#4A6A3A", "#2A3E22", 60, 41), C("Blaise", 244.5) - 0.2, 1120, 330)]
     return Shot(t0, t1, bg, [(t0, W / 2, H / 2 + 30, 1.08), (t1, W / 2 + 30, H / 2 + 30, 1.0)], [CU(cu, 760, H + 60)], labels=labs, name="compaore")
 
 
@@ -766,7 +799,7 @@ def s36():
 @shot("S37_family", 264.3, ("bleed", 0.8))
 def s37():
     t0, t1 = 264.3, 271.7; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 3701, wall="#E0C898", wall2="#C0A070", floor="#7A5A3A", panel="#9A7448", windows=[(1550, 140, 240, 380)])
+    bg = room(w, h, 3701, wall="#E0C898", wall2="#C0A070", floor="#7A5A3A", panel="#9A7448", windows=[(1550, 140, 240, 380)])
     table = ISO("low wooden table with a big shared bowl of rice and sauce, cups, three-quarter view", 260, 560, 2.6)
     sk = CH("sankara", 640, pose="seat", view="3qr", arms=["reach", "down"], seed=370, expr="grin")
     cp = CH("compaore", 660, pose="seat", view="3q", arms=["down", "reach"], seed=371, expr="smile")
@@ -798,7 +831,7 @@ def s38():
 @shot("S39_revolving", 279.0, ("cut", 0))
 def s39():
     t0, t1 = 279.0, 290.5; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 3901, wall="#B8A888", wall2="#8A7A60", floor="#5A4A3A", panel="#6A5A44", windows=[(250, 120, 200, 420), (1900, 120, 200, 420)])
+    bg = room(w, h, 3901, wall="#B8A888", wall2="#8A7A60", floor="#5A4A3A", panel="#6A5A44", windows=[(250, 120, 200, 420), (1900, 120, 200, 420)])
     title = Title(["THE COUP"], "#8A1E1E", t0 + 0.2, 1150, 230, size=150, seed=74, t_out=t0 + 2.8)
     frame_ = ISO("grand wooden revolving door with brass frame, front view", 900, 570, 0.9)
     gens = [silh(CH("soldier", 620, view=v, arms="down", seed=390 + k, extra=", army general with peaked cap and medals"), c)
@@ -823,8 +856,8 @@ def s39():
 @shot("S40_minister", 290.5, ("bleed", 0.6))
 def s40():
     t0, t1 = 290.5, 294.2; w, h = W + 200, H + 60
-    bg = sets.room(w, h, 4001, wall="#C8B890", wall2="#A89870", floor="#5A4430", panel="#7A5A3A", windows=[(1600, 120, 220, 400)])
-    desk = ISO("large wooden office desk with a telephone, papers and a small flag, front view", 420, 580, 2.2)
+    bg = room(w, h, 4001, wall="#C8B890", wall2="#A89870", floor="#5A4430", panel="#7A5A3A", windows=[(1600, 120, 220, 400)])
+    desk = unwhite(ISO("large wooden office desk with a black telephone and papers, front view", 420, 581, 2.2))
     plate = ink_text("MINISTER", "#F2E2B8", 52, 11); pl = np.zeros((plate.shape[0] + 30, plate.shape[1] + 60, 4), np.float32); pl[..., :3] = hexc("#2A1E18"); pl[..., 3] = 1
     over(pl, plate, 30, 15)
     sk = CH("sankara", 700, pose="seat", view="front", arms=["down", "chest"], seed=400, expr="smile")
@@ -836,19 +869,20 @@ def s40():
 @shot("S41_radio", 294.2, ("iris", 0.6))
 def s41():
     t0, t1 = 294.2, END + 0.5; w, h = W + 300, H + 60
-    bg = sets.room(w, h, 4101, wall="#3A3A46", wall2="#22222E", floor="#2A2420", panel="#3A3028", dark=0.1)
+    bg = room(w, h, 4101, wall="#3A3A46", wall2="#22222E", floor="#2A2420", panel="#3A3028", dark=0.1)
     mic = ISO("big old 1980s radio studio microphone on a stand, side view", 560, 590, 0.6)
-    onair = ISO("red ON AIR studio sign lit up", 160, 591, 2.6)
+    onair = np.zeros((150, 380, 4), np.float32); cv2.rectangle(onair, (0, 0), (379, 149), col4("#3A1010"), -1); cv2.rectangle(onair, (12, 12), (367, 137), col4("#E0302A"), -1)
+    _t = ink_text("ON AIR", "#FFF2D8", 74, 12); over(onair, _t, (380 - _t.shape[1]) // 2, (150 - _t.shape[0]) // 2)
     cu = acting.Closeup("sankara", 1000, yaw=-0.45, expr="stern", seed=411, t0=t0, t1=t1, expr2="grin", t2=C("denouncing", 298.4), amp=2.4, period=1.6)
     tr = C("radio", 297.0)
     def waves(f, t, cam):
         if t < tr: return f
         for k in range(5):
             r = ((t - tr) * 380 + k * 240) % 1300
-            cv2.circle(f, (1350, 560), int(r), (0.95, 0.75, 0.4), 4, cv2.LINE_AA)
+            cv2.circle(f, (1560, 640), int(r), (0.95, 0.75, 0.4), 4, cv2.LINE_AA)
         return f
     sp = [S(onair, 1550, 200, anchor="center", t_in=tr - 0.3, intro="pop", dur=0.2), CU(cu, 760, H + 60), S(mic, 1560, 1120, p=1.05)]
-    labs = [Tab(kit.tab("RESIGNS · LIVE ON AIR", "#8A2A1E", "#5A1A12", 50, 50), C("resigns", 295.6), 1300, 900)]
+    labs = [Tab(kit.tab("RESIGNS · LIVE ON AIR", "#8A2A1E", "#5A1A12", 50, 50), C("resigns", 295.6), 1080, 960)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 100, H / 2 + 30, 1.0), (t1, W / 2 + 100, H / 2 + 30, 1.06)], sp, post=waves, labels=labs, name="radio")
 
 

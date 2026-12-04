@@ -81,7 +81,7 @@ def main():
         for t in ts:
             ensure(t, t)
             im = render_frame(int(round(t * 24))).copy(); cv2.putText(im, f"{t:.1f}s {scene_at(t)[0]}", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (255, 255, 0), 3)
-            ims.append(cv2.resize(im, (640, 360), interpolation=cv2.INTER_AREA))
+            ims.append(cv2.resize(im, (int(os.environ.get("SW", 640)), int(os.environ.get("SW", 640)) * 9 // 16), interpolation=cv2.INTER_AREA))
         while len(ims) % 4: ims.append(np.zeros_like(ims[0]))
         cv2.imwrite(sys.argv[-1], cv2.cvtColor(np.vstack([np.hstack(ims[k:k + 4]) for k in range(0, len(ims), 4)]), cv2.COLOR_RGB2BGR)); return
     N = int(END * 24); CH = 480; chunks = list(range(0, N, CH))
