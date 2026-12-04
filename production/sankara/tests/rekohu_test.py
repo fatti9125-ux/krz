@@ -9,7 +9,7 @@ Usage:  python3 rekohu_test.py OUT.mp4 [--stills t1,t2,.. OUT.png] [--prepaint]
 """
 import os, sys, time, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); SK = os.path.dirname(HERE)
-for p in (SK, os.path.join(SK, "..", "moriori"), os.path.join(SK, "..", "pilot")): sys.path.insert(0, p)
+for p in (SK, os.path.join(SK, "..", "moriori"), os.path.join(SK, "..", "pilot"), os.path.join(SK, "geo")): sys.path.insert(0, p)
 import numpy as np, cv2
 from scipy.interpolate import PchipInterpolator
 import kit, pt, stage, shots_sk as K
@@ -43,8 +43,8 @@ def make_cam():
 def world():
     # village band: Sahel day sky -> warm haze at the right (the "poor colony" side), ground at YG
     vh = HH - SEA_H + 300
-    left = K.sahel(WW, vh, 3101, stops=[(0, "#7FA8C8"), (0.5, "#E6D8B6"), (1, "#F0DCA8")], y=YG - SEA_H + 300 - 40, clouds=6)
-    right = K.sahel(WW, vh, 3101, stops=[(0, "#A89878"), (0.5, "#E8C890"), (1, "#F2D49A")], y=YG - SEA_H + 300 - 40, clouds=6,
+    left = K.sahel(WW, vh, 3101, stops=[(0, "#3E78B0"), (0.42, "#6E9CC8"), (0.62, "#A8C4D8"), (0.80, "#E8DCC0"), (1, "#F0DCA8")], y=YG - SEA_H + 300 - 40, clouds=6)
+    right = K.sahel(WW, vh, 3101, stops=[(0, "#5A86B0"), (0.42, "#94A8B8"), (0.62, "#D2C4A8"), (0.80, "#ECD2A0"), (1, "#F2D49A")], y=YG - SEA_H + 300 - 40, clouds=6,
                     col=("#C89A58", "#9A6A38", "#E4B878"))
     m = np.clip((np.arange(WW, dtype=np.float32) - 2900) / 1400, 0, 1)[None, :, None]   # local wash advancing with the pan (bible 7.1)
     village = left * (1 - m) + right * m
@@ -52,7 +52,13 @@ def world():
     sea = np.dstack([pt.gradient_v(SEA_H + 300, WW, [(0, "#3C7EA6"), (1, "#7AB6CE")]), np.ones((SEA_H + 300, WW), np.float32)])
     pt.strokes(sea, np.ones(sea.shape[:2], np.float32), ["#4A8EB4", "#6AA8C6", "#3A76A0"], 3800, (60, 160), (4, 9), 0, 12, 0.25, 3102)
     xy = madagascar_xy()
-    sea = K.paint_poly(sea, [xy(*p) for p in K.AFRICA], "#C8A468", 3103)
+    import geo                                                   # real coastlines: Natural Earth 1:10m (Madagascar itself blooms in later)
+    land = np.zeros(sea.shape[:2], np.float32)
+    for r in geo.all_rings((20, -40, 60, 10)):
+        if len(r) < 30 or np.ptp(r[:, 0]) > 40 or (abs(r[:, 0].mean() - 46.7) < 3 and abs(r[:, 1].mean() + 19) < 5): continue
+        land = np.maximum(land, poly_mask(land.shape[0], land.shape[1], [xy(*p) for p in r[::3]]))
+    land = warp(land, 2, 30, 3103); sea = over(sea, wash(land, "#C8A468", 3103, var=0.15, edge=0.5, alpha=0.9))
+    ln = np.clip(land - cv2.erode(land, np.ones((4, 4), np.uint8)), 0, 1); sea[..., :3] = sea[..., :3] * (1 - ln[..., None]) + hexc("#4A2E14") * ln[..., None]
     img = np.zeros((HH, WW, 4), np.float32)
     img[:SEA_H + 300] = sea
     village[:600, :, 3] *= np.linspace(0, 1, 600, dtype=np.float32)[:, None]      # soft seam, hidden by the cloud bank
@@ -97,7 +103,7 @@ def grow_up_fx(t0, t1, keep):
     nz = {}
     def fx(rgba, t):
         h = rgba.shape[0]; q = float(np.clip((t - t0) / (t1 - t0), 0, 1)); q = q * q * (3 - 2 * q)
-        if "n" not in nz or nz["n"].shape[1] != rgba.shape[1]: nz["n"] = noise(1, rgba.shape[1], 30, 7, 2)[0]
+        if "n" not in nz or nz["n"].shape[0] != rgba.shape[1]: nz["n"] = noise(1, rgba.shape[1], 30, 7, 2)[0]
         top = h - (keep + (h - keep) * q)                     # rows above `top` hidden
         yy = np.arange(h, dtype=np.float32)[:, None]
         o = rgba.copy(); o[..., 3] *= np.clip((yy - top + 30 * nz["n"][None, :]) / 25, 0, 1); return o
@@ -122,16 +128,16 @@ def build():
     granary = K.ISO("West African clay granary with a conical straw roof on stilts", 560, 3202, 1.6)
     huts = K.ISO("cluster of small round mud huts with straw roofs, West African village", 420, 3203, 2.6)
     trunk = K.silh(K.P("dark silhouette of a thick baobab tree trunk, black", 1500, 3204, 0.7), "#1A100A")
-    cassock = K.vignette_card(K.ISO("black catholic priest's cassock with a white collar and a small wooden cross, hanging", 380, 3205, 0.7), 520, 460, 3206)
+    cassock = K.vignette_card(K.CH("thomas_priest", 400, view="front", arms=["down", "chest"], seed=3205), 440, 480, 3206)
     bowl = K.ISO("clay bowl full of steaming millet porridge", 210, 3207, 1.2)
     book = K.ISO("open school book with a pencil", 210, 3208, 1.3)
     plane = K.ISO("small propeller airplane 1960s, side view", 230, 3209, 2.0)
 
     fa = K.CH("father", 800, view="3qr", arms=["down", "chest"], seed=3210)
-    mo = K.CH("mother", 760, view="3q", arms=["reach", "down"], seed=3211)
+    mo = K.CH("mother", 760, view="3q", arms="down", seed=3211)
     kid = K.CH("thomas_child", 500, view="3q", arms="down", seed=3212, expr="neutral")
     kid_r = K.CH("thomas_child", 500, view="3qr", arms=["down", "chest"], seed=3213, expr="smile")   # pose swap: turns away, toward the dream
-    dream = K.tint(K.CH("sankara_cadet", 980, view="front", arms=["down", "chest"], seed=3214), "#FFE6B8", 0.35)
+    dream = K.tint(K.CH("sankara_cadet", 980, view="front", arms=["down", "chest"], seed=3214), "#FFE6B8", 0.45)
     flag = K.flag_bwr(320, 210)
 
     # timings from the VO words
@@ -141,12 +147,13 @@ def build():
     t_chg = C("changes", 166.1)
 
     LX = 4520                                                    # ladder foot x
-    lad = notched_ladder(1940, 3215)                             # top hides in the clouds
-    ant = xy(47.03, -19.87); mad = [xy(*p) for p in K.MADAGASCAR]
+    lad = notched_ladder(1590, 3215)                             # top hides in the clouds
+    import geo
+    ant = xy(47.03, -19.87); mad = [xy(*p) for p in max(geo.country(450), key=len)[::2]]
     ml = np.zeros((1000, 700, 4), np.float32); x0, y0 = ant[0] - 350, ant[1] - 500
-    ml = K.paint_poly(ml, [(x - x0, y - y0) for x, y in mad], "#D8B070", 3216, alpha=0.95)
+    ml = K.paint_poly(ml, [(x - x0, y - y0) for x, y in mad], "#D8B070", 3216, alpha=0.95, lw=4)
     # dashed route from the ladder top to Antsirabe, drawn on as the plane flies
-    a = (LX + 60, YG - 1940 + 60); b = ant
+    a = (LX + 60, YG - 1590 + 60); b = ant
     route_pts = [(a[0] + (b[0] - a[0]) * q + 220 * np.sin(np.pi * q), a[1] + (b[1] - a[1]) * q) for q in np.linspace(0, 1, 50)]
     rl = np.zeros((HH, WW, 4), np.float32); rl = K.route(rl, route_pts, "#7A1E1E", dash=28, lw=7)
     rl_s = rl[:YG].copy()
@@ -158,24 +165,24 @@ def build():
         S(church, 1700, YG - 30, p=0.94),
         S(granary, 4300, YG + 10),
         S(lad, LX, YG + 20, fx=grow_up_fx(t_lad - 0.2, t_lad + 2.6, 560)),       # metaphor grows out of the on-screen ladder (bible 1.4)
-        K.A(fa, 620, YG + 40, amp=1.0, keys=[(T0, 0), (t_hope, 0), (t_hope + 0.5, -4)]),   # eyeline lifts toward the hoped-for future
+        K.A(fa, 700, YG + 40, amp=1.0, keys=[(T0, 0), (t_hope, 0), (t_hope + 0.5, -4)]),   # eyeline lifts toward the hoped-for future
         K.A(mo, 1180, YG + 40, amp=1.0, phase=1.0, keys=[(T0, 0), (t_hope + 0.2, 0), (t_hope + 0.7, -3)]),
-        S(kid, 960, YG + 50, swaps=[(t_ideas + 0.25, kid_r)]),               # single-frame pose swap (bible 6.2)
-        S(cassock, 1500, 2470, anchor="center", t_in=t_priest - 0.9, intro="bloom", dur=1.1, fx=fade_out_fx(t_ideas + 0.4), seed=31),
-        S(dream, 2720, YG + 30, t_in=t_soldier - 0.9, intro="bloom", dur=1.2, alpha=0.9, seed=32),
+        S(kid, 1035, YG + 30, p=0.999, swaps=[(t_ideas + 0.25, kid_r)]),     # just behind the mother: her hand rests on his shoulder               # single-frame pose swap (bible 6.2)
+        S(cassock, 1520, 2640, anchor="center", t_in=t_priest - 0.9, intro="bloom", dur=1.1, fx=fade_out_fx(t_ideas + 0.4), seed=31),
+        S(dream, 2720, YG + 30, t_in=t_soldier - 0.9, intro="bloom", dur=1.2, alpha=0.8, seed=32),
         S(flag, 3000, YG - 520, t_in=t_soldier - 0.3, intro="bloom", dur=0.8, sway=1.5, pivot=(0.0, 1.0), seed=33),
-        S(bowl, LX + 220, YG - 1050, anchor="center", t_in=t_feed - 0.1, intro="drop", dur=0.22, shadow=0.3),   # props land in ~5 f (bible 3.2)
-        S(book, LX - 230, YG - 1550, anchor="center", t_in=t_edu - 0.1, intro="drop", dur=0.22, shadow=0.3),
+        S(bowl, LX + 40, 2692, t_in=t_feed - 0.1, intro="drop", dur=0.22, shadow=0.3),   # props land in ~5 f (bible 3.2)
+        S(book, LX - 40, 2092, t_in=t_edu - 0.1, intro="drop", dur=0.22, shadow=0.3),
         S(plane, a[0], a[1], anchor="center", t_in=t_abr - 0.1, intro="pop", dur=0.25, path=[(t_abr, a[0], a[1])] + fly,
-          rot=[(t_fly0, 0), (t_fly0 + 0.6, -20), (t_fly1, -8)]),
+          rot=[(t_fly0, 0), (t_fly0 + 0.6, -20), (t_fly1, -8)], scale=[(t_fly0, 1.0), (t_fly1, 0.55)]),
         S(rl_s, WW / 2, YG / 2, anchor="center", fx=K.reveal_mask_fx(route_pts, t_fly0, t_fly1)),
         S(ml, ant[0], ant[1], anchor="center", t_in=t_chg - 1.2, intro="bloom", dur=1.2, seed=34),          # Madagascar paints in
-        S(clouds(WW, 1100, 3217), WW / 2, 1500, anchor="center", p=1.25),                             # cloud occluder, faster than the plate
-        S(trunk, 5250, YG + 260, p=1.6),                                                                   # foreground trunk wipe (bible 1.2b)
+        S(clouds(WW + 2800, 1300, 3217), WW / 2 + 1300, 2000, anchor="center", p=1.25),                             # cloud occluder, faster than the plate
+        S(trunk, 5250, 5100, p=1.6),                                                                   # foreground trunk wipe (bible 1.2b)
     ]
     labs = [
-        Tab(kit.tab("JOSEPH & MARGUERITE SANKARA", "#B8367E", "#7A1E52", 44, 3220, sub="HIS PARENTS · DEVOUT CATHOLICS"), t_par + 0.1, 1000, YG - 200, t_out=t_priest + 0.3, world=True),
-        Tab(kit.tab("UPPER VOLTA ARMY", "#E8862F", "#9E4A1C", 44, 3221), t_soldier + 0.3, 2720, YG - 1250, t_out=t_soldier + 4.3, world=True),
+        Tab(kit.tab("JOSEPH & MARGUERITE SANKARA", "#B8367E", "#7A1E52", 50, 3220, sub="HIS PARENTS · DEVOUT CATHOLICS"), t_par + 0.1, 1000, YG - 200, t_out=t_priest + 0.3, world=True),
+        Tab(kit.tab("UPPER VOLTA ARMY", "#E8862F", "#9E4A1C", 44, 3221), t_soldier + 0.3, 3000, YG - 330, t_out=t_soldier + 4.3, world=True),
         Tab(kit.tab("MADAGASCAR", "#B8367E", "#7A1E52", 52, 3222, sub="ANTSIRABE MILITARY ACADEMY · 1970"), t_chg + 0.1, ant[0] - 40, ant[1] + 120, world=True),
     ]
     fx = [FX("dust", seed=19, n=50, col="#F6EAD0", t0=155.6, t1=159.5)]

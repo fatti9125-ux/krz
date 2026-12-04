@@ -39,6 +39,8 @@ CAST = {
     "father": dict(dress=dict(costume="uniform", top="#B8A274", pants="#8A7A56", skin="#5E3420", stache=True, age=0.6, build=1.0),
                    # Joseph Sankara was a gendarme (Wikipedia, "Thomas Sankara", early life); no portrait found, face is interpretive
                    who="West African father aged fifty, greying short hair, moustache, kind serious face, khaki colonial gendarme uniform shirt and trousers"),
+    "thomas_priest": dict(dress=dict(costume="dress", top="#1A1A20", pants="#1A1A20", skin=SKIN, age=0.0, build=0.8),
+                          who="West African boy aged eight dressed as a young catholic priest, long black cassock with a white clerical collar, small wooden cross, "),
     "mother": dict(dress=dict(costume="dress", top="#7A2E6A", pants="#E0A030", skin="#6A3E26"),
                    who="West African mother aged forty, hair wrapped in an orange headscarf, gentle face, plum and gold patterned wrap dress"),
     "farmer": dict(dress=dict(costume="tee", top="#C89A5A", pants="#7A5A38", skin="#5E3420", age=0.4),

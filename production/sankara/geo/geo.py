@@ -60,3 +60,17 @@ def raster(name, proj):
 
 def ring_px(ring, proj):
     x, y = proj(ring[:, 0], ring[:, 1]); return np.stack([x, y], 1)
+
+
+def all_rings(bbox=None):
+    """Outer rings of every country (optionally only those intersecting bbox=(lon0, lat0, lon1, lat1))."""
+    global _T
+    if _T is None: _T = _topo()
+    out = []
+    for g in _T[0]["objects"]["countries"]["geometries"]:
+        if "id" not in g: continue
+        try: rings = country(int(g["id"]))
+        except (KeyError, ValueError): continue
+        for r in rings:
+            if bbox is None or (r[:, 0].max() >= bbox[0] and r[:, 0].min() <= bbox[2] and r[:, 1].max() >= bbox[1] and r[:, 1].min() <= bbox[3]): out.append(r)
+    return out
