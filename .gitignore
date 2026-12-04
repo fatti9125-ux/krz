@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 production/output/Moriori_*.mp4
 production/output/v5_4k_parts/
+production/output/sankara_audio/
+production/output/Sankara_*.mp4
+production/output/sankara_*/
