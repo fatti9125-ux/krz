@@ -41,7 +41,7 @@ Evidence frames (`*/evidence/`, `aral/stills/`) are kept locally only, because t
   - [Harlem, 1984](https://commons.wikimedia.org/wiki/File:Thomas_Sankara_in_Harlem_(1984).png) (Militant / Ernest Harsch, public domain)
   - [The Militant, 1987](https://commons.wikimedia.org/wiki/File:Thomas_Sankara_in_the_Militant,_1987.jpg) (public domain)
 - **Compaoré photos (all from his presidency):**
-  - 1997 India state visit photo (GODL-India)
+  - [1997 India state visit](https://commons.wikimedia.org/wiki/File:The_President_of_Burkina_Faso,_HE_Mr_Blaise_Compaore_and_his_Madame_Chantal_Compaore_calling_on_the_President_of_India,_Shri_K_R_Narayanan_at_the_North_Drawing_Room_of_Rashtrapati_Bhavan_in_New_Delhi_on_Nov_11,_1997.jpg) (GODL-India)
   - [ITU Council 2008](https://commons.wikimedia.org/wiki/File:ITU_Council_2008_-_Flickr_-_itupictures.jpg) (CC BY 2.0)
   - [VOA illustration, 2023](https://commons.wikimedia.org/wiki/File:Blaise_Compaore_illustration.png) (public domain)
 - **Facts** come from Wikipedia ([Thomas Sankara](https://en.wikipedia.org/wiki/Thomas_Sankara)):
