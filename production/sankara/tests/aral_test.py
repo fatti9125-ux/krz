@@ -91,11 +91,48 @@ def gen(prompt, w, h, seed, steps=4):
     return cv2.cvtColor(cv2.imread(fn), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
 
 
-def cutout(prompt, height, seed, keyline=3, w=640, h=896, clean=0, full=", full figure"):
-    """Photo-real object/person on a plain grey ground -> RGBA with a light cream keyline (bible §4, §9)."""
-    import props
+def grabcut_matte(im, iters=6):
+    """SDXL studio backdrops are vignetted gradients, so a flat colour key fails. Fit a smooth (quadratic) background surface
+    robustly to the pale pixels, key on the distance from it, then refine the edge with GrabCut."""
+    h, w = im.shape[:2]; sm = cv2.resize(im, (w // 4, h // 4), interpolation=cv2.INTER_AREA); hs, ws = sm.shape[:2]
+    yy, xx = np.mgrid[0:hs, 0:ws].astype(np.float32); yy /= hs; xx /= ws
+    X = np.stack([np.ones_like(xx), xx, yy, xx * xx, yy * yy, xx * yy], -1).reshape(-1, 6); Y = sm.reshape(-1, 3)
+    hsv = cv2.cvtColor((sm * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).reshape(-1, 3) / 255.0
+    use = (hsv[:, 2] > 0.55) & (hsv[:, 1] < 0.45)
+    for _ in range(3):
+        coef, *_ = np.linalg.lstsq(X[use], Y[use], rcond=None); res = np.linalg.norm(Y - X @ coef, axis=1); use = use & (res < 0.08)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); yy /= h; xx /= w
+    bgf = np.stack([np.ones_like(xx), xx, yy, xx * xx, yy * yy, xx * yy], -1) @ coef
+    d = np.linalg.norm(im - bgf, axis=2); d = cv2.GaussianBlur(d, (0, 0), 1.2)
+    m = np.full((h, w), cv2.GC_PR_BGD, np.uint8); m[d > 0.16] = cv2.GC_PR_FGD; m[d > 0.3] = cv2.GC_FGD; m[d < 0.06] = cv2.GC_BGD
+    m[:4] = cv2.GC_BGD; m[:, :4] = cv2.GC_BGD; m[:, -4:] = cv2.GC_BGD
+    bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.grabCut((np.clip(im, 0, 1) * 255).astype(np.uint8), m, None, bg, fg, iters, cv2.GC_INIT_WITH_MASK)
+    a = ((m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD)).astype(np.uint8)
+    a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(a)
+    if n > 1: a = (lab == 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+    cnts, _ = cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); a2 = np.zeros_like(a); cv2.drawContours(a2, cnts, -1, 1, -1)
+    if h > w:                                                # standing figure: drop the studio floor beside the boots
+        ys = np.nonzero(a2.any(1))[0]; yb = ys.max(); band = int(0.08 * (yb - ys.min()))
+        ref = a2[yb - 2 * band:yb - band].max(0).astype(np.uint8)
+        ref = cv2.dilate(ref[None, :], np.ones((1, 41), np.uint8))[0]
+        a2[yb - band:] *= ref[None, :]
+    return cv2.GaussianBlur(a2.astype(np.float32), (0, 0), 0.9)
+
+
+def deinsignia(im):
+    """Paint out national markings (saturated red/blue patches) so no real air force is implied."""
+    hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    m = ((hsv[..., 1] > 90) & (hsv[..., 2] > 50)).astype(np.uint8) * 255; m = cv2.dilate(m, np.ones((7, 7), np.uint8))
+    return cv2.inpaint((np.clip(im, 0, 1) * 255).astype(np.uint8), m, 7, cv2.INPAINT_TELEA).astype(np.float32) / 255
+
+
+def cutout(prompt, height, seed, keyline=3, w=640, h=896, clean=0, full=", full figure", fix=None):
+    """Photo-real object/person on a plain studio ground -> RGBA with a light cream keyline (bible §4, §9)."""
     im = gen(prompt + full + ", isolated on a plain light grey studio background", w, h, seed)
-    a = props.cut(im)
+    if fix: im = fix(im)
+    a = grabcut_matte(im)
     if clean: a = cv2.GaussianBlur(cv2.morphologyEx((a > 0.5).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (clean, clean))).astype(np.float32), (0, 0), 0.9)
     ys, xs = np.nonzero(a > 0.05); im, a = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = height / im.shape[0]; im = cv2.resize(im, (int(im.shape[1] * s), int(height)), interpolation=cv2.INTER_AREA); a = cv2.resize(a, (im.shape[1], im.shape[0]))
@@ -241,19 +278,21 @@ def build():
     G["agacher_route"] = arc_ll(AGACHER, OUAGA, 30, 0.12)
     # ---- M2 map
     img2, pj2 = map_canvas(2600, 1800, -4.2, 23.0, 40, 3)
-    G["m2"] = MapShot(img2, pj2, 232.7, 236.5, (*pj2(-4.0, 22.5), 1.0, 0.0), (*pj2(-5.0, 24.0), 1.08, -3.0))
+    G["m2"] = MapShot(img2, pj2, 232.7, 236.5, (*pj2(-4.0, 22.5), 1.0, 0.0), (*pj2(-5.0, 25.5), 1.08, -3.0))
     G["plane_route"] = arc_ll(OUAGA, RABAT, 40, -0.12)
     # ---- icons (photo cutouts, light keyline, fixed screen size: bible §4)
     G["truck"] = cutout("military Land Rover jeep 1970s, olive drab, side view facing left", 170, 4, keyline=2, w=896, h=640, clean=17)
-    G["plane"] = cutout("military transport propeller airplane 1970s, grey, side view facing right", 150, 5, keyline=2, w=1024, h=576, clean=17)
+    G["plane"] = cutout("unmarked grey 1970s military transport propeller airplane, twin engines, no insignia, no markings, side view facing right, flying",
+                        150, 42, keyline=2, w=1024, h=576, full="", fix=deinsignia)
     # ---- P1 photo plate + people
-    G["p1"] = gen("dusty military parachute training ground in Morocco, 1970s, low whitewashed barracks, a jump tower, dry brown hills, "
-                  "parachutes descending far away in a clear sky, late afternoon light, wide shot, empty foreground", 1344, 768, 6)
-    G["sank"] = cutout("full length photograph, whole body visible from beret to boots, young slim West African army officer in his late twenties, long narrow face, high cheekbones, thin pencil moustache, "
-                       "close-cropped hair, khaki 1970s paratrooper fatigues and red beret, boots, standing, three-quarter view facing right, calm smile", 600, 17, w=576, h=1024, full="")
-    G["comp"] = cutout("full length photograph, whole body visible from head to boots, stocky young West African army officer in his mid twenties, "
-                       "round chubby face, broad nose, full cheeks, clean shaven, bareheaded with short black hair, khaki 1970s fatigues, boots, standing, "
-                       "three-quarter view facing left, reserved watchful expression", 585, 18, w=576, h=1024, full="")
+    G["p1"] = gen("eye-level photograph standing on a flat dusty military parade ground in Morocco, 1970s, low whitewashed barracks in the middle distance, "
+                  "a parachute jump tower, dry brown hills on the horizon, a few parachutes descending far away in a clear sky, late afternoon light, "
+                  "horizon in the middle of the frame, empty flat foreground", 1344, 768, 9)
+    G["sank"] = cutout("full length studio photograph of a very slim young West African army officer, long narrow face, high cheekbones, thin pencil moustache, "
+                       "red beret, khaki 1970s paratrooper fatigues, black boots, standing on the floor, feet visible, three-quarter view, calm smile", 600, 31, w=576, h=1024, full="")
+    G["comp"] = cutout("full length studio photograph of a heavyset young West African man in his mid twenties, plump round face, chubby cheeks, broad nose, clean shaven, "
+                       "bareheaded, no hat, short black hair, khaki 1970s army fatigues, black boots, standing on the floor, feet visible, three-quarter view, reserved watchful expression",
+                       590, 23, w=576, h=1024, full="")
     # ---- type
     G["y1974"] = text_rgba("1974", 66, CREAM, FONT_D, squash=0.86)
     G["mali"] = text_rgba("MALI", 21, WHITE, track=0.5); G["uv"] = text_rgba("UPPER VOLTA", 21, WHITE, track=0.5)
@@ -268,7 +307,7 @@ def build():
     G["fn2"] = text_rgba("Schematic route", 12, WHITE, FONT_R)
     G["fn3"] = text_rgba("Illustrative reconstruction", 12, WHITE, FONT_R)
     G["title"] = text_rgba("Morocco", 74, WHITE); G["title_s"] = text_rgba("Military training abroad", 28, WHITE, FONT_R)
-    G["blaise"] = text_rgba("Blaise Compaoré", 45, WHITE); G["blaise_s"] = text_rgba("“Quieter, more careful, more calculating”", 25, PALEGOLD, FONT_R)
+    G["blaise"] = text_rgba("Blaise Compaoré", 45, WHITE); G["blaise_s"] = text_rgba("Quieter, more careful, more calculating", 25, PALEGOLD, FONT_R)
     G["thomas"] = text_rgba("Thomas Sankara", 34, WHITE)
     return G
 
@@ -311,19 +350,19 @@ def frame(G, t):
         for lab, ll in ((G["mali2"], (-2.5, 18.5)), (G["algeria"], (2.0, 27.5)), (G["morocco"], (-6.3, 31.2))):
             x, y = ms.scr(*ll, t); over(f, lab, x - lab.shape[1] / 2, y, fade(t, 232.75 if lab is not G["morocco"] else C("Morocco", 235.52) - 0.1))
         x, y = ms.scr(*OUAGA, t); cv2.circle(f, (int(x), int(y)), 9, (0.1, 0.08, 0.06), -1, cv2.LINE_AA); cv2.circle(f, (int(x), int(y)), 7, tuple(float(v) for v in GOLD), -1, cv2.LINE_AA)
-        over(f, G["ouaga2"], x + 18, y + 6)
+        over(f, G["ouaga2"], x - G["ouaga2"].shape[1] / 2, y + 48)
         tv0, tv1 = 233.1, C("Morocco", 235.52) + 0.1
         q = ease((t - tv0) / (tv1 - tv0)); pts = route_partial(ms, t, G["plane_route"], q)
         if len(pts) > 1: dashes(f, pts, ROUTE, 18, 12, 5)
-        hx, hy = pts[-1]; pl = G["plane"]; over(f, pl, hx - pl.shape[1] * 0.5, hy - pl.shape[0] * 1.05, fade(t, 232.75, 0.2))
+        hx, hy = pts[-1]; pl = G["plane"]; over(f, pl, hx - pl.shape[1] * 0.5, hy - pl.shape[0] * 0.6, fade(t, 232.75, 0.2))
         x, y = ms.scr(-6.0, 29.6, t); over(f, G["para"], x - G["para"].shape[1] / 2, y + 8, fade(t, C("training", 234.86) - 0.1))
         over(f, G["fn2"], 0.03 * W, 0.94 * H, fade(t, 232.95))
         return f
     # P1 photo + human cutouts (bible §8-9): fade in 8 f, legs fixed, small head/arm motion via neck warp
     f, s = photo_plate(G["p1"], t, 236.5, T1, (1.077, False))
     yb = 0.93 * H
-    for key, xr, t_on, keys in (("sank", 0.50, C("meets", 236.82) - 0.2, [(236.5, 0), (238.0, 0), (238.4, 3), (246.3, 3), (246.8, -2)]),
-                                ("comp", 0.70, C("another", 237.06) + 0.1, [(236.5, 0), (243.7, 0), (244.1, -3), (246.6, -3), (247.0, 2)])):
+    for key, xr, t_on, keys in (("sank", 0.42, C("meets", 236.82) - 0.2, [(236.5, 0), (238.0, 0), (238.4, 3), (246.3, 3), (246.8, -2)]),
+                                ("comp", 0.62, C("another", 237.06) + 0.1, [(236.5, 0), (243.7, 0), (244.1, -3), (246.6, -3), (247.0, 2)])):
         a = fade(t, t_on, 8 / 24)
         if a <= 0: continue
         im = G[key]
@@ -337,8 +376,9 @@ def frame(G, t):
     over(f, G["title"], 0.08 * W, 0.40 * H, fade(t, 237.6)); over(f, G["title_s"], 0.08 * W + 4, 0.40 * H + G["title"].shape[0] + 6, fade(t, 238.9))
     tb = C("Blaise", 244.46) - 0.1
     if t >= tb:                                                         # name label near his head, billboard
-        hx = W / 2 + (0.70 * W - W / 2) * s; hy = H / 2 + (yb - 585 - H / 2) * s
-        over(f, G["blaise"], hx + 90, hy + 20, fade(t, tb)); over(f, G["blaise_s"], hx + 92, hy + 26 + G["blaise"].shape[0], fade(t, tb + 0.6))
+        hx = W / 2 + (0.62 * W - W / 2) * s; hy = H / 2 + (yb - 585 - H / 2) * s
+        lx = min(hx + 200, W - 50 - max(G["blaise"].shape[1], G["blaise_s"].shape[1]))
+        over(f, G["blaise"], lx, hy + 20, fade(t, tb)); over(f, G["blaise_s"], lx + 2, hy + 26 + G["blaise"].shape[0], fade(t, tb + 0.6))
     over(f, G["fn3"], 0.83 * W, 0.94 * H, fade(t, 236.8))
     return f
 
