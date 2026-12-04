@@ -91,11 +91,13 @@ def gen(prompt, w, h, seed, steps=4):
     return cv2.cvtColor(cv2.imread(fn), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
 
 
-def cutout(prompt, height, seed, keyline=3, w=640, h=896):
+def cutout(prompt, height, seed, keyline=3, w=640, h=896, clean=0, full=", full figure"):
     """Photo-real object/person on a plain grey ground -> RGBA with a light cream keyline (bible §4, §9)."""
     import props
-    im = gen(prompt + ", full figure, isolated on a plain light grey studio background", w, h, seed)
-    a = props.cut(im); ys, xs = np.nonzero(a > 0.05); im, a = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    im = gen(prompt + full + ", isolated on a plain light grey studio background", w, h, seed)
+    a = props.cut(im)
+    if clean: a = cv2.GaussianBlur(cv2.morphologyEx((a > 0.5).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (clean, clean))).astype(np.float32), (0, 0), 0.9)
+    ys, xs = np.nonzero(a > 0.05); im, a = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1], a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
     s = height / im.shape[0]; im = cv2.resize(im, (int(im.shape[1] * s), int(height)), interpolation=cv2.INTER_AREA); a = cv2.resize(a, (im.shape[1], im.shape[0]))
     p = keyline + 4; A = np.pad(a, p); I = np.pad(im, ((p, p), (p, p), (0, 0)))
     ring = cv2.dilate((A > 0.5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * keyline + 1, 2 * keyline + 1))).astype(np.float32)
@@ -238,19 +240,20 @@ def build():
     G["border"] = shared_border(854, 466)
     G["agacher_route"] = arc_ll(AGACHER, OUAGA, 30, 0.12)
     # ---- M2 map
-    img2, pj2 = map_canvas(2600, 1800, -4.2, 23.0, 46, 3)
-    G["m2"] = MapShot(img2, pj2, 232.7, 236.5, (*pj2(-4.2, 22.6), 1.0, 0.0), (*pj2(-4.0, 23.6), 1.08, -3.0))
+    img2, pj2 = map_canvas(2600, 1800, -4.2, 23.0, 40, 3)
+    G["m2"] = MapShot(img2, pj2, 232.7, 236.5, (*pj2(-4.0, 22.5), 1.0, 0.0), (*pj2(-5.0, 24.0), 1.08, -3.0))
     G["plane_route"] = arc_ll(OUAGA, RABAT, 40, -0.12)
     # ---- icons (photo cutouts, light keyline, fixed screen size: bible §4)
-    G["truck"] = cutout("military Land Rover jeep 1970s, olive drab, side view facing left", 170, 4, keyline=2, w=896, h=640)
-    G["plane"] = cutout("military transport propeller airplane 1970s, grey, side view facing right", 150, 5, keyline=2, w=1024, h=576)
+    G["truck"] = cutout("military Land Rover jeep 1970s, olive drab, side view facing left", 170, 4, keyline=2, w=896, h=640, clean=17)
+    G["plane"] = cutout("military transport propeller airplane 1970s, grey, side view facing right", 150, 5, keyline=2, w=1024, h=576, clean=17)
     # ---- P1 photo plate + people
     G["p1"] = gen("dusty military parachute training ground in Morocco, 1970s, low whitewashed barracks, a jump tower, dry brown hills, "
                   "parachutes descending far away in a clear sky, late afternoon light, wide shot, empty foreground", 1344, 768, 6)
-    G["sank"] = cutout("young slim West African army officer in his late twenties, long narrow face, high cheekbones, thin pencil moustache, "
-                       "close-cropped hair, khaki 1970s paratrooper fatigues and red beret, boots, standing, three-quarter view facing right, calm smile", 600, 7)
-    G["comp"] = cutout("young West African army officer in his mid twenties, round full face, broad nose, full cheeks, clean shaven, "
-                       "short black hair, khaki 1970s paratrooper fatigues, boots, standing, three-quarter view facing left, reserved watchful expression", 585, 8)
+    G["sank"] = cutout("full length photograph, whole body visible from beret to boots, young slim West African army officer in his late twenties, long narrow face, high cheekbones, thin pencil moustache, "
+                       "close-cropped hair, khaki 1970s paratrooper fatigues and red beret, boots, standing, three-quarter view facing right, calm smile", 600, 17, w=576, h=1024, full="")
+    G["comp"] = cutout("full length photograph, whole body visible from head to boots, stocky young West African army officer in his mid twenties, "
+                       "round chubby face, broad nose, full cheeks, clean shaven, bareheaded with short black hair, khaki 1970s fatigues, boots, standing, "
+                       "three-quarter view facing left, reserved watchful expression", 585, 18, w=576, h=1024, full="")
     # ---- type
     G["y1974"] = text_rgba("1974", 66, CREAM, FONT_D, squash=0.86)
     G["mali"] = text_rgba("MALI", 21, WHITE, track=0.5); G["uv"] = text_rgba("UPPER VOLTA", 21, WHITE, track=0.5)
@@ -288,7 +291,7 @@ def frame(G, t):
         return f
     if t < 232.7:                                                       # M1
         ms = G["m1"]; f = ms.base(t).copy()
-        for lab, ll, tt in ((G["mali"], (-3.4, 16.4), 225.5), (G["uv"], (-2.4, 12.0), 225.8), (G["niger"], (2.6, 14.6), 226.0), (G["ghana"], (-1.4, 9.9), 226.1)):
+        for lab, ll, tt in ((G["mali"], (-3.0, 15.7), 225.5), (G["uv"], (-3.2, 11.4), 225.8), (G["niger"], (2.6, 14.6), 226.0), (G["ghana"], (-1.4, 9.9), 226.1)):
             x, y = ms.scr(*ll, t); over(f, lab, x - lab.shape[1] / 2, y, fade(t, tt))
         tb = C("border", 226.34) - 0.1; qb = float(np.clip((t - tb) / 0.8, 0, 1))       # border grows ~0.8 s (bible §3)
         if qb > 0:
@@ -300,19 +303,19 @@ def frame(G, t):
         if t >= tv0 - 0.3:
             q = ease((t - tv0) / (tv1 - tv0)); pts = route_partial(ms, t, G["agacher_route"], q)
             if len(pts) > 1: dashes(f, pts, ROUTE, 18, 12, 5)
-            hx, hy = pts[-1]; tr = G["truck"]; over(f, tr, hx - tr.shape[1] * 0.25, hy - tr.shape[0] * 0.8, fade(t, tv0 - 0.3, 0.2))
-        pin(f, ms, t, tv1, *OUAGA, G["ouaga"], -150, 60, sub=G["ouaga_s"])
+            hx, hy = pts[-1]; tr = G["truck"]; over(f, tr, hx - tr.shape[1] * 0.92, hy - tr.shape[0] * 0.85, fade(t, tv0 - 0.3, 0.2))
+        pin(f, ms, t, tv1, *OUAGA, G["ouaga"], 140, 70, sub=G["ouaga_s"])
         return f
     if t < 236.5:                                                       # M2
         ms = G["m2"]; f = ms.base(t).copy()
         for lab, ll in ((G["mali2"], (-2.5, 18.5)), (G["algeria"], (2.0, 27.5)), (G["morocco"], (-6.3, 31.2))):
             x, y = ms.scr(*ll, t); over(f, lab, x - lab.shape[1] / 2, y, fade(t, 232.75 if lab is not G["morocco"] else C("Morocco", 235.52) - 0.1))
         x, y = ms.scr(*OUAGA, t); cv2.circle(f, (int(x), int(y)), 9, (0.1, 0.08, 0.06), -1, cv2.LINE_AA); cv2.circle(f, (int(x), int(y)), 7, tuple(float(v) for v in GOLD), -1, cv2.LINE_AA)
-        over(f, G["ouaga2"], x + 18, y - 12)
+        over(f, G["ouaga2"], x + 18, y + 6)
         tv0, tv1 = 233.1, C("Morocco", 235.52) + 0.1
         q = ease((t - tv0) / (tv1 - tv0)); pts = route_partial(ms, t, G["plane_route"], q)
         if len(pts) > 1: dashes(f, pts, ROUTE, 18, 12, 5)
-        hx, hy = pts[-1]; pl = G["plane"]; over(f, pl, hx - pl.shape[1] * 0.75, hy - pl.shape[0] * 0.55, fade(t, 232.75, 0.2))
+        hx, hy = pts[-1]; pl = G["plane"]; over(f, pl, hx - pl.shape[1] * 0.5, hy - pl.shape[0] * 1.05, fade(t, 232.75, 0.2))
         x, y = ms.scr(-6.0, 29.6, t); over(f, G["para"], x - G["para"].shape[1] / 2, y + 8, fade(t, C("training", 234.86) - 0.1))
         over(f, G["fn2"], 0.03 * W, 0.94 * H, fade(t, 232.95))
         return f
