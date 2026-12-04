@@ -155,8 +155,10 @@ def build():
     # dashed route from the ladder top to Antsirabe, drawn on as the plane flies
     a = (LX + 60, YG - 1590 + 60); b = ant
     route_pts = [(a[0] + (b[0] - a[0]) * q + 220 * np.sin(np.pi * q), a[1] + (b[1] - a[1]) * q) for q in np.linspace(0, 1, 50)]
-    rl = np.zeros((HH, WW, 4), np.float32); rl = K.route(rl, route_pts, "#7A1E1E", dash=28, lw=7)
-    rl_s = rl[:YG].copy()
+    rx0, ry0 = int(min(p[0] for p in route_pts)) - 40, int(min(p[1] for p in route_pts)) - 40      # small layer, not the whole world
+    rx1, ry1 = int(max(p[0] for p in route_pts)) + 40, int(max(p[1] for p in route_pts)) + 40
+    rpl = [(x - rx0, y - ry0) for x, y in route_pts]
+    rl_s = K.route(np.zeros((ry1 - ry0, rx1 - rx0, 4), np.float32), rpl, "#7A1E1E", dash=28, lw=7)
     t_fly0, t_fly1 = t_abr + 0.5, t_chg - 0.1
     fly = [(t_fly0 + (t_fly1 - t_fly0) * q, x, y) for q, (x, y) in zip(np.linspace(0, 1, 11), route_pts[::5][:10] + [route_pts[-1]])]
 
@@ -175,7 +177,7 @@ def build():
         S(book, LX - 40, 2092, t_in=t_edu - 0.1, intro="drop", dur=0.22, shadow=0.3),
         S(plane, a[0], a[1], anchor="center", t_in=t_abr - 0.1, intro="pop", dur=0.25, path=[(t_abr, a[0], a[1])] + fly,
           rot=[(t_fly0, 0), (t_fly0 + 0.6, -20), (t_fly1, -8)], scale=[(t_fly0, 1.0), (t_fly1, 0.55)]),
-        S(rl_s, WW / 2, YG / 2, anchor="center", fx=K.reveal_mask_fx(route_pts, t_fly0, t_fly1)),
+        S(rl_s, (rx0 + rx1) / 2, (ry0 + ry1) / 2, anchor="center", fx=K.reveal_mask_fx(rpl, t_fly0, t_fly1)),
         S(ml, ant[0], ant[1], anchor="center", t_in=t_chg - 1.2, intro="bloom", dur=1.2, seed=34),          # Madagascar paints in
         S(clouds(WW + 2800, 1300, 3217), WW / 2 + 1300, 2000, anchor="center", p=1.25),                             # cloud occluder, faster than the plate
         S(trunk, 5250, 5100, p=1.6),                                                                   # foreground trunk wipe (bible 1.2b)
