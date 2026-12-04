@@ -336,7 +336,7 @@ def s11():
     def holes_fx(f, t, cam):
         n = int(np.clip((t - tholes) / 0.12, 0, 9))
         for k in range(n):
-            x, y = stage.to_screen(hp[k][0], hp[k][1], cam, 1.0); x, y = int(x), int(y)
+            x, y, _ = stage.to_screen(hp[k][0], hp[k][1], cam, 1.0); x, y = int(x), int(y)
             cv2.circle(f, (x, y), 9, (0.12, 0.08, 0.06), -1, cv2.LINE_AA)
             beam = np.zeros(f.shape[:2], np.float32); cv2.line(beam, (x, y), (x + 260, y + 520), 1, 18, cv2.LINE_AA); beam = cv2.GaussianBlur(beam, (0, 0), 9)
             f[..., :3] = np.clip(f[..., :3] + beam[..., None] * np.array([1.0, 0.92, 0.7]) * 0.25, 0, 1)
