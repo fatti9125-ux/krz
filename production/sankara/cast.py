@@ -36,8 +36,9 @@ CAST = {
     "compaore": dict(dress=dict(costume="uniform", top="#4E5A3A", pants="#46502E", skin="#5E3420", jaw=1.2, build=1.08),
                      who="West African army officer in his early thirties, round full face, broad nose, full cheeks, short black hair, clean shaven, calm guarded eyes, "
                          "dark green military fatigues"),
-    "father": dict(dress=dict(costume="shirt", top="#D8CCB0", pants="#6A5A44", skin="#5E3420", stache=True, age=0.6, build=1.0),
-                   who="West African father aged fifty, greying short hair, moustache, kind serious face, pale cotton shirt, dark trousers"),
+    "father": dict(dress=dict(costume="uniform", top="#B8A274", pants="#8A7A56", skin="#5E3420", stache=True, age=0.6, build=1.0),
+                   # Joseph Sankara was a gendarme (Wikipedia, "Thomas Sankara", early life); no portrait found, face is interpretive
+                   who="West African father aged fifty, greying short hair, moustache, kind serious face, khaki colonial gendarme uniform shirt and trousers"),
     "mother": dict(dress=dict(costume="dress", top="#7A2E6A", pants="#E0A030", skin="#6A3E26"),
                    who="West African mother aged forty, hair wrapped in an orange headscarf, gentle face, plum and gold patterned wrap dress"),
     "farmer": dict(dress=dict(costume="tee", top="#C89A5A", pants="#7A5A38", skin="#5E3420", age=0.4),
