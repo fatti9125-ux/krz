@@ -142,6 +142,9 @@ def grade(keys):
 
 
 # ------------------------------------------------------------------ small painted objects
+def c4(h, a=1.0): return tuple(float(v) for v in hexc(h)) + (float(a),)
+
+
 def keyline(rgba, k=3, col="#F4EEDC"):
     """Aral icon keyline: a light ring behind the cut-out."""
     p = k + 3; a = np.pad(rgba[..., 3], p); I = np.pad(rgba[..., :3], ((p, p), (p, p), (0, 0)))
@@ -163,7 +166,7 @@ def cords(w, h, seed, n=5, col="#7A5232"):
         y0, y1 = rng.uniform(0.1, 0.9) * h, rng.uniform(0.1, 0.9) * h; sag = rng.uniform(10, 40)
         pts = [(x, y0 + (y1 - y0) * x / w + sag * np.sin(np.pi * x / w)) for x in np.linspace(0, w, 60)]
         cv2.polylines(img, [np.int32(pts)], False, (0.18, 0.1, 0.05, 1), 15, cv2.LINE_AA)
-        cv2.polylines(img, [np.int32(pts)], False, tuple(hexc(col)) + (1,), 10, cv2.LINE_AA)
+        cv2.polylines(img, [np.int32(pts)], False, c4(col), 10, cv2.LINE_AA)
         for x, y in pts[::3]: cv2.line(img, (int(x - 4), int(y - 4)), (int(x + 4), int(y + 4)), (0.9, 0.72, 0.5, 1), 2, cv2.LINE_AA)
     return img
 
@@ -177,7 +180,7 @@ def flag_uv(w=180, h=120):
 def flag_bf(w=180, h=120):
     f = np.zeros((h, w, 4), np.float32); f[:h // 2] = (*hexc("#D0202A"), 1); f[h // 2:] = (*hexc("#1E8A3A"), 1)
     r, ri = h * 0.26, h * 0.105; pts = [(w / 2 + (r if k % 2 == 0 else ri) * np.sin(k * np.pi / 5), h / 2 - (r if k % 2 == 0 else ri) * np.cos(k * np.pi / 5)) for k in range(10)]
-    cv2.fillPoly(f, [np.int32(pts)], (*hexc("#F2C81E"), 1), cv2.LINE_AA); return f
+    cv2.fillPoly(f, [np.int32(pts)], c4("#F2C81E"), cv2.LINE_AA); return f
 
 
 def banner(text, w=900, h=210, col="#B8282A", seed=5):
