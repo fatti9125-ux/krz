@@ -75,7 +75,7 @@ def u01():
 def u02():
     t0, t1 = 319.6, 327.15; img, pj = mapbase("eurafr")
     ms = AR.MapShot(img, pj, t0, t1, (*pj(-0.6, 30.8), 0.62, 0.0), (*pj(0.0, 30.4), 0.69, -4.0))
-    pl_ = ISO("small white 1980s passenger jet airliner, side view, no logos, no markings", 110, 3109, 2.2); pl_[..., :3] = AR.deinsignia(pl_[..., :3]); plane = keyline(pl_, 3)
+    pl_ = ISO("one single small white 1980s passenger jet airliner, side view, no logos, no markings", 110, 3109, 2.2); pl_[..., :3] = AR.deinsignia(pl_[..., :3]); plane = keyline(pl_, 3)
     route = AR.arc_ll(PARIS, OUAGA, 40, -0.10)
     lp = (tx("Paris", 30), tx("French President's adviser on Africa", 24, font=AR.FONT_R)); lo = (tx("Ouagadougou", 30), tx("Official visit", 24, font=AR.FONT_R))
     tv0, tv1 = C("visit", 322.8) - 0.1, C("Africa", 326.1)
@@ -272,7 +272,7 @@ def u08():
     bg = world([(3400, seg_sahel(DAY, 5801)), (3000, seg_room(5802, wall="#D8C8A0", wall2="#B0A078", floor="#6A4A30", panel="#8A6440")),
                 (2600, seg_sahel(WARM, 5803))], seam=600, seed=5804)
     # x: sedans 700-1600, Renault 2450, office 2800-5800 (window 3100, AC 3650, desk 4100, salary 4750, notice 5250), school 6600
-    sedan = ISO("black 1980s luxury limousine sedan car, side view, chrome bumpers, no logos, no badges", 250, 5810, 2.2)
+    sedan = ISO("one black 1980s four-door saloon car, side view, chrome bumpers, no logos, no badges", 250, 5810, 2.2)
     r5 = ISO("small boxy white 1980s French hatchback car, five doors, side view, no logos", 220, 5811, 1.8)
     ac = ISO("old beige window air conditioner unit", 190, 5812, 1.3)
     import props
@@ -354,7 +354,7 @@ def u09():
 def u10():
     t0, t1 = 436.0, 448.6
     bg = world([(3600, seg_sahel(GOLDSKY, 6001, clouds=7))], seed=6002)
-    clinic = ISO("small rural health clinic in Burkina Faso in the 1980s, white walls, red cross sign", 520, 6003, 1.5)
+    clinic = ISO("small single-storey West African rural health clinic, whitewashed mud-brick walls, flat corrugated metal roof, a big plain red cross painted on the wall, no lettering", 520, 6003, 1.5)
     moped = ISO("small 1980s moped motorbike with a cool box strapped on the back, side view", 260, 6004, 1.5)
     nurse = CH("nurse", 640, view="3q", arms="carry", seed=6005); hw = CH("health_worker", 650, view="3qr", arms="carry", seed=6006)
     mo1 = CH("farmer_w", 620, view="3qr", arms="carry", seed=6007, extra=", carrying a baby wrapped in cloth")
@@ -446,7 +446,7 @@ def u13():
     t_hand, t_scr, t_cru, t_fam = C("hands", 471.4), C("scraps", 475.2), C("crushed", 477.6), C("families.", 478.8)
     cam = pcam([(t0, 900, CY, 1.02), (462.6, 1000, CY, 1.02), (465.0, 1500, CY, 1.0), (467.4, 2300, CY, 1.0), (468.4, 2500, CY, 1.0),
                 (470.2, 3600, CY, 1.0), (472.6, 3700, CY, 1.04), (474.0, 3800, CY, 1.03), (475.8, 5250, CY, 1.0), (478.0, 5450, CY, 1.02), (t1, 5600, 880, 1.05)])
-    sp = [S(du, 3300, GL + 140, p=0.98, path=[(t0, 2950, GL + 140), (t_des - 0.6, 2950, GL + 140), (t_des + 1.0, 3450, GL + 150)]),
+    sp = [S(du, 3300, GL + 140, p=0.98, path=[(t0, 2950, GL + 140), (t_des - 0.6, 2950, GL + 140), (t_des + 1.0, 3450, GL + 150)], t_out=t_land - 0.1, dur_out=0.7),
           A(p1, 700, YG, amp=1.2), A(p2, 1500, YG + 10, amp=1.2, phase=1)]
     for k in range(14):
         x = 560 + 110 * k + (k % 2) * 30; y = GL + 120 + (k % 3) * 45

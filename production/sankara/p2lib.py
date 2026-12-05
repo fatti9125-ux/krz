@@ -21,28 +21,123 @@ PROP_NEG = ("photo, 3d render, realistic, text, letters, watermark, frame, borde
             "shadow on ground, cropped, cut off, close-up")
 
 
+_SAM = None
+
+
+def sam_cut(im):
+    """Object matte from SAM (transformers-native, facebook/sam-vit-base) prompted with the bbox of the colour key."""
+    global _SAM
+    import torch
+    from PIL import Image
+    if _SAM is None:
+        from transformers import SamModel, SamProcessor
+        _SAM = (SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").eval())
+    proc, model = _SAM
+    H_, W_ = im.shape[:2]
+    a0 = props.cut(im) > 0.5; f = a0.mean()
+    if 0.04 < f < 0.85:
+        ys, xs = np.nonzero(a0); box = [xs.min(), ys.min(), xs.max(), ys.max()]
+    else:
+        box = [W_ * 0.03, H_ * 0.03, W_ * 0.97, H_ * 0.97]
+    inp = proc(Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)), input_boxes=[[[float(b) for b in box]]], return_tensors="pt")
+    with torch.no_grad(): out = model(**inp, multimask_output=True)
+    ms = proc.image_processor.post_process_masks(out.pred_masks, inp["original_sizes"], inp["reshaped_input_sizes"])[0][0].numpy()
+    best = None
+    for m, s in zip(ms, out.iou_scores[0, 0].numpy()):
+        touch = max(m[:3].mean(), m[-3:].mean(), m[:, :3].mean(), m[:, -3:].mean())
+        v = s - 0.6 * max(0, touch - 0.3) - (0.5 if m.mean() < 0.03 else 0)
+        if best is None or v > best[0]: best = (v, m)
+    fg = best[1].astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1:
+        big = st[1:, cv2.CC_STAT_AREA]; fg = np.isin(lb, 1 + np.nonzero(big > big.max() * 0.08)[0]).astype(np.uint8)
+    filled = fg.copy(); cnts, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); cv2.drawContours(filled, cnts, -1, 1, -1)
+    filled = cv2.erode(filled, np.ones((3, 3), np.uint8))
+    return cv2.GaussianBlur(filled.astype(np.float32), (0, 0), 0.9)
+
+
+def _cut_score(a, k=0, ell=None):
+    """0 = good isolated object; large = fills the frame / touches the border / almost empty / a paper card.
+    Cards come from the placeholder: a rectangle on try 0, an oval (ell) on try 1 for non-buildings."""
+    m = a > 0.5; f = m.mean()
+    touch = max(m[:4].mean(), m[-4:].mean(), m[:, :4].mean(), m[:, -4:].mean())
+    sc = max(0, f - 0.80) * 4 + max(0, 0.06 - f) * 10 + max(0, touch - 0.12) * 2
+    if m.any() and k == 0:
+        ys, xs = np.nonzero(m); bb = (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1)
+        if m.sum() / bb > 0.92 and bb > 0.35 * m.size: sc += 1.0
+    if m.any() and k == 1 and ell is not None:
+        iou = (m & ell).sum() / max(1, (m | ell).sum())
+        if iou > 0.85: sc += 1.0
+    return sc
+
+
 def prop_whole(prompt, h, seed=0, aspect=1.0):
-    """Painted prop that is always whole: img2img over a grey canvas whose centre holds a soft placeholder of the object's
-    proportions, so the painter keeps a grey margin on every side (text prompts alone made frame-filling close-ups)."""
+    """Painted prop that is always whole and cleanly cut (third user review).
+    Try 0: img2img over a grey canvas with a soft placeholder of the object's proportions (keeps margins).
+    Tries 1-2: text-to-image 'isolated on plain white, die-cut sticker' (when try 0 painted a card or a full scene).
+    Matte: SAM box prompt; each try is scored and the best kept."""
     import hashlib
     base = 768; Wc = int(round(base * min(1.75, max(0.6, aspect)) / 64) * 64); Hc = base
     if aspect < 1: Wc, Hc = int(round(base * max(0.6, aspect) / 64) * 64), base
-    key = hashlib.md5(repr(("pw1", prompt, seed, Wc, Hc)).encode()).hexdigest()[:16]
+    key = hashlib.md5(repr(("pw5", prompt, seed, Wc, Hc)).encode()).hexdigest()[:16]
     fn = os.path.join(props.CACHE, "pw_" + key + ".png")
     if not os.path.exists(fn):
         import torch
         from PIL import Image
-        rng = np.random.default_rng(seed)
-        can = np.ones((Hc, Wc, 3), np.float32) * 0.55
-        m = np.zeros((Hc, Wc), np.float32); mx, my = int(Wc * 0.15), int(Hc * 0.15)
-        cv2.rectangle(m, (mx, my), (Wc - mx, Hc - my), 1.0, -1); m = cv2.GaussianBlur(m, (0, 0), 18)
-        tone = np.array([0.62, 0.52, 0.42], np.float32) + rng.normal(0, 0.03, (Hc, Wc, 1)).astype(np.float32)
-        can = can * (1 - m[..., None]) + tone * m[..., None]
-        out = cast.paintchar.pipe()(prompt + ", " + PROP_STYLE, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)),
-                                    negative_prompt=PROP_NEG, strength=0.82, num_inference_steps=6, guidance_scale=1.6,
-                                    generator=torch.manual_seed(6000 + seed)).images[0]
-        im = np.asarray(out, np.float32) / 255
-        a = props.cut(im); ow = 2
+        best = None
+        for k in range(3):
+            raw = os.path.join(props.CACHE, "pwraw_%s_%d.jpg" % (key, k))
+            if os.path.exists(raw):
+                im = cv2.cvtColor(cv2.imread(raw), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+            else:
+                if k == 0:
+                    rng = np.random.default_rng(seed)
+                    can = np.ones((Hc, Wc, 3), np.float32) * 0.55
+                    m = np.zeros((Hc, Wc), np.float32); mx, my = int(Wc * 0.15), int(Hc * 0.15)
+                    cv2.rectangle(m, (mx, my), (Wc - mx, Hc - my), 1.0, -1); m = cv2.GaussianBlur(m, (0, 0), 18)
+                    tone = np.array([0.62, 0.52, 0.42], np.float32) + rng.normal(0, 0.03, (Hc, Wc, 1)).astype(np.float32)
+                    can = can * (1 - m[..., None]) + tone * m[..., None]
+                    out = cast.paintchar.pipe()(prompt + ", " + PROP_STYLE, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)),
+                                                negative_prompt=PROP_NEG, strength=0.82, num_inference_steps=6, guidance_scale=1.6,
+                                                generator=torch.manual_seed(6000 + seed)).images[0]
+                elif k == 1:
+                    # silhouette placeholder on near-white: a house shape for buildings, a rounded blob otherwise; low strength keeps it
+                    rng = np.random.default_rng(seed + 1)
+                    can = np.ones((Hc, Wc, 3), np.float32) * 0.94
+                    m = np.zeros((Hc, Wc), np.uint8)
+                    if any(w in prompt.lower() for w in ("building", "clinic", "school", "palace", "house", "hut", "detention", "ministry")):
+                        x0, x1, yb, yw, yr = int(Wc * 0.12), int(Wc * 0.88), int(Hc * 0.84), int(Hc * 0.42), int(Hc * 0.22)
+                        cv2.rectangle(m, (x0, yw), (x1, yb), 1, -1)
+                        cv2.fillPoly(m, [np.array([(x0 - 20, yw), (x1 + 20, yw), (x1 - 60, yr), (x0 + 60, yr)], np.int32)], 2)
+                    else:
+                        cv2.ellipse(m, (Wc // 2, Hc // 2), (int(Wc * 0.36), int(Hc * 0.33)), 0, 0, 360, 1, -1)
+                    tone = np.where(m[..., None] == 2, np.array([0.55, 0.30, 0.22], np.float32), np.array([0.78, 0.66, 0.52], np.float32))
+                    tone = tone + rng.normal(0, 0.03, (Hc, Wc, 1)).astype(np.float32)
+                    mm = cv2.GaussianBlur((m > 0).astype(np.float32), (0, 0), 4)[..., None]
+                    can = can * (1 - mm) + tone * mm
+                    pr = (prompt + ", isolated on a plain white background, whole object, hand-painted gouache, thin dark brown outlines, "
+                          "cel shading, warm colours")
+                    out = cast.paintchar.pipe()(pr, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)),
+                                                negative_prompt=PROP_NEG + ", sky, landscape, scenery, trees, ground, frame, border, paper",
+                                                strength=0.66, num_inference_steps=9, guidance_scale=2.0,
+                                                generator=torch.manual_seed(6300 + seed)).images[0]
+                else:
+                    pr = ("die-cut sticker illustration of " + prompt + ", isolated on a plain white background, whole object, "
+                          "hand-painted gouache, thin dark brown outlines, cel shading, warm colours")
+                    out = props.t2i()(pr, negative_prompt=PROP_NEG + ", sky, landscape, scenery, trees, ground, frame, border, paper",
+                                      width=Wc, height=Hc, num_inference_steps=4, guidance_scale=1.5,
+                                      generator=torch.manual_seed(6500 + seed + 101 * k)).images[0]
+                im = np.asarray(out, np.float32) / 255
+                cv2.imwrite(raw, cv2.cvtColor((im * 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
+            ell = None
+            if k == 1 and not any(w in prompt.lower() for w in ("building", "clinic", "school", "palace", "house", "hut", "detention", "ministry")):
+                ell = np.zeros((Hc, Wc), np.uint8); cv2.ellipse(ell, (Wc // 2, Hc // 2), (int(Wc * 0.36), int(Hc * 0.33)), 0, 0, 360, 1, -1); ell = ell.astype(bool)
+                if ell.shape != im.shape[:2]: ell = None
+            a = sam_cut(im); sc = _cut_score(a, k, ell)
+            if best is None or sc < best[0]: best = (sc, im, a)
+            if sc < 0.02: break
+        _, im, a = best; ow = 2
         ring = np.clip(a - cv2.erode(a, np.ones((2 * ow + 1, 2 * ow + 1), np.uint8)), 0, 1)
         im = im * (1 - ring[..., None] * 0.8) + np.array([0.23, 0.12, 0.07], np.float32) * ring[..., None] * 0.8
         ys, xs = np.nonzero(a > 0.05)
