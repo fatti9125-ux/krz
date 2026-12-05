@@ -8,7 +8,7 @@ screen-space dashed routes behind fixed-size non-rotating painted icons with a l
 SEQ = [(name, t0, factory, tin)]; each factory returns an object with .frame(t)."""
 from p2lib import *
 
-T_START, END = 301.2, 612.0
+T_START, END = 301.2, float(os.environ.get("KRZ_END", 612.0))   # KRZ_END: render a shorter cut
 SEQ = []
 
 

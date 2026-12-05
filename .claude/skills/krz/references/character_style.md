@@ -176,3 +176,15 @@ These are not story style and are excluded from the style rules.
 - Code-built bodies (`bodies.py`) and SDF heads do not reach this look.
 - The closest automated match is to paint each character per shot (`paintchar.paint` / `repaint`) and keep identity through one painted base plus small state variants.
 - The best route is still hand-drawn character art (or approved commissioned assets) composited into the krz scenes.
+
+## Third user review (Sankara part 2): eyes, hands, painterly finish, whole props
+
+The user flagged dot eyes, mushy hands, a too-flat look, and props that "don't fully appear" (an air conditioner and a cork board showed as pale ghosts). Fixes now in the pipeline:
+
+- **Guide hands** (`pilot/bodies.py`, `KRZ_HANDS=2`, the default): each hand is a palm, four slightly spread fingers and a thumb, about 1.3× the old size (the reference draws big hands). Hanging hands face the thigh with the thumb forward; other poses show the palm or back of the hand. A raised arm extends the guide canvas upward so the hand is no longer clipped. `figure(..., parts=True)` also returns head/hand masks.
+- **Detail pass** (`sankara/cast.py: detail()`): after the full-body img2img, the face is repainted at 512 px and each hand at 384 px, as img2img crops (strength ≈ 0.42–0.45), then feathered back. The face prompt asks for big almond eyes, a large dark iris, a catchlight and a heavy upper lash line.
+- **Finish** (`cast.finish()`): +14 % saturation, a crisp cream rim on the edges facing the key light, and 5 % gouache grain. The matte is pulled 2 px inside the painted outline, so no backdrop sliver shows as a pale halo.
+- **Props** (`sankara/p2lib.py: prop_whole()`): text prompts such as "small, wide margins" do not stop SDXL-Turbo painting frame-filling close-ups, and the old fix (a ragged oval vignette plus a "pale pixels touching the border" kill) clipped rectangular objects and erased pale ones. Instead, paint img2img (strength 0.82) over a grey canvas with a soft placeholder in the central 70 %. The object then stays whole with a grey margin and is cut by a border flood.
+- **What did not work:**
+  - A flat teal backdrop for props: SDXL leaks teal into the object (a teal cork board, a teal AC grille).
+  - Remote-code segmentation models: blocked in this environment.

@@ -4,7 +4,7 @@ import os, sys, wave, subprocess
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "pilot"))
 import audio as A
-SR = A.SR; T0 = 301.2; DUR = 612.0 - T0
+SR = A.SR; T0 = 301.2; DUR = float(os.environ.get("KRZ_END", 612.0)) - T0
 
 DMIN = [(38, 50, 53, 57), (34, 50, 53, 58), (36, 48, 52, 55), (33, 48, 52, 57)]
 WARM = [(43, 55, 59, 62), (40, 55, 59, 64), (45, 57, 60, 64), (41, 53, 57, 60)]

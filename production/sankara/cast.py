@@ -14,10 +14,10 @@ import bodies, paintchar
 
 CACHE = os.environ.get("KRZ_PAINT_CACHE", os.path.expanduser("~/.cache/krz_paint"))
 BG = np.array([0.30, 0.62, 0.64], np.float32)              # flat teal backdrop: far from skin, hair, khaki, red, white
-STYLE = ("storybook 2D animation, hand-painted illustration, thin dark brown outlines, flat cel shading, one hard shadow, "
-         "warm rim light, expressive face")
+STYLE = ("storybook 2D animation, hand-painted gouache illustration, rich warm saturated colours, thin dark brown outlines, "
+         "bold cel shading, one hard shadow, crisp warm rim light, big expressive eyes, large well-drawn hands")
 NEG = ("photo, 3d render, realistic, anime, chibi, deformed, bad anatomy, extra limbs, extra fingers, two heads, text, "
-       "watermark, scenery, ground, floor, shadow on ground, glow, aura, cropped")
+       "watermark, scenery, ground, floor, shadow on ground, glow, aura, cropped, tiny eyes, dot eyes, blurry face, mitten hands, fused fingers")
 SKIN = "#6E4026"
 
 # ---------------------------------------------------------------- locked character designs
@@ -115,22 +115,89 @@ def _cutout(im, sil):
     return a, bg
 
 
+EXPR_WORDS = {"neutral": "calm friendly expression", "stern": "stern determined expression, lowered brows", "sad": "sad worried expression, raised inner brows",
+              "joy": "joyful open smile", "smile": "warm smile", "surprise": "surprised wide eyes"}
+
+
+def _img2img(crop, prompt, size, strength, seed):
+    import torch
+    from PIL import Image
+    h, w = crop.shape[:2]
+    big = cv2.resize(crop, (size, size), interpolation=cv2.INTER_CUBIC)
+    out = paintchar.pipe()(prompt, image=Image.fromarray((np.clip(big, 0, 1) * 255).astype(np.uint8)), negative_prompt=NEG, strength=strength,
+                           num_inference_steps=8, guidance_scale=2.0, generator=torch.manual_seed(7000 + seed)).images[0]
+    return cv2.resize(np.asarray(out, np.float32) / 255, (w, h), interpolation=cv2.INTER_AREA)
+
+
+def _box(m, grow, minside, H_, W_):
+    ys, xs = np.nonzero(m > 0.4)
+    if len(xs) < 12: return None
+    cx, cy = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2
+    side = int(max(minside, max(xs.max() - xs.min(), ys.max() - ys.min()) * grow))
+    side = min(side, H_, W_)
+    x0 = int(np.clip(cx - side / 2, 0, W_ - side)); y0 = int(np.clip(cy - side / 2, 0, H_ - side))
+    return x0, y0, side
+
+
+def detail(im, pm, c, expr, seed):
+    """Second pass in the reference's character style: re-paint the face and each hand at ~2-3x resolution (img2img on a crop),
+    then feather it back. Fixes dot eyes and mitten hands from the full-body pass."""
+    H_, W_ = im.shape[:2]; im = im.copy()
+    skin = "dark brown skinned"
+    jobs = [("head", 1.45, 150, 512, 0.42,
+             f"close-up portrait of the face of a {c['who']}, {EXPR_WORDS.get(expr, '')}, big expressive almond-shaped eyes with large dark brown irises and white catchlights, "
+             f"heavy dark upper eyelash line, thick angular eyebrows, defined nose and lips, plain flat teal background, " + STYLE)]
+    for k in ("hand0", "hand1"):
+        jobs.append((k, 2.3, 110, 384, 0.45, f"close-up of one {skin} hand with five clearly separated fingers, knuckles and fingernails, "
+                                              f"sleeve of the costume at the wrist, plain flat teal background, " + STYLE))
+    for j, (k, grow, mins, size, st, pr) in enumerate(jobs):
+        if k not in pm: continue
+        b = _box(pm[k], grow, mins, H_, W_)
+        if b is None: continue
+        x0, y0, sd = b; crop = im[y0:y0 + sd, x0:x0 + sd]
+        new = _img2img(crop, pr, size, st, seed * 7 + j)
+        yy, xx = np.mgrid[0:sd, 0:sd].astype(np.float32) / max(1, sd - 1)
+        fe = np.clip(np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) / 0.16, 0, 1)[..., None]
+        im[y0:y0 + sd, x0:x0 + sd] = crop * (1 - fe) + new * fe
+    return im
+
+
+def finish(im, alpha, light=(-0.6, -0.5), seed=0):
+    """Painterly finish seen in the reference: richer warm colour, a crisp warm rim on the lit edge, light gouache grain."""
+    hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+    hsv[..., 1] = np.clip(hsv[..., 1] * 1.14 + 4, 0, 255); im = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32) / 255
+    a = cv2.GaussianBlur(alpha.astype(np.float32), (0, 0), 2.0)
+    gx = cv2.Sobel(a, cv2.CV_32F, 1, 0, ksize=5); gy = cv2.Sobel(a, cv2.CV_32F, 0, 1, ksize=5)
+    lx, ly = light; ln = (lx * lx + ly * ly) ** 0.5
+    facing = np.clip(-(gx * lx + gy * ly) / (ln * (np.hypot(gx, gy) + 1e-4)), 0, 1)      # edge normal points toward the light
+    band = np.clip(alpha - cv2.erode(alpha, np.ones((7, 7), np.uint8)), 0, 1) * (alpha > 0.5)
+    rim = cv2.GaussianBlur(band * (facing > 0.35) * facing, (0, 0), 0.8)[..., None]
+    im = im * (1 - rim * 0.7) + np.array([1.0, 0.88, 0.66], np.float32) * rim * 0.7
+    rng = np.random.default_rng(seed); n = cv2.GaussianBlur(rng.standard_normal(alpha.shape).astype(np.float32), (0, 0), 1.2)
+    im = np.clip(im * (1 + 0.05 * n[..., None]), 0, 1)
+    return im
+
+
 def paint(name, height, pose="stand", view="3q", arms="down", seed=0, expr="neutral", strength=0.6, steps=8, bow=0.0, stride=0.0,
           extra="", light=(-0.6, -0.5)):
     """Painted RGBA figure of a cast member, feet on the bottom edge, about `height` px tall."""
     c = CAST[name]; os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.md5(repr(("sk1", name, c["who"], sorted(c["dress"].items()), pose, view, arms, seed, expr, strength, steps, bow, stride, extra)).encode()).hexdigest()[:16]
+    key = hashlib.md5(repr(("sk2", name, c["who"], sorted(c["dress"].items()), pose, view, arms, seed, expr, strength, steps, bow, stride, extra)).encode()).hexdigest()[:16]
     fn = os.path.join(CACHE, "sk_" + key + ".png")
     if not os.path.exists(fn) and os.environ.get("KRZ_STUB"):
         return bodies.figure(int(height), pose=pose, view=view, arms=arms, seed=seed, light=light, bow=bow, stride=stride, expr=expr, dress=c["dress"], hair="short")
     if not os.path.exists(fn):
-        g = bodies.figure(940 if pose == "stand" else 640, pose=pose, view=view, arms=arms, seed=seed, light=light, bow=bow, stride=stride,
-                          expr=expr, dress=c["dress"], hair="short")
+        g, gm = bodies.figure(940 if pose == "stand" else 640, pose=pose, view=view, arms=arms, seed=seed, light=light, bow=bow, stride=stride,
+                              expr=expr, dress=c["dress"], hair="short", parts=True)
         hh, ww = g.shape[:2]; Hc = 1024; Wc = int(np.ceil(max(ww * 1.4, 640) / 64) * 64) if pose == "stand" else 896
+        if hh > Hc - 40: s_ = (Hc - 40) / hh; g = cv2.resize(g, (int(ww * s_), int(hh * s_)), interpolation=cv2.INTER_AREA); hh, ww = g.shape[:2]
         if ww > Wc - 40: s_ = (Wc - 40) / ww; g = cv2.resize(g, (int(ww * s_), int(hh * s_)), interpolation=cv2.INTER_AREA); hh, ww = g.shape[:2]
+        gm = {k_: cv2.resize(v_, (ww, hh), interpolation=cv2.INTER_AREA) for k_, v_ in gm.items()}
         can = np.ones((Hc, Wc, 3), np.float32) * BG; x0 = (Wc - ww) // 2; y0 = Hc - hh - 24
         a = g[..., 3:4]; can[y0:y0 + hh, x0:x0 + ww] = can[y0:y0 + hh, x0:x0 + ww] * (1 - a) + g[..., :3] * a
         sil = np.zeros((Hc, Wc), np.float32); sil[y0:y0 + hh, x0:x0 + ww] = g[..., 3]
+        pm = {}
+        for k_, v_ in gm.items(): z_ = np.zeros((Hc, Wc), np.float32); z_[y0:y0 + hh, x0:x0 + ww] = v_; pm[k_] = z_
         v = {"back": "seen from behind", "front": "front view", "3q": "three-quarter view", "3qr": "three-quarter view", "side": "side view"}[view]
         p = {"seat": "sitting", "stand": "standing", "kneel": "kneeling"}[pose]
         a_ = paintchar.ARM_WORDS.get(arms if isinstance(arms, str) else (arms[1] if arms[1] != "down" else arms[0]), "")
@@ -144,12 +211,15 @@ def paint(name, height, pose="stand", view="3q", arms="down", seed=0, expr="neut
             out = paintchar.pipe()(prompt, image=Image.fromarray((can * 255).astype(np.uint8)), negative_prompt=NEG, strength=strength,
                                    num_inference_steps=steps, guidance_scale=2.0, generator=torch.manual_seed(5000 + seed)).images[0]
             im = np.asarray(out, np.float32) / 255
+            im = detail(im, pm, c, expr, seed)
             cv2.imwrite(raw, cv2.cvtColor((im * 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 97])
         alpha, bg = _cutout(im, sil)
+        alpha = cv2.GaussianBlur(cv2.erode((alpha > 0.5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))).astype(np.float32), (0, 0), 0.8)  # sit inside the painted outline
         spill = np.clip((im[..., 1] + im[..., 2]) / 2 - im[..., 0] - 0.12, 0, 1)[..., None] * (1 - cv2.erode(alpha, np.ones((5, 5), np.uint8)))[..., None]
         im = np.clip(im - spill * (bg - bg.mean()), 0, 1)
         ow = 2; ring = np.clip(alpha - cv2.erode(alpha, np.ones((2 * ow + 1, 2 * ow + 1), np.uint8)), 0, 1)
         im = im * (1 - ring[..., None] * 0.85) + np.array([0.20, 0.11, 0.06], np.float32) * ring[..., None] * 0.85
+        im = finish(im, alpha, light, seed)
         ys, xs = np.nonzero(alpha > 0.05)
         rgba = np.dstack([im, alpha])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         cv2.imwrite(fn, cv2.cvtColor((np.clip(rgba, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA))

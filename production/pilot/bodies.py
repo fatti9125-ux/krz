@@ -23,6 +23,41 @@ POSE_ARMS = {"point": ((2.55, -1.95, 0.35), (3.65, -1.85, 0.8)), "up": ((2.0, -0
              "staff": ((1.9, -3.1, 0.5), (2.0, -2.3, 1.1)), "chest": ((1.5, -3.0, 0.7), (0.3, -2.3, 0.9))}
 
 
+HANDS2 = os.environ.get("KRZ_HANDS", "2") == "2"     # v2: palm + four fingers + thumb (big storybook hands); v1: one ellipsoid
+BODY_PARTS = ("neck", "chest", "abd", "pelvis", "shoulders", "kilt", "cape", "collar")
+
+
+def _unit(v): v = np.asarray(v, np.float32); return v / max(1e-6, float(np.linalg.norm(v)))
+
+
+def _hand(add, k, sx, a, wr, d):
+    """A readable hand for the painter to follow: palm, four slightly spread fingers and a thumb. Hanging hands face the
+    thigh (thumb forward); every other pose shows the palm/back to camera (thumb toward the body midline)."""
+    hanging = a in ("down", None) or (isinstance(a, str) and a not in POSE_ARMS and a not in ("raise", "offer", "knees", "fist"))
+    side = V(0, 0, 1) if hanging else V(-sx, 0, 0)
+    lat = side - d * float(np.dot(side, d)); lat = _unit(lat if np.linalg.norm(lat) > 1e-3 else V(1, 0, 0))
+    nrm = _unit(np.cross(d, lat))
+    pc = wr + d * 0.30
+    add(f"hand{k}", (lambda c, d_, l_, n_: (lambda p: _oriented_ellip(p, c, d_, l_, n_, (0.31, 0.25, 0.12))))(pc, d, lat, nrm), "skin")
+    if a == "fist":                                     # closed fist: a knuckle roll instead of open fingers
+        add(f"hand{k}_k", (lambda a_, b_: (lambda p: capsule(p, a_, b_, 0.13)))(pc + d * 0.22 - lat * 0.17, pc + d * 0.22 + lat * 0.17), "skin")
+        return
+    curl = 0.25 if a in ("carry", "staff", "chest", "face") else 0.0
+    for j, off in enumerate((-0.165, -0.055, 0.055, 0.165)):
+        ln = (0.40, 0.46, 0.44, 0.34)[j] * (1 - 0.35 * curl)
+        base = pc + d * 0.27 + lat * off
+        tip_dir = _unit(d + lat * off * 0.55 + nrm * curl * 1.4)
+        add(f"hand{k}_f{j}", (lambda a_, b_: (lambda p: capsule(p, a_, b_, 0.058)))(base, base + tip_dir * ln), "skin")
+    tb = pc - d * 0.10 + lat * 0.22
+    add(f"hand{k}_t", (lambda a_, b_: (lambda p: capsule(p, a_, b_, 0.066)))(tb, tb + _unit(d * 0.75 + lat * 0.65 + nrm * 0.25) * 0.34), "skin")
+
+
+def _oriented_ellip(p, c, ax, ay, az, r):
+    q = p - c
+    u = (q @ ay) / r[0]; v = (q @ ax) / r[1]; w = (q @ az) / r[2]
+    k = np.sqrt(u * u + v * v + w * w); return (k - 1.0) * min(r)
+
+
 class Body(faces.Head):
     def __init__(self, pose="stand", arms="down", stride=0.0, bow=0.0, build=1.0, costume=None, beret=False, **kw):
         kw.setdefault("neck", False); super().__init__(**kw)
@@ -49,7 +84,10 @@ class Body(faces.Head):
             add(f"uarm{k}", (lambda s0, el: (lambda p: capsule(p, s0, el, 0.4)))(s0, el), "skin")
             add(f"farm{k}", (lambda el, wr: (lambda p: capsule(p, el, wr, 0.33)))(el, wr), "skin")
             d = wr - el; d = d / np.linalg.norm(d)
-            add(f"hand{k}", (lambda c: (lambda p: ellip(p, c, V(0.26, 0.34, 0.18))))(wr + d * 0.3), "skin")
+            if not HANDS2:
+                add(f"hand{k}", (lambda c: (lambda p: ellip(p, c, V(0.26, 0.34, 0.18))))(wr + d * 0.3), "skin")
+            else:
+                _hand(add, k, sx, a, wr, d)
         # legs
         if pose == "seat":
             for k, sx in enumerate((-1, 1)):
@@ -123,14 +161,16 @@ def _key(*a): return hashlib.md5(repr(a).encode()).hexdigest()[:16]
 
 
 def figure(height, pose="stand", view="front", arms="down", cape=0, white=False, beard=None, seed=0, light=(-0.6, -0.5),
-           rim_col="#FFE0B0", bow=0.0, stride=0.0, expr="neutral", fill=None, hair="topknot", warm=None, dress=None):
+           rim_col="#FFE0B0", bow=0.0, stride=0.0, expr="neutral", fill=None, hair="topknot", warm=None, dress=None, parts=False):
     """Render a full-body figure. view: front | 3q | 3qr | back | side. height: output px (feet/seat at bottom).
     light: 2D screen direction toward the light (x right, y down). fill: flat colour for silhouettes/de-emphasised people."""
     os.makedirs(CACHE, exist_ok=True)
     k = _key(height, pose, view, arms, cape, white, beard, seed, light, rim_col, bow, stride, expr, fill, hair, warm, 3) if not dress else \
-        _key(height, pose, view, arms, cape, white, beard, seed, light, rim_col, bow, stride, expr, fill, hair, warm, sorted(dress.items()), 4)
-    fn = os.path.join(CACHE, k + ".npy")
-    if os.path.exists(fn): return np.load(fn)
+        _key(height, pose, view, arms, cape, white, beard, seed, light, rim_col, bow, stride, expr, fill, hair, warm, sorted(dress.items()), 4,
+             "hands2" if HANDS2 else "")
+    fn = os.path.join(CACHE, k + ".npy"); fp = os.path.join(CACHE, k + "_parts.npz")
+    if os.path.exists(fn) and (not parts or os.path.exists(fp)):
+        return np.load(fn) if not parts else (np.load(fn), dict(np.load(fp)))
     rng = np.random.default_rng(seed)
     yaw = dict(front=0.25, **{"3q": 0.6, "3qr": -0.6, "back": np.pi, "side": 1.35})[view]
     bk = dict(pose=pose, arms=arms, stride=stride, bow=bow, build=float(rng.uniform(0.92, 1.1)), hair=hair,
@@ -141,14 +181,27 @@ def figure(height, pose="stand", view="front", arms="down", cape=0, white=False,
     bk.update(_dress_kw(dress))
     if dress and "build" in dress: bk["build"] = dress["build"]
     b = Body(**bk)
-    top, bot = 1.45, {"seat": -5.2, "kneel": -7.75}.get(pose, -10.3)
+    _al = list(arms) if isinstance(arms, (list, tuple)) else [arms]
+    top, bot = (2.75 if "raise" in _al else 1.45), {"seat": -5.2, "kneel": -7.75}.get(pose, -10.3)
     half = (top - bot) / 2 * 1.04; cy = (top + bot) / 2
     size = int(height * 1.04 / 0.99)
     lx, ly = light; L3 = (lx, -ly, 0.55); R3 = (lx * 0.9, -ly * 0.9, -0.35)
     im = faces.render_face(b, yaw=yaw, size=size, scale=half, cy=cy, light=L3, rim=R3, rim_col=rim_col, expr=expr, seed=seed, warm=warm)
     a = im[..., 3]; ys, xs = np.nonzero(a > 0.02)
     if len(xs) == 0: return np.zeros((height, height // 2, 4), np.float32)
-    im = im[ys.min():ys.max() + 1, max(0, xs.min() - 2):xs.max() + 3]
+    y0_, y1_, x0_, x1_ = ys.min(), ys.max() + 1, max(0, xs.min() - 2), xs.max() + 3
+    im = im[y0_:y1_, x0_:x1_]
     if fill is not None: im[..., :3] = faces.hexc(fill) if isinstance(fill, str) else fill
-    s = height / im.shape[0]; im = cv2.resize(im, (max(1, int(im.shape[1] * s)), height), interpolation=cv2.INTER_AREA)
-    np.save(fn, im.astype(np.float32)); return im
+    s = height / im.shape[0]; ow_ = max(1, int(im.shape[1] * s)); im = cv2.resize(im, (ow_, height), interpolation=cv2.INTER_AREA)
+    np.save(fn, im.astype(np.float32))
+    # part masks (head / each hand) in the same crop, so a painter can re-detail faces and hands
+    hit, _, _, ids, _, _ = next(iter(b.__dict__["_rc"].values()))
+    names = [nm for nm, _, _ in b.parts]; ids = np.clip(ids, 0, len(names) - 1)
+    body = lambda nm: nm in BODY_PARTS or nm.startswith(("uarm", "farm", "hand", "thigh", "shin", "foot"))
+    lut = lambda pred: np.array([bool(pred(nm)) for nm in names])
+    out = {}
+    for key_, pred in (("head", lambda nm: not body(nm)), ("hand0", lambda nm: nm.startswith("hand0")), ("hand1", lambda nm: nm.startswith("hand1"))):
+        m = (hit & lut(pred)[ids]).astype(np.float32)[y0_:y1_, x0_:x1_]
+        out[key_] = cv2.resize(m, (ow_, height), interpolation=cv2.INTER_AREA)
+    np.savez_compressed(fp, **out)
+    return im if not parts else (im, out)

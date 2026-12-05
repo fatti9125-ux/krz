@@ -12,7 +12,78 @@ import aral_test as AR
 from kit import W, H, hexc, wash, blur, ellipse_mask, warp, poly_mask, over, noise
 from stage import Sprite as S, FX, Tab, Title, Shot, to_screen
 
-C = K.C; CH = K.CH; A = K.A; ISO = K.ISO
+C = K.C; CH = K.CH; A = K.A
+import props
+
+PROP_STYLE = ("storybook 2D animation prop, hand-painted gouache illustration, thin dark brown outlines, cel shading, "
+              "rich warm colours, isolated on a plain flat grey background")
+PROP_NEG = ("photo, 3d render, realistic, text, letters, watermark, frame, border, people, person, scenery, landscape, "
+            "shadow on ground, cropped, cut off, close-up")
+
+
+def prop_whole(prompt, h, seed=0, aspect=1.0):
+    """Painted prop that is always whole: img2img over a grey canvas whose centre holds a soft placeholder of the object's
+    proportions, so the painter keeps a grey margin on every side (text prompts alone made frame-filling close-ups)."""
+    import hashlib
+    base = 768; Wc = int(round(base * min(1.75, max(0.6, aspect)) / 64) * 64); Hc = base
+    if aspect < 1: Wc, Hc = int(round(base * max(0.6, aspect) / 64) * 64), base
+    key = hashlib.md5(repr(("pw1", prompt, seed, Wc, Hc)).encode()).hexdigest()[:16]
+    fn = os.path.join(props.CACHE, "pw_" + key + ".png")
+    if not os.path.exists(fn):
+        import torch
+        from PIL import Image
+        rng = np.random.default_rng(seed)
+        can = np.ones((Hc, Wc, 3), np.float32) * 0.55
+        m = np.zeros((Hc, Wc), np.float32); mx, my = int(Wc * 0.15), int(Hc * 0.15)
+        cv2.rectangle(m, (mx, my), (Wc - mx, Hc - my), 1.0, -1); m = cv2.GaussianBlur(m, (0, 0), 18)
+        tone = np.array([0.62, 0.52, 0.42], np.float32) + rng.normal(0, 0.03, (Hc, Wc, 1)).astype(np.float32)
+        can = can * (1 - m[..., None]) + tone * m[..., None]
+        out = cast.paintchar.pipe()(prompt + ", " + PROP_STYLE, image=Image.fromarray((np.clip(can, 0, 1) * 255).astype(np.uint8)),
+                                    negative_prompt=PROP_NEG, strength=0.82, num_inference_steps=6, guidance_scale=1.6,
+                                    generator=torch.manual_seed(6000 + seed)).images[0]
+        im = np.asarray(out, np.float32) / 255
+        a = props.cut(im); ow = 2
+        ring = np.clip(a - cv2.erode(a, np.ones((2 * ow + 1, 2 * ow + 1), np.uint8)), 0, 1)
+        im = im * (1 - ring[..., None] * 0.8) + np.array([0.23, 0.12, 0.07], np.float32) * ring[..., None] * 0.8
+        ys, xs = np.nonzero(a > 0.05)
+        rgba = np.dstack([im, a])[ys.min():ys.max() + 1, xs.min():xs.max() + 1] if len(xs) else np.dstack([im, a])
+        cv2.imwrite(fn, cv2.cvtColor((np.clip(rgba, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGBA2BGRA))
+    rgba = cv2.cvtColor(cv2.imread(fn, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGRA2RGBA).astype(np.float32) / 255
+    sc = h / rgba.shape[0]
+    return cv2.resize(rgba, (max(1, int(rgba.shape[1] * sc)), int(h)), interpolation=cv2.INTER_AREA)
+
+
+def ISO(prompt, h, seed=0, aspect=1.0, ell=None):
+    """Whole painted prop (part 2 fix): see prop_whole. Falls back to the old vignette look only if the cut fails."""
+    im = prop_whole(prompt, h, seed, aspect)
+    fill = (im[..., 3] > 0.5).mean()
+    if fill < 0.05: return K.ISO(prompt, h, seed, aspect)
+    a = im[..., 3]; hh, ww = a.shape; fade = np.ones_like(a); m = max(6, int(min(hh, ww) * 0.07)); ramp = np.linspace(0, 1, m, dtype=np.float32)
+    if (a[:3] > 0.5).mean() > 0.3: fade[:m] *= ramp[:, None]
+    if (a[:, :3] > 0.5).mean() > 0.3: fade[:, :m] *= ramp[None, :]
+    if (a[:, -3:] > 0.5).mean() > 0.3: fade[:, -m:] *= ramp[None, ::-1]
+    out = im.copy(); out[..., 3] = a * fade; return out
+
+
+def _teal_key(im):
+    border = np.concatenate([im[:6].reshape(-1, 3), im[-6:].reshape(-1, 3), im[:, :6].reshape(-1, 3), im[:, -6:].reshape(-1, 3)])
+    bg = np.median(border, 0)
+    lab = cv2.cvtColor(np.clip(im, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB); bl = cv2.cvtColor(bg[None, None].astype(np.float32), cv2.COLOR_RGB2LAB)[0, 0]
+    d = np.sqrt(((lab[..., 1:] - bl[1:]) ** 2).sum(-1) + 0.25 * (lab[..., 0] - bl[0]) ** 2)
+    hsv = cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)
+    bh = cv2.cvtColor((bg[None, None] * 255).astype(np.uint8), cv2.COLOR_RGB2HSV)[0, 0, 0]
+    teal = (np.abs(hsv[..., 0].astype(np.int16) - int(bh)) < 10) & (hsv[..., 1] > 60) & (hsv[..., 2] > 30)
+    bgish = ((d < 13) | teal).astype(np.uint8)
+    n, lb, st, _ = cv2.connectedComponentsWithStats(bgish)
+    edge = set(np.unique(np.concatenate([lb[0], lb[-1], lb[:, 0], lb[:, -1]]))) - {0}
+    big = set(np.nonzero(st[:, cv2.CC_STAT_AREA] > 120)[0]) - {0}
+    fg = (~np.isin(lb, list(edge | big))).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lb, st, _ = cv2.connectedComponentsWithStats(fg)
+    if n > 1:
+        keep = 1 + np.nonzero(st[1:, cv2.CC_STAT_AREA] > st[1:, cv2.CC_STAT_AREA].max() * 0.06)[0]; fg = np.isin(lb, keep).astype(np.uint8)
+    fg = cv2.erode(fg, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    return cv2.GaussianBlur(fg.astype(np.float32), (0, 0), 0.8)
 HH, GL, YG, CY = 1500, 1140, 1290, 880          # world height, ground line, feet line, default camera centre y
 
 # ------------------------------------------------------------------ tabs (Rekohu swallowtails): people/dates magenta, places orange
