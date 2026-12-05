@@ -74,8 +74,8 @@ def u01():
 @unit("U02_map_visit", 319.6, CUT)
 def u02():
     t0, t1 = 319.6, 327.15; img, pj = mapbase("eurafr")
-    ms = AR.MapShot(img, pj, t0, t1, (*pj(-0.6, 31.0), 0.80, 0.0), (*pj(0.2, 28.5), 0.90, -4.0))
-    plane = keyline(ISO("small white 1980s passenger jet airliner, side view, no logos, no markings", 110, 3109, 2.2), 3)
+    ms = AR.MapShot(img, pj, t0, t1, (*pj(-0.6, 30.8), 0.62, 0.0), (*pj(0.0, 30.4), 0.69, -4.0))
+    pl_ = ISO("small white 1980s passenger jet airliner, side view, no logos, no markings", 110, 3109, 2.2); pl_[..., :3] = AR.deinsignia(pl_[..., :3]); plane = keyline(pl_, 3)
     route = AR.arc_ll(PARIS, OUAGA, 40, -0.10)
     lp = (tx("Paris", 30), tx("French President's adviser on Africa", 24, font=AR.FONT_R)); lo = (tx("Ouagadougou", 30), tx("Official visit", 24, font=AR.FONT_R))
     tv0, tv1 = C("visit", 322.8) - 0.1, C("Africa", 326.1)
@@ -83,12 +83,12 @@ def u02():
         for n, ll in (("FRANCE", (2.4, 46.6)), ("ALGERIA", (2.6, 28.0)), ("MALI", (-2.4, 18.0)), ("UPPER VOLTA", (-1.9, 11.0)), ("SPAIN", (-3.8, 40.0))):
             country_label(f, ms, t, n, ll)
         stamp(f, t, "MAY 1983", C("May", 319.9) - 0.1)
-        AR.pin(f, ms, t, C("shortly", 321.9), *PARIS, lp[0], 140, -70, sub=lp[1])
+        AR.pin(f, ms, t, C("shortly", 321.9), *PARIS, lp[0], 150, 40, sub=lp[1])
         if t >= tv0 - 0.2:
             q = AR.ease((t - tv0) / (tv1 - tv0)); pts = AR.route_partial(ms, t, route, q)
             if len(pts) > 1: AR.dashes(f, pts, AR.ROUTE, 18, 12, 5)
             icon_at(f, plane, *pts[-1], AR.fade(t, tv0 - 0.2, 0.2) * (1 - AR.fade(t, tv1 + 0.3, 0.3)))
-        AR.pin(f, ms, t, tv1 - 0.1, *OUAGA, lo[0], 150, 60, sub=lo[1])
+        AR.pin(f, ms, t, tv1 - 0.1, *OUAGA, lo[0], 150, -70, sub=lo[1])
         foot(f, t, "Schematic route · Borders: Natural Earth 1:10m · Imagery: NASA Blue Marble", t0 + 0.3)
     return MapUnit(ms, draw, "visit")
 
@@ -409,19 +409,19 @@ def u11():
 @unit("U12_map_who", 456.25, CUT)
 def u12():
     t0, t1 = 456.25, 461.3; img, pj = mapbase("eurafr")
-    ms = AR.MapShot(img, pj, t0, t1, (*pj(3.2, 29.5), 0.82, 2.0), (*pj(2.4, 28.5), 0.89, -1.0))
+    ms = AR.MapShot(img, pj, t0, t1, (*pj(3.2, 29.4), 0.68, 2.0), (*pj(2.4, 29.2), 0.74, -1.0))
     env = keyline(ISO("white paper envelope letter with a red wax seal", 100, 6201, 1.4), 3)
     route = AR.arc_ll(GENEVA, OUAGA, 40, 0.10)
     lg = (tx("World Health Organization", 30), tx("Geneva", 24, font=AR.FONT_R)); lo = (tx("Ouagadougou", 30), tx("Congratulations", 24, font=AR.FONT_R))
     tv0, tv1 = C("sends", 457.9) - 0.2, C("congratulations.", 459.0) + 1.0
     def draw(f, t):
         for n, ll in (("FRANCE", (1.2, 46.0)), ("ALGERIA", (2.6, 28.0)), ("MALI", (-2.4, 18.0)), ("BURKINA FASO", (-1.9, 11.0)), ("ITALY", (12.5, 43.0))): country_label(f, ms, t, n, ll)
-        AR.pin(f, ms, t, C("World", 456.5) - 0.1, *GENEVA, lg[0], 130, -70, sub=lg[1])
+        AR.pin(f, ms, t, C("World", 456.5) - 0.1, *GENEVA, lg[0], 140, 40, sub=lg[1])
         if t >= tv0 - 0.2:
             q = AR.ease((t - tv0) / (tv1 - tv0)); pts = AR.route_partial(ms, t, route, q)
             if len(pts) > 1: AR.dashes(f, pts, AR.ROUTE, 18, 12, 5)
             icon_at(f, env, *pts[-1], AR.fade(t, tv0 - 0.2, 0.2))
-        AR.pin(f, ms, t, tv1 - 0.2, *OUAGA, lo[0], 150, 60, sub=lo[1])
+        AR.pin(f, ms, t, tv1 - 0.2, *OUAGA, lo[0], 150, -70, sub=lo[1])
         foot(f, t, "Schematic route · Borders: Natural Earth 1:10m · Imagery: NASA Blue Marble", t0 + 0.3)
     return MapUnit(ms, draw, "who")
 
