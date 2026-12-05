@@ -232,7 +232,10 @@ class Tab:
         r = pt.unfold(self.rib, q)
         if self.world: x, y, _ = to_screen(self.x, self.y, cam, self.p)
         else: x, y = self.x, self.y
-        over(f, r, int(x - r.shape[1] / 2) if self.world else int(x), int(y))
+        X = int(x - r.shape[1] / 2) if self.world else int(x)
+        import declutter
+        ea = declutter.edge_alpha(X, int(y), r.shape[1], r.shape[0])
+        if ea > 0: over(f, r, X, int(y), ea)
 
 
 class Title:
@@ -248,7 +251,10 @@ class Title:
         if a <= 0: return
         x, y, z = to_screen(self.x, self.y, cam, self.p)
         if abs(z - 1) > 0.01: im = cv2.resize(im, (int(im.shape[1] * z), int(im.shape[0] * z)))
-        over(f, im, int(x - im.shape[1] / 2), int(y - im.shape[0] / 2), a)
+        import declutter
+        ph, pw = int(self.paint.shape[0] * z), int(self.paint.shape[1] * z)
+        a *= declutter.edge_alpha(int(x - pw / 2), int(y - ph / 2), pw, ph)
+        if a > 0: over(f, im, int(x - im.shape[1] / 2), int(y - im.shape[0] / 2), a)
 
 
 class Text:
@@ -277,6 +283,10 @@ class Shot:
         self.post, self.pre = post, pre
 
     def frame(self, t):
+        if not getattr(self, "_decl", False):
+            self._decl = True
+            import declutter
+            if declutter.ON: declutter.declutter(self)
         cam = cam_at(self.cam, t); f = None
         for (bg, p) in self.bgs:
             l = warp_layer(bg, cam, p)

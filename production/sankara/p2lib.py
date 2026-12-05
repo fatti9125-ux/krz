@@ -49,6 +49,7 @@ def sam_cut(im):
         if best is None or v > best[0]: best = (v, m)
     fg = best[1].astype(np.uint8)
     fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21)))   # close notches (thin poles cut out)
     n, lb, st, _ = cv2.connectedComponentsWithStats(fg)
     if n > 1:
         big = st[1:, cv2.CC_STAT_AREA]; fg = np.isin(lb, 1 + np.nonzero(big > big.max() * 0.08)[0]).astype(np.uint8)
@@ -81,7 +82,7 @@ def prop_whole(prompt, h, seed=0, aspect=1.0):
     base = 768; Wc = int(round(base * min(1.75, max(0.6, aspect)) / 64) * 64); Hc = base
     if aspect < 1: Wc, Hc = int(round(base * max(0.6, aspect) / 64) * 64), base
     key = hashlib.md5(repr(("pw5", prompt, seed, Wc, Hc)).encode()).hexdigest()[:16]
-    fn = os.path.join(props.CACHE, "pw_" + key + ".png")
+    fn = os.path.join(props.CACHE, "pw_" + key + "_c2.png")            # _c2: matte version (raws are shared across versions)
     if not os.path.exists(fn):
         import torch
         from PIL import Image
@@ -259,6 +260,17 @@ def fg_crowd(cx, xs, seed, p=1.35, s=3.2, sy=H + 470, cy=CY, col="#170F0C"):
     for k, dx in enumerate(xs):
         im = kit.silhouette_person(s=s * (0.92 + 0.12 * ((k * 7) % 3) / 2), col=col, seed=seed + k)
         out.append(S(im, px(cx, p, dx), py(cy, p, sy), p=p, flip=bool(k % 2)))
+    return out
+
+
+def mid_crowd(ims, xs, y, s=0.55, p=0.95, haze=0.28, haze_col="#C8B8A0", seed=0):
+    """Mid-ground crowd of small painted figures (proper hands, raised fists) instead of armless ghost silhouettes.
+    Figures are pushed back with a light haze so the lead characters stay the focus."""
+    hc = np.array(hexc(haze_col), np.float32); out = []
+    for k, x in enumerate(xs):
+        im = ims[(k + seed) % len(ims)].copy(); im[..., :3] = im[..., :3] * (1 - haze) + hc * haze
+        out.append(A(im, x, y + (k % 2) * 12, amp=2.0, period=1.3 + 0.17 * (k % 3), phase=k * 0.7, s=s * (0.94 + 0.06 * ((k * 5) % 3)),
+                     p=p, flip=bool((k + seed) % 2), bob=(5, 1.2 + 0.1 * (k % 4))))
     return out
 
 

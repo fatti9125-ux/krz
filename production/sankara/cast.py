@@ -119,12 +119,25 @@ EXPR_WORDS = {"neutral": "calm friendly expression", "stern": "stern determined 
               "joy": "joyful open smile", "smile": "warm smile", "surprise": "surprised wide eyes"}
 
 
-def _img2img(crop, prompt, size, strength, seed):
+HAND_WORDS = {"up": "one raised clenched fist seen from the front, fingers curled tightly into the palm, thumb folded across the fingers, empty hand",
+              "raise": "one raised clenched fist seen from the front, fingers curled tightly into the palm, thumb folded across the fingers, empty hand",
+              "reach": "one hand pointing with the index finger straight out, the other three fingers curled, thumb tucked, empty hand",
+              "down": "one relaxed open hand hanging down, five fingers, empty hand"}
+HAND_NEG = ", stick, pole, rod, wand, cigarette, pen, holding an object, extra fingers, six fingers, missing fingers"
+HAND_V3 = ("up", "raise", "reach")            # figures with these arms were repainted with pose-aware hand prompts (key "h3")
+
+
+def _arm_of(arms, k):
+    if isinstance(arms, (list, tuple)): return arms[k] if k < len(arms) else arms[-1]
+    return arms
+
+
+def _img2img(crop, prompt, size, strength, seed, neg=None):
     import torch
     from PIL import Image
     h, w = crop.shape[:2]
     big = cv2.resize(crop, (size, size), interpolation=cv2.INTER_CUBIC)
-    out = paintchar.pipe()(prompt, image=Image.fromarray((np.clip(big, 0, 1) * 255).astype(np.uint8)), negative_prompt=NEG, strength=strength,
+    out = paintchar.pipe()(prompt, image=Image.fromarray((np.clip(big, 0, 1) * 255).astype(np.uint8)), negative_prompt=NEG if neg is None else neg, strength=strength,
                            num_inference_steps=8, guidance_scale=2.0, generator=torch.manual_seed(7000 + seed)).images[0]
     return cv2.resize(np.asarray(out, np.float32) / 255, (w, h), interpolation=cv2.INTER_AREA)
 
@@ -139,7 +152,7 @@ def _box(m, grow, minside, H_, W_):
     return x0, y0, side
 
 
-def detail(im, pm, c, expr, seed):
+def detail(im, pm, c, expr, seed, arms=None):
     """Second pass in the reference's character style: re-paint the face and each hand at ~2-3x resolution (img2img on a crop),
     then feather it back. Fixes dot eyes and mitten hands from the full-body pass."""
     H_, W_ = im.shape[:2]; im = im.copy()
@@ -147,15 +160,21 @@ def detail(im, pm, c, expr, seed):
     jobs = [("head", 1.45, 150, 512, 0.42,
              f"close-up portrait of the face of a {c['who']}, {EXPR_WORDS.get(expr, '')}, big expressive almond-shaped eyes with large dark brown irises and white catchlights, "
              f"heavy dark upper eyelash line, thick angular eyebrows, defined nose and lips, plain flat teal background, " + STYLE)]
-    for k in ("hand0", "hand1"):
-        jobs.append((k, 2.3, 110, 384, 0.45, f"close-up of one {skin} hand with five clearly separated fingers, knuckles and fingernails, "
-                                              f"sleeve of the costume at the wrist, plain flat teal background, " + STYLE))
+    negs = [None]
+    for i, k in enumerate(("hand0", "hand1")):
+        arm = _arm_of(arms, i) if arms is not None else None
+        if arm in HAND_WORDS:
+            jobs.append((k, 2.3, 110, 384, 0.45, f"close-up of {HAND_WORDS[arm]}, {skin}, clearly drawn fingers and knuckles, "
+                                                  f"sleeve of the costume at the wrist, plain flat teal background, " + STYLE)); negs.append(NEG + HAND_NEG)
+        else:
+            jobs.append((k, 2.3, 110, 384, 0.45, f"close-up of one {skin} hand with five clearly separated fingers, knuckles and fingernails, "
+                                                  f"sleeve of the costume at the wrist, plain flat teal background, " + STYLE)); negs.append(None)
     for j, (k, grow, mins, size, st, pr) in enumerate(jobs):
         if k not in pm: continue
         b = _box(pm[k], grow, mins, H_, W_)
         if b is None: continue
         x0, y0, sd = b; crop = im[y0:y0 + sd, x0:x0 + sd]
-        new = _img2img(crop, pr, size, st, seed * 7 + j)
+        new = _img2img(crop, pr, size, st, seed * 7 + j, negs[j])
         yy, xx = np.mgrid[0:sd, 0:sd].astype(np.float32) / max(1, sd - 1)
         fe = np.clip(np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) / 0.16, 0, 1)[..., None]
         im[y0:y0 + sd, x0:x0 + sd] = crop * (1 - fe) + new * fe
@@ -182,7 +201,9 @@ def paint(name, height, pose="stand", view="3q", arms="down", seed=0, expr="neut
           extra="", light=(-0.6, -0.5)):
     """Painted RGBA figure of a cast member, feet on the bottom edge, about `height` px tall."""
     c = CAST[name]; os.makedirs(CACHE, exist_ok=True)
-    key = hashlib.md5(repr(("sk2", name, c["who"], sorted(c["dress"].items()), pose, view, arms, seed, expr, strength, steps, bow, stride, extra)).encode()).hexdigest()[:16]
+    _al = list(arms) if isinstance(arms, (list, tuple)) else [arms]
+    _ver = "sk2h3" if any(a_ in HAND_V3 for a_ in _al) else "sk2"
+    key = hashlib.md5(repr((_ver, name, c["who"], sorted(c["dress"].items()), pose, view, arms, seed, expr, strength, steps, bow, stride, extra)).encode()).hexdigest()[:16]
     fn = os.path.join(CACHE, "sk_" + key + ".png")
     if not os.path.exists(fn) and os.environ.get("KRZ_STUB"):
         return bodies.figure(int(height), pose=pose, view=view, arms=arms, seed=seed, light=light, bow=bow, stride=stride, expr=expr, dress=c["dress"], hair="short")
@@ -211,7 +232,7 @@ def paint(name, height, pose="stand", view="3q", arms="down", seed=0, expr="neut
             out = paintchar.pipe()(prompt, image=Image.fromarray((can * 255).astype(np.uint8)), negative_prompt=NEG, strength=strength,
                                    num_inference_steps=steps, guidance_scale=2.0, generator=torch.manual_seed(5000 + seed)).images[0]
             im = np.asarray(out, np.float32) / 255
-            im = detail(im, pm, c, expr, seed)
+            im = detail(im, pm, c, expr, seed, arms)
             cv2.imwrite(raw, cv2.cvtColor((im * 255).astype(np.uint8), cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 97])
         alpha, bg = _cutout(im, sil)
         alpha = cv2.GaussianBlur(cv2.erode((alpha > 0.5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))).astype(np.float32), (0, 0), 0.8)  # sit inside the painted outline

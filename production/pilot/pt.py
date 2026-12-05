@@ -236,6 +236,9 @@ def ribbon(text, fill, tail, ink="#1E1A18", size=64, seed=1, font=F_MARKER, sub=
     """Hand-lettered flag ribbon with folded, notched tails. Returns RGBA + centre x."""
     f = ImageFont.truetype(font, size); tw = int(f.getlength("".join(MACRON.get(c, c) for c in text))); th = int(size * 1.25)
     padx = int(size * 0.55); bw, bh = tw + 2 * padx, th + int(size * 0.25); tl = int(size * 0.9)
+    if sub:                                   # the ribbon is at least as wide as its sub-line (long subs were clipped)
+        sw_ = int(ImageFont.truetype(F_MARKER, sub_size).getlength(sub)) + int(sub_size * 1.2)
+        bw = max(bw, sw_)
     Wr = bw + 2 * tl + 20; Hr = bh + int(size * 0.5) + (int(sub_size * 1.6) if sub else 0)
     canvas = np.zeros((Hr, Wr, 4), np.float32); x0 = tl + 10; y0 = 10
     # tails (behind, darker, offset down)

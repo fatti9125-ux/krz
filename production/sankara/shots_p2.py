@@ -33,7 +33,7 @@ def u01():
     bg = world([(2600, seg_sahel(DAY, 5101)), (2400, seg_sahel(WARM, 5102, col=("#B88A58", "#8A5A34", "#D8AE78"))),
                 (2400, seg_room(5103, wall="#A4ACB8", wall2="#6A7488", floor="#4A3A30", panel="#5A4A44"))], seam=600, seed=5104)
     # x: ministry 700, podium 1700, street 2400-3500, Paris office 4400-6200
-    bldg = ISO("government ministry building in Ouagadougou in the 1980s, two storeys, white walls, square columns, flagpole", 700, 5110, 1.4)
+    bldg = ISO("government ministry building in Ouagadougou in the 1980s, two storeys, white walls, square columns, no flags", 700, 5110, 1.4)
     podium = K.unwhite(ISO("wooden speaker's podium with two microphones, front view", 360, 5111, 0.8))
     sk_a = CH("sankara", 780, view="3q", arms="down", seed=5112)
     sk_b = CH("sankara", 780, view="3q", arms=["down", "raise"], seed=5113, expr="stern")
@@ -57,7 +57,7 @@ def u01():
           A(sk_a, 1700, YG - 30, amp=1.4, swaps=[(t_fi, sk_b), (t_for + 0.1, sk_c)]), S(podium, 1720, YG + 40, p=1.001)]
     for k, (im, x) in enumerate(zip(crowd, (2520, 2860, 3200, 3540))):
         sp.append(A(im, x, YG + (k % 2) * 25, amp=3.0, period=1.5 + 0.2 * k, phase=k, bob=(10, 1.3 + 0.15 * k)))
-    sp += [S(kit.silhouette_person(s=1.15, col="#9A7A62", seed=40 + k), 2300 + 230 * k, GL + 60, p=0.93, flip=bool(k % 2)) for k in range(6)]
+    sp += mid_crowd(crowd, [2300 + 230 * k for k in range(6)], GL + 70, s=0.5, p=0.93, seed=1)
     sp += fg_crowd(1760, (-780, -300, 260, 760), 5130)
     sp += [S(win, 5150, 830, p=1.0),
            A(off, 5420, YG - 60, amp=1.0, keys=[(t0, 0), (t_par - 1.2, 0), (t_par - 0.9, 5)]), S(desk, 5420, YG + 10, p=1.001),
@@ -184,7 +184,7 @@ def u05():
     jail = ISO("small whitewashed military detention building with a heavy open metal door, West Africa", 620, 5504, 1.3)
     sk_out = CH("sankara", 700, view="front", arms="down", seed=5505)
     sk_pr = CH("sankara", 760, view="3q", arms="up", seed=5506, expr="grin")
-    palace = ISO("presidential palace in Ouagadougou in the 1980s, long white modernist building with a flagpole, front view", 700, 5507, 1.8)
+    palace = ISO("presidential palace in Ouagadougou in the 1980s, long white modernist building, front view, no flags", 700, 5507, 1.8)
     sign = np.zeros((300, 960, 4), np.float32); sign[...] = (*hexc("#E8DCC0"), 1); cv2.rectangle(sign, (0, 0), (959, 299), (0.3, 0.2, 0.12, 1), 14)
     tt = K.ink_text("HAUTE-VOLTA", "#2A2420", 110, 5508); over(sign, tt, (960 - tt.shape[1]) // 2, (300 - tt.shape[0]) // 2)
     post = np.zeros((680, 960, 4), np.float32); post[300:, 460:500] = (*hexc("#5A3A22"), 1); over(post, sign, 0, 0)
@@ -470,7 +470,7 @@ def u14():
     t0, t1 = 480.55, 488.45; img, pj = mapbase("bf")
     ms = AR.MapShot(img, pj, t0, t1, (*pj(-1.6, 12.25), 1.02, 2.0), (*pj(-1.6, 12.2), 1.14, -2.0))
     ring = bf_ring(); vil = inside(ring, 18, 21, 0.12)
-    sch = keyline(ISO("small mud-brick village schoolhouse with a flag, simple", 70, 6401, 1.2), 3)
+    sch = keyline(ISO("small mud-brick village schoolhouse, simple", 70, 6401, 1.2), 3)
     cli = keyline(ISO("small white rural clinic with a red cross, simple", 70, 6402, 1.2), 3)
     lit = tx("Nationwide literacy campaign", 38); ls, lc = tx("Schools", 26), tx("Clinics", 26)
     poly = np.float32(ring)
