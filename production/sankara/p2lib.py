@@ -1,0 +1,345 @@
+"""Shared helpers for Sankara part 2 (house hybrid style): painted continuous worlds (Rekohu grammar, video 1) and satellite map
+units (Aral grammar, video 2). See .claude/skills/krz/SKILL.md "House style" and references/map_animation.md."""
+import os, sys, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+for p in (HERE, os.path.join(HERE, "tests"), os.path.join(HERE, "geo"), os.path.join(HERE, "..", "moriori"), os.path.join(HERE, "..", "pilot")):
+    if p not in sys.path: sys.path.insert(0, p)
+import numpy as np, cv2
+from scipy.interpolate import PchipInterpolator
+import kit, pt, stage, sets, cast, acting, geo
+import shots_sk as K
+import aral_test as AR
+from kit import W, H, hexc, wash, blur, ellipse_mask, warp, poly_mask, over, noise
+from stage import Sprite as S, FX, Tab, Title, Shot, to_screen
+
+C = K.C; CH = K.CH; A = K.A; ISO = K.ISO
+HH, GL, YG, CY = 1500, 1140, 1290, 880          # world height, ground line, feet line, default camera centre y
+
+# ------------------------------------------------------------------ tabs (Rekohu swallowtails): people/dates magenta, places orange
+COL = dict(person=("#B8367E", "#7A1E52"), date=("#B8367E", "#7A1E52"), geo=("#E8862F", "#9E4A1C"), dark=("#8A2A1E", "#5A1A12"),
+           good=("#4A7A3A", "#2A4A22"), gloss=("#C8882A", "#7A4A12"))
+_TS = [9000]
+
+
+def T(text, kind, t, x, y, size=46, sub=None, hold=4.8, world=True, p=1.0):
+    _TS[0] += 1
+    return Tab(kit.tab(text, *COL[kind], size, _TS[0], sub=sub), t, x, y, t_out=None if hold is None else t + hold, world=world, p=p)
+
+
+# ------------------------------------------------------------------ painted world = horizontal strip of painted segments
+def seg_sahel(stops, seed, col=K.DIRT, clouds=5, sun=None):
+    return lambda w: K.sahel(w, HH, seed, stops=stops, y=GL, col=col, clouds=clouds, sun=sun)[..., :3]
+
+
+def seg_night(seed, stops=None, col=("#3A3040", "#221A28", "#4A3E50"), moon=None, stars=140):
+    st = stops or [(0, "#0A0C1E"), (0.55, "#1C2244"), (0.8, "#3A3456"), (1, "#4A3A58")]
+    def f(w):
+        return sets.coast(w, HH, st, seed, lands=K.ground(w, HH, GL, col, seed), moon=moon, stars=stars, clouds=2,
+                          cloud_col="#3A3E5A", under="#14142A")[..., :3]
+    return f
+
+
+def seg_room(seed, **kw):
+    return lambda w: K.room(w, HH, seed, **kw)[..., :3]
+
+
+def with_wall(fn, x0, x1, y0, col, seed, col2=None):
+    """Add a painted plaster wall (x0..x1, from y0 down to the ground line) to a segment painter."""
+    def f(w):
+        img = fn(w).copy(); m = np.zeros((HH, w), np.float32); m[y0:GL + 30, x0:x1] = 1; m = warp(blur(m, 2), 6, 60, seed)
+        rgba = np.dstack([img, np.ones(img.shape[:2], np.float32)])
+        rgba = over(rgba, wash(m, col, seed, var=0.12, edge=0.5))
+        pt.strokes(rgba, m, [col, col2 or col, "#E8D8B8"], int((x1 - x0) * (GL - y0) / 2200), (30, 90), (8, 18), 0, 90, 0.16, seed + 1)
+        return rgba[..., :3]
+    return f
+
+
+def world(segs, seam=560, seed=1):
+    parts = [(w, fn(w)) for w, fn in segs]
+    total = sum(w for w, _ in parts) - seam * (len(parts) - 1)
+    img = np.zeros((HH, total, 3), np.float32); x = 0
+    for i, (w, p) in enumerate(parts):
+        if i == 0: img[:, :w] = p
+        else:
+            nz = noise(HH, seam, 90, seed + i, 3)
+            r = np.clip(np.linspace(-0.25, 1.25, seam, dtype=np.float32)[None, :] + (nz - 0.5) * 0.9, 0, 1)[..., None]
+            img[:, x:x + seam] = img[:, x:x + seam] * (1 - r) + p[:, :seam] * r
+            img[:, x + seam:x + w] = p[:, seam:]
+        x += w - seam
+    return img
+
+
+def pcam(keys):
+    """Always-moving eased camera: PCHIP through (t, cx, cy, zoom) keys (monotone, no overshoot)."""
+    ts = np.array([k[0] for k in keys]); vs = np.array([k[1:] for k in keys], np.float64)
+    assert np.all(np.diff(ts) > 0), keys
+    f = PchipInterpolator(ts, vs, axis=0)
+    return lambda t: tuple(float(v) for v in f(np.clip(t, ts[0], ts[-1])))
+
+
+def px(cx, p, sx=0.0):
+    """World x for a parallax-p layer to sit at screen offset sx from centre when the camera is at cx."""
+    return W / 2 + (cx - W / 2) * p + sx
+
+
+def py(cy, p, sy):
+    return H / 2 + (cy - H / 2) * p + (sy - H / 2)
+
+
+def fg_crowd(cx, xs, seed, p=1.35, s=3.2, sy=H + 470, cy=CY, col="#170F0C"):
+    """Dark cropped foreground observers (depth tier 1)."""
+    out = []
+    for k, dx in enumerate(xs):
+        im = kit.silhouette_person(s=s * (0.92 + 0.12 * ((k * 7) % 3) / 2), col=col, seed=seed + k)
+        out.append(S(im, px(cx, p, dx), py(cy, p, sy), p=p, flip=bool(k % 2)))
+    return out
+
+
+class WFX(FX):
+    """Screen FX anchored to a world point (smoke/steam, glow)."""
+    def __init__(self, kind, wx, wy, t0=None, t1=None, seed=0, p=1.0, **kw):
+        super().__init__(kind, t0, t1, seed, at=(0, 0), **kw); self.wx, self.wy, self.p = wx, wy, p
+
+    def draw(self, f, t, cam):
+        x, y, _ = to_screen(self.wx, self.wy, cam, self.p); self.kw["at"] = (x, y)
+        if self.kind == "glow":
+            c = hexc(self.kw.get("col", "#FFB060")); rad = self.kw.get("r", 400)
+            if self.t0 is not None and t < self.t0 or self.t1 is not None and t > self.t1: return f
+            yy, xx = np.ogrid[0:H, 0:W]; g = np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * rad ** 2)).astype(np.float32)[..., None]
+            pul = self.kw.get("amt", 0.3) * (1 + 0.12 * np.sin(t * 5) + 0.08 * np.sin(t * 11.3))
+            f[..., :3] = np.clip(f[..., :3] + g * c * pul, 0, 1); return f
+        return super().draw(f, t, cam)
+
+
+def eyes_post(pts, t_on, iris="#D8281E", hw=20, hh=9, seed=3):
+    """Watcher eyes in the dark at world points (symbolic threat). Blink with the reference 6 f human blink."""
+    bl = acting.blinks(t_on, t_on + 30, seed, every=(1.8, 3.0))
+    def post(f, t, cam):
+        if t < t_on: return f
+        a = float(np.clip((t - t_on) / 0.4, 0, 1)); op = 1 - max([kit.blink(t, b, 3, 1, 2) for b in bl] + [0.0])
+        for (wx, wy, pp) in pts:
+            x, y, z = to_screen(wx, wy, cam, pp)
+            if -100 < x < W + 100:
+                sub = f[max(0, int(y) - 80):int(y) + 80, max(0, int(x) - 120):int(x) + 120]
+                if sub.size == 0: continue
+                tmp = sub.copy(); kit.eyes(tmp, [(x - max(0, int(x) - 120), y - max(0, int(y) - 80))], op * a, glow=0.7 * a, hw=hw * z, hh=hh * z, iris=iris)
+                sub[...] = sub * (1 - a) + tmp * a
+        return f
+    return post
+
+
+def chain_posts(*fns):
+    def post(f, t, cam):
+        for fn in fns: f = fn(f, t, cam)
+        return f
+    return post
+
+
+def grade(keys):
+    """keys: [(t, hex, amount)] colour wash over the whole frame (local mood change)."""
+    return FX("grade", keys=keys)
+
+
+# ------------------------------------------------------------------ small painted objects
+def keyline(rgba, k=3, col="#F4EEDC"):
+    """Aral icon keyline: a light ring behind the cut-out."""
+    p = k + 3; a = np.pad(rgba[..., 3], p); I = np.pad(rgba[..., :3], ((p, p), (p, p), (0, 0)))
+    ring = cv2.dilate((a > 0.5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))).astype(np.float32)
+    out = np.dstack([np.ones(I.shape, np.float32) * hexc(col), cv2.GaussianBlur(ring, (0, 0), 0.7) * 0.95]); over(out, np.dstack([I, a])); return out
+
+
+def halves(img, seed=0):
+    """Split a sheet along a ragged vertical tear -> (left, right)."""
+    h, w = img.shape[:2]; rng = np.random.default_rng(seed); xs = w / 2 + np.cumsum(rng.normal(0, 4, h)); xs = np.clip(xs, w * 0.3, w * 0.7)
+    m = (np.arange(w)[None, :] < xs[:, None]).astype(np.float32)
+    L = img.copy(); R = img.copy(); L[..., 3] *= m; R[..., 3] *= 1 - m; return L, R
+
+
+def cords(w, h, seed, n=5, col="#7A5232"):
+    """Ropes stretched across a figure (symbol of the rules that trap women)."""
+    img = np.zeros((h, w, 4), np.float32); rng = np.random.default_rng(seed)
+    for k in range(n):
+        y0, y1 = rng.uniform(0.1, 0.9) * h, rng.uniform(0.1, 0.9) * h; sag = rng.uniform(10, 40)
+        pts = [(x, y0 + (y1 - y0) * x / w + sag * np.sin(np.pi * x / w)) for x in np.linspace(0, w, 60)]
+        cv2.polylines(img, [np.int32(pts)], False, (0.18, 0.1, 0.05, 1), 15, cv2.LINE_AA)
+        cv2.polylines(img, [np.int32(pts)], False, tuple(hexc(col)) + (1,), 10, cv2.LINE_AA)
+        for x, y in pts[::3]: cv2.line(img, (int(x - 4), int(y - 4)), (int(x + 4), int(y + 4)), (0.9, 0.72, 0.5, 1), 2, cv2.LINE_AA)
+    return img
+
+
+def flag_uv(w=180, h=120):
+    f = np.zeros((h, w, 4), np.float32)
+    for k, c in enumerate(("#151515", "#F4F2EC", "#C8202A")): f[k * h // 3:(k + 1) * h // 3] = (*hexc(c), 1.0)
+    return f
+
+
+def flag_bf(w=180, h=120):
+    f = np.zeros((h, w, 4), np.float32); f[:h // 2] = (*hexc("#D0202A"), 1); f[h // 2:] = (*hexc("#1E8A3A"), 1)
+    r, ri = h * 0.26, h * 0.105; pts = [(w / 2 + (r if k % 2 == 0 else ri) * np.sin(k * np.pi / 5), h / 2 - (r if k % 2 == 0 else ri) * np.cos(k * np.pi / 5)) for k in range(10)]
+    cv2.fillPoly(f, [np.int32(pts)], (*hexc("#F2C81E"), 1), cv2.LINE_AA); return f
+
+
+def banner(text, w=900, h=210, col="#B8282A", seed=5):
+    """Cloth banner on two poles with painted lettering."""
+    img = np.zeros((h + 260, w + 40, 4), np.float32)
+    cloth = np.zeros((h, w, 4), np.float32); cloth[...] = (*hexc(col), 1)
+    t = K.ink_text(text, "#F6EEDA", int(h * 0.42), seed); over(cloth, t, (w - t.shape[1]) // 2, (h - t.shape[0]) // 2)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); cloth = cv2.remap(cloth, xx, yy + 8 * np.sin(xx / w * np.pi * 2), cv2.INTER_LINEAR)
+    over(img, cloth, 20, 10); img[:, 6:20] = (*hexc("#5A3A22"), 1); img[:, w + 20:w + 34] = (*hexc("#5A3A22"), 1); return img
+
+
+def cloth_strip(w=620, h=86):
+    s = np.zeros((h, w, 4), np.float32); cols = ["#1E2A5A", "#E8E0D0", "#C8302C", "#E8E0D0", "#1E2A5A", "#D8A030"]
+    for k in range(0, w, 18): s[:, k:k + 18] = (*hexc(cols[(k // 18) % len(cols)]), 1)
+    s[:6] = s[-6:] = (*hexc("#E8E0D0"), 1); return s
+
+
+def dune(w, h, seed):
+    m = np.zeros((h, w), np.float32); rng = np.random.default_rng(seed); xs = np.linspace(0, w, 9)
+    top = [(x, h * (0.35 + 0.3 * rng.random()) - (h * 0.25 if 0 < i < 8 else 0)) for i, x in enumerate(xs)]
+    m = poly_mask(h, w, top + [(w, h), (0, h)]); m = warp(m, 8, 80, seed)
+    img = wash(m, "#E2B272", seed, var=0.15, edge=0.5)
+    pt.strokes(img, m, ["#F0C888", "#C8945A", "#E8BC80"], int(w * h / 900), (40, 120), (3, 7), 0, 8, 0.4, seed + 1)
+    fade = np.clip(np.linspace(-0.2, 1.4, w, dtype=np.float32), 0, 1)[None, :]; img[..., 3] *= fade; return img
+
+
+def tee_print(img, portrait, cy=0.36, size=0.15, alpha=1.0, cx=0.5):
+    """Paste a small round print of a portrait on a t-shirt chest (screen-printed look: posterised, slightly faded)."""
+    h, w = img.shape[:2]; d = int(h * size); a = portrait[..., 3]; ys, xs = np.nonzero(a > 0.5)
+    face = portrait[ys.min():ys.min() + int((ys.max() - ys.min()) * 0.62), xs.min():xs.max()]
+    sq = cv2.resize(face, (d, int(d * face.shape[0] / max(1, face.shape[1])))); sq = sq[:d]
+    q = np.round(sq[..., :3] * 4) / 4 * 0.9 + 0.05; m = ellipse_mask(sq.shape[0], sq.shape[1], sq.shape[1] / 2, sq.shape[0] / 2, sq.shape[1] * 0.46, sq.shape[0] * 0.46)
+    pr = np.dstack([q, m * alpha]); out = img.copy()
+    bx = int(w * cx - d / 2); by = int(h * cy - sq.shape[0] / 2)
+    sub = out[max(0, by):by + sq.shape[0], max(0, bx):bx + d]
+    pr = pr[:sub.shape[0], :sub.shape[1]]; aa = pr[..., 3:4] * (sub[..., 3:4] > 0.5)
+    sub[..., :3] = sub[..., :3] * (1 - aa) + pr[..., :3] * aa; return out
+
+
+_MURAL = {}
+
+
+def portrait():
+    """Painted head-and-shoulders of Sankara (re-uses part 1's cached S41 close-up painting)."""
+    if "p" not in _MURAL: _MURAL["p"] = acting.Closeup("sankara", 1000, yaw=-0.45, expr="stern", seed=411, t0=0, t1=1, amp=0.0).img
+    return _MURAL["p"]
+
+
+def mural(h, alpha=0.92, fade=0.0):
+    p = portrait(); s = h / p.shape[0]; im = cv2.resize(p, (int(p.shape[1] * s), h), interpolation=cv2.INTER_AREA)
+    rgb = im[..., :3]; L = rgb.mean(2, keepdims=True); rgb = rgb * (1 - fade) + (L * 0.7 + 0.25) * fade
+    tex = noise(im.shape[0], im.shape[1], 30, 11, 3)[..., None]; rgb = rgb * (0.86 + 0.18 * tex)
+    a = im[..., 3] * alpha * (0.85 + 0.15 * tex[..., 0]); return np.dstack([np.clip(rgb, 0, 1), a])
+
+
+# ------------------------------------------------------------------ map units (Aral grammar)
+MAPS = {   # key: (w, h, lon0, lat0, ppd, seed, border bbox)
+    "eurafr": (2800, 2000, -1.0, 30.0, 36, 31, (-25, -5, 30, 62)),
+    "bf": (2800, 1900, -1.4, 12.0, 170, 41, (-9, 6, 5, 18)),
+    "atl": (2700, 1600, -38.0, 24.0, 22, 51, (-100, -10, 25, 60)),
+    "afr": (2400, 2000, 16.0, 3.0, 17, 61, (-26, -40, 60, 40)),
+}
+_MC = {}
+
+
+def mapbase(key):
+    if key not in _MC:
+        w, h, lon0, lat0, ppd, seed, bb = MAPS[key]
+        img, pj = AR.map_canvas(w, h, lon0, lat0, ppd, seed)
+        ov = np.zeros((h, w), np.float32)
+        for r in geo.all_rings(bb):
+            if len(r) < 4: continue
+            pts = np.stack(pj(r[:, 0], r[:, 1]), 1)
+            if np.ptp(r[:, 0]) > 90: continue
+            cv2.polylines(ov, [np.int32(pts * 4)], True, 1.0, 2 if ppd < 60 else 3, cv2.LINE_AA, shift=2)
+        ov = cv2.GaussianBlur(ov, (0, 0), 0.6)[..., None] * 0.55
+        img = img * (1 - ov) + hexc("#F4ECD8") * ov
+        _MC[key] = (img.astype(np.float32), pj)
+    return _MC[key]
+
+
+class MapUnit:
+    def __init__(self, ms, draw, name=""): self.ms, self.draw, self.name = ms, draw, name
+
+    def frame(self, t):
+        f = self.ms.base(t).copy(); self.draw(f, t); return np.clip(f, 0, 1)
+
+
+_TX = {}
+
+
+def tx(s, cap, col=None, font=None, track=0.0, squash=1.0):
+    k = (s, cap, None if col is None else tuple(np.round(col, 3)), font, track, squash)
+    if k not in _TX: _TX[k] = AR.text_rgba(s, cap, AR.WHITE if col is None else col, font or AR.FONT_B, track, squash)
+    return _TX[k]
+
+
+def country_label(f, ms, t, name, ll, t_on=None):
+    lab = tx(name, 21, track=0.5); x, y = ms.scr(*ll, t); AR.over(f, lab, x - lab.shape[1] / 2, y - lab.shape[0] / 2, 1.0 if t_on is None else AR.fade(t, t_on))
+
+
+def stamp(f, t, s, t_on, t_off=None, cap=62):
+    a = AR.fade(t, t_on, 0.21)
+    if t_off is not None: a *= 1 - AR.fade(t, t_off, 10 / 24)
+    if a > 0: AR.over(f, tx(s, cap, AR.CREAM, AR.FONT_D, squash=0.86), 0.06 * W, 0.80 * H, a)
+
+
+def foot(f, t, s, t_on):
+    AR.over(f, tx(s, 12, font=AR.FONT_R), 0.03 * W, 0.94 * H, AR.fade(t, t_on))
+
+
+def icon_at(f, ic, x, y, a=1.0, anchor="center"):
+    if anchor == "center": AR.over(f, ic, x - ic.shape[1] / 2, y - ic.shape[0] / 2, a)
+    else: AR.over(f, ic, x - ic.shape[1] / 2, y - ic.shape[0], a)
+
+
+def map_tab(f, rib, t, t_on, x, y):
+    if t < t_on: return
+    r = pt.unfold(rib, min(1.0, (t - t_on) * 4)); AR.over(f, r, x, y)
+
+
+def ring_border(f, ms, t, ring, t0, dur=0.8, col=None, lw=4):
+    q = float(np.clip((t - t0) / dur, 0, 1))
+    if q <= 0: return
+    n = max(2, int(len(ring) * q)); pts = [ms.scr(*p, t) for p in ring[:n]]
+    AR.dashes(f, pts, hexc("#5A3A14"), 16, 10, lw + 3); AR.dashes(f, pts, AR.AMBER if col is None else col, 16, 10, lw)
+
+
+def bf_ring():
+    return max(geo.country(854), key=len)
+
+
+def inside(ring, n, seed, margin=0.15):
+    rng = np.random.default_rng(seed); out = []; poly = np.float32(ring)
+    x0, y0 = ring.min(0); x1, y1 = ring.max(0)
+    while len(out) < n:
+        p = (rng.uniform(x0, x1), rng.uniform(y0, y1))
+        if cv2.pointPolygonTest(poly, p, True) > margin: out.append(p)
+    return out
+
+
+_RIV = {}
+
+
+def rivers(bbox):
+    if "r" not in _RIV: _RIV["r"] = [np.array(r) for r in json.load(open(os.path.join(HERE, "geo", "rivers_wafrica.json")))]
+    x0, y0, x1, y1 = bbox
+    return [r for r in _RIV["r"] if r[:, 0].max() > x0 and r[:, 0].min() < x1 and r[:, 1].max() > y0 and r[:, 1].min() < y1]
+
+
+def chain_links(f, pts, col, every=22, size=(11, 6)):
+    acc = 0.0; k = 0
+    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
+        L = float(np.hypot(x1 - x0, y1 - y0)); ang = np.degrees(np.arctan2(y1 - y0, x1 - x0)); s = (every - acc) % every
+        while s < L:
+            x, y = x0 + (x1 - x0) * s / L, y0 + (y1 - y0) * s / L
+            cv2.ellipse(f, (int(x), int(y)), size if k % 2 == 0 else (size[0], 2), ang, 0, 360, (0.1, 0.05, 0.04), 6, cv2.LINE_AA)
+            cv2.ellipse(f, (int(x), int(y)), size if k % 2 == 0 else (size[0], 2), ang, 0, 360, tuple(float(v) for v in col), 3, cv2.LINE_AA)
+            s += every; k += 1
+        acc = (acc + L) % every
+
+
+def medallion(d=66):
+    p = portrait(); a = p[..., 3]; ys, xs = np.nonzero(a > 0.5); face = p[ys.min():ys.min() + int((ys.max() - ys.min()) * 0.6), xs.min():xs.max()]
+    s = cv2.resize(face, (d, d)); m = ellipse_mask(d, d, d / 2, d / 2, d / 2 - 1, d / 2 - 1)
+    return keyline(np.dstack([s[..., :3], m]), 3)
