@@ -163,7 +163,7 @@ def u04b():
             if len(pts) > 1: AR.dashes(f, pts, AR.ROUTE, 18, 12, 5)
             hx, hy = pts[-1]; a = AR.fade(t, tv0 - 0.2, 0.2) * (1 - AR.fade(t, tv1 + 0.3, 0.4))
             icon_at(f, truck, hx - 40, hy - 50, a); AR.over(f, com, hx - com.shape[1] / 2 - 40, hy + 18, a)
-        AR.pin(f, ms, t, t_cap + 0.4, *OUAGA, lou[0], 150, -70, sub=lou[1])
+        AR.pin(f, ms, t, tv1 + 0.75, *OUAGA, lou[0], 150, -70, sub=lou[1])          # after the truck icon has gone (no text under icons)
         if t >= t_fall - 0.1:
             x, y = ms.scr(*OUAGA, t)
             for k in range(3):
@@ -415,7 +415,7 @@ def u12():
     lg = (tx("World Health Organization", 30), tx("Geneva", 24, font=AR.FONT_R)); lo = (tx("Ouagadougou", 30), tx("Congratulations", 24, font=AR.FONT_R))
     tv0, tv1 = C("sends", 457.9) - 0.2, C("congratulations.", 459.0) + 1.0
     def draw(f, t):
-        for n, ll in (("FRANCE", (1.2, 46.0)), ("ALGERIA", (2.6, 28.0)), ("MALI", (-2.4, 18.0)), ("BURKINA FASO", (-1.9, 11.0)), ("ITALY", (12.5, 43.0))): country_label(f, ms, t, n, ll)
+        for n, ll in (("FRANCE", (1.2, 46.0)), ("ALGERIA", (2.6, 28.0)), ("MALI", (-2.4, 18.0))): country_label(f, ms, t, n, ll)   # no ITALY / BURKINA FASO: they collided with the Geneva label and the envelope icon
         AR.pin(f, ms, t, C("World", 456.5) - 0.1, *GENEVA, lg[0], 140, 40, sub=lg[1])
         if t >= tv0 - 0.2:
             q = AR.ease((t - tv0) / (tv1 - tv0)); pts = AR.route_partial(ms, t, route, q)
