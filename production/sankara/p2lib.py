@@ -23,6 +23,7 @@ _TS = [9000]
 
 def T(text, kind, t, x, y, size=46, sub=None, hold=4.8, world=True, p=1.0):
     _TS[0] += 1
+    if world: y = max(y, 450)                        # keep tabs inside the frame for camera cy ~880, zoom <= 1.12
     return Tab(kit.tab(text, *COL[kind], size, _TS[0], sub=sub), t, x, y, t_out=None if hold is None else t + hold, world=world, p=p)
 
 

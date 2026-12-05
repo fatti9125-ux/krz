@@ -37,7 +37,7 @@ def u01():
     podium = K.unwhite(ISO("wooden speaker's podium with two microphones, front view", 360, 5111, 0.8))
     sk_a = CH("sankara", 780, view="3q", arms="down", seed=5112)
     sk_b = CH("sankara", 780, view="3q", arms=["down", "raise"], seed=5113, expr="stern")
-    sk_c = CH("sankara", 780, view="3q", arms=["down", "point"], seed=5114, expr="stern")
+    sk_c = CH("sankara", 780, view="3q", arms=["down", "reach"], seed=5114, expr="stern")
     crowd = [CH("farmer", 600, view="3q", arms="up", seed=5115, expr="grin"), CH("farmer_w", 580, view="3qr", arms="up", seed=5116, expr="grin"),
              CH("student", 600, view="front", arms=["down", "raise"], seed=5117, expr="grin"), CH("youth_tee", 590, view="3q", arms="up", seed=5118, expr="smile")]
     off = CH("paris_official", 640, pose="seat", view="3q", arms="down", seed=5119, expr="stern")
@@ -57,15 +57,15 @@ def u01():
           A(sk_a, 1700, YG - 30, amp=1.4, swaps=[(t_fi, sk_b), (t_for + 0.1, sk_c)]), S(podium, 1720, YG + 40, p=1.001)]
     for k, (im, x) in enumerate(zip(crowd, (2520, 2860, 3200, 3540))):
         sp.append(A(im, x, YG + (k % 2) * 25, amp=3.0, period=1.5 + 0.2 * k, phase=k, bob=(10, 1.3 + 0.15 * k)))
-    sp += [S(kit.silhouette_person(s=1.6, col="#6A4A3A", seed=40 + k), 2300 + 260 * k, GL + 140, p=0.93, flip=bool(k % 2)) for k in range(6)]
+    sp += [S(kit.silhouette_person(s=1.15, col="#9A7A62", seed=40 + k), 2300 + 230 * k, GL + 60, p=0.93, flip=bool(k % 2)) for k in range(6)]
     sp += fg_crowd(1760, (-780, -300, 260, 760), 5130)
     sp += [S(win, 5150, 830, p=1.0),
            A(off, 5420, YG - 60, amp=1.0, keys=[(t0, 0), (t_par - 1.2, 0), (t_par - 0.9, 5)]), S(desk, 5420, YG + 10, p=1.001),
            S(paper, 5330, YG - 330, p=1.002, rot=[(t0, -8), (t_par - 0.9, -8), (t_par - 0.6, -24)]),
            S(trunk, px(4150, 1.6), py(890, 1.6, H + 260), p=1.6, s=1.5)]
     labs = [T("JANUARY 1983", "date", 301.5, 740, 300), T("PRIME MINISTER", "person", t_pm + 0.1, 2020, 400, sub="THOMAS SANKARA"),
-            T("AGAINST CORRUPTION", "dark", t_cor, 2150, 300, size=40, hold=3.6), T("AGAINST FOREIGN INTERFERENCE", "dark", t_for + 0.1, 2200, 400, size=40, hold=3.2),
-            T("PARIS", "geo", t_par - 0.5, 5150, 310, hold=None)]
+            T("AGAINST CORRUPTION", "dark", t_cor, 2150, 450, size=40, hold=3.6), T("AGAINST FOREIGN INTERFERENCE", "dark", t_for + 0.1, 2250, 560, size=40, hold=3.2),
+            T("PARIS", "geo", t_par - 0.5, 5700, 470, hold=None)]
     fx = [FX("dust", seed=21, n=60, col="#F6EAD0", t0=t_pop - 1, t1=316.0)]
     return Shot(t0, t1, bg, cam, sp, fx=fx, labels=labs, name="pm")
 
