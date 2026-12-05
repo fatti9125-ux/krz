@@ -162,8 +162,8 @@ def s01():
     t0, t1 = 0.0, 8.3; w, h = W + 400, H + 120
     bg = sets.coast(w, h, DUSK, 101, sun=(1250, 640, 120, "#FFE0A0"), clouds=5, cloud_col="#E8A880", under="#8A3A4A",
                     lands=[(sets.hills(w, 760, 40, 2), "#4A2A2E", "#2A161C", "#6A3A3A"), (sets.hills(w, 900, 70, 5), "#24141A", "#140A0E", "#3A2028")])
-    a = silh(CH("sankara", 560, view="back", arms=["down", "chest"], seed=3), "#140A10")
-    b = silh(CH("compaore", 580, view="back", arms=["chest", "down"], seed=4), "#140A10")
+    a = silh(CH("sankara", 560, view="back", arms=["down", "down"], seed=3), "#140A10")      # relaxed arms: the folded-arm back view read as stumps
+    b = silh(CH("compaore", 580, view="back", arms=["down", "down"], seed=4), "#140A10")
     sh = b.copy(); sh[..., :3] = 0; sh = cv2.resize(sh, (int(sh.shape[1] * 2.6), sh.shape[0] // 3)); sh[..., 3] *= 0.55
     tb = C("brother", 4.8)
     sp = [S(sh, 1200, 1020, anchor="top", t_in=tb, intro="wipe", dur=2.5, p=1.0, pivot=(0.0, 0.0)),
@@ -389,14 +389,16 @@ def s14():
     clips = []
     for k, (yr, hl) in enumerate([("1987", "COUP IN OUAGADOUGOU"), ("1998", "STILL NO ANSWERS"), ("2014", "THE QUESTION RETURNS"), ("2022", "THE TRIAL")]):
         c = sets.parchment(420, 300, 1410 + k, col="#EEE2C4"); m, _ = pt.text_mask(yr, pt.F_MARKER, 80, pad=4); tp = pt.paint_text(m, "#7A1E1E", 3); over(c, tp, 40, 30)
-        m2, _ = pt.text_mask(hl, pt.F_MARKER, 34, pad=4); tp2 = pt.paint_text(m2, "#2A1A12", 3); over(c, tp2, 40, 150)
+        m2, _ = pt.text_mask(hl, pt.F_MARKER, 34, pad=4); tp2 = pt.paint_text(m2, "#2A1A12", 3)
+        if tp2.shape[1] > 350: tp2 = cv2.resize(tp2, (350, max(1, int(tp2.shape[0] * 350 / tp2.shape[1]))), interpolation=cv2.INTER_AREA)   # whole headline on the card
+        over(c, tp2, 40, 150 + (tp2.shape[0] < 40) * 6)
         for j in range(3): cv2.line(c, (40, 215 + j * 24), (380 - j * 50, 215 + j * 24), (0.3, 0.22, 0.14, 1), 3, cv2.LINE_AA)
         clips.append(c)
     tq = C("who", 93.4)
     sp = [S(clips[k], 560 + k * 500, 520 + (k % 2) * 90, anchor="center", t_in=t0 + 0.5 + k * 1.0, intro="drop", dur=0.3, rot=[(t0, (-7, 5, -4, 8)[k])], shadow=0.5)
           for k in range(4)]
-    q = ink_text("?", "#8A1E1E", 420, 5)
-    sp += [S(q, 1250, 620, anchor="center", t_in=tq, intro="bloom", dur=0.8, p=1.0)]
+    q = ink_text("?", "#8A1E1E", 300, 5)
+    sp += [S(q, 1310, 900, anchor="center", t_in=tq, intro="bloom", dur=0.8, p=1.0)]   # below the cards, not over their headlines
     labs = [Text(lambda t: f"{min(35, int((t - t0) * 9))} YEARS", "#3A2418", 1250, 140, size=80, t=t0 + 0.3)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 50, H / 2, 1.0), (t1, W / 2 + 420, H / 2, 1.0)], sp, labels=labs, name="35years")
 
@@ -736,7 +738,7 @@ def s33():
     bg = sets.coast(w, h, [(0, "#B8582E"), (0.5, "#E89060"), (0.8, "#F2C08A"), (1, "#E8A868")], 3301, clouds=9, band=(0.05, 0.6),
                     lands=ground(w, h, h - 330, ("#D89A58", "#A86A34", "#F0B878"), 12))
     chute = ISO("paratrooper hanging under an open olive parachute, cartoon", 360, 540, 0.8)
-    sp = [S(chute, 500 + k * 420, 200, path=[(t0, 500 + k * 420, 300 + k * 90), (t0 + 6, 600 + k * 420, h - 600)], sway=3, seed=k, p=0.9 + 0.05 * k) for k in range(4)]
+    sp = [S(chute, 900 + k * 380, 200, path=[(t0, 900 + k * 380, 300 + k * 90), (t0 + 6, 1000 + k * 380, h - 600)], sway=3, seed=k, p=0.9 + 0.05 * k) for k in range(4)]   # top-left kept clear for the MOROCCO tab
     sk = CH("sankara", 760, view="3qr", arms=["down", "reach"], seed=330)
     cp = CH("compaore", 780, view="3q", arms=["down", "down"], seed=331)
     tm = C("meets", 236.8); tq = C("quieter", 239.4)
@@ -817,8 +819,8 @@ def s38():
     t0, t1 = 271.7, 279.0; w, h = W + 300, H + 120
     bg = sets.coast(w, h, [(0, "#1A0A14"), (0.5, "#6A1A22"), (0.8, "#B8382A"), (1, "#D86A3A")], 3801, clouds=4, cloud_col="#6A2A2E", under="#2A0A14",
                     lands=[(sets.hills(w, 820, 60, 3), "#1E0E12", "#0E0608", "#3A1A1E")])
-    a = silh(CH("sankara", 600, view="back", arms=["down", "chest"], seed=3), "#0E0608")
-    b = silh(CH("compaore", 620, view="back", arms=["chest", "down"], seed=4), "#0E0608")
+    a = silh(CH("sankara", 600, view="back", arms=["down", "down"], seed=3), "#0E0608")
+    b = silh(CH("compaore", 620, view="back", arms=["down", "down"], seed=4), "#0E0608")
     to = C("order", 276.0); te = C("ends", 276.8)
     shadow = b.copy(); shadow[..., :3] = 0; shadow = cv2.resize(shadow, (int(shadow.shape[1] * 3.4), int(shadow.shape[0] * 0.32))); shadow[..., 3] *= 0.7
     sp = [A(a, 1050, 1000, amp=1.0, p=1.0, t_out=te + 0.6, outro="smoke", dur_out=1.4), A(b, 1380, 1000, amp=0.5, phase=1.2, p=1.0),
@@ -882,7 +884,7 @@ def s41():
             cv2.circle(f, (1560, 640), int(r), (0.95, 0.75, 0.4), 4, cv2.LINE_AA)
         return f
     sp = [S(onair, 1550, 200, anchor="center", t_in=tr - 0.3, intro="pop", dur=0.2), CU(cu, 760, H + 60), S(mic, 1560, 1120, p=1.05)]
-    labs = [Tab(kit.tab("RESIGNS · LIVE ON AIR", "#8A2A1E", "#5A1A12", 50, 50), C("resigns", 295.6), 1080, 960)]
+    labs = [Tab(kit.tab("RESIGNS · LIVE ON AIR", "#C0392B", "#7A1E16", 50, 50), C("resigns", 295.6), 80, 60)]   # clear wall, off the mic stand; brighter red
     return Shot(t0, t1, bg, [(t0, W / 2 + 100, H / 2 + 30, 1.0), (t1, W / 2 + 100, H / 2 + 30, 1.06)], sp, post=waves, labels=labs, name="radio")
 
 

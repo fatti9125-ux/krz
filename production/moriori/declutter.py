@@ -31,7 +31,7 @@ def _mask_over(dst, src, x=0, y=0, opacity=1.0):
     x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
     if x1 <= x0 or y1 <= y0: return dst
     a = src[y0 - y:y1 - y, x0 - x:x1 - x, 3] * float(opacity)
-    a = a[::DS, ::DS]; X0, Y0 = x0 // DS, y0 // DS
+    a = (a[::DS, ::DS] > 0.12).astype(np.float32); X0, Y0 = x0 // DS, y0 // DS   # faint ghosts and hazy figures are still obstacles
     hh, ww = min(a.shape[0], dst.m.shape[0] - Y0), min(a.shape[1], dst.m.shape[1] - X0)
     reg = dst.m[Y0:Y0 + hh, X0:X0 + ww]; np.maximum(reg, a[:hh, :ww], out=reg)
     return dst
@@ -104,7 +104,7 @@ def _apply(l, dx, dy, cam_z):
 
 
 def _key(shot, infos):
-    sig = [shot.name, round(shot.t0, 3), round(shot.t1, 3)]
+    sig = ["v4", shot.name, round(shot.t0, 3), round(shot.t1, 3)]
     for s in shot.sprites:
         sig.append((round(float(s.x), 1), round(float(s.y), 1), round(float(s.p), 3), tuple(s.img.shape), s.t_in, s.t_out))
     for l, inf in infos: sig.append((inf[0], round(float(l.t), 3), round(float(getattr(l, "x", 0)), 1), round(float(getattr(l, "y", 0)), 1), inf[3], inf[4]))
