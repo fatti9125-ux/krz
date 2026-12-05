@@ -38,6 +38,7 @@ def ensure(t0, t1):
     for k in sorted(need):
         if k not in X["objs"]:
             t_ = time.time(); X["objs"][k] = X["seq"][k][2](); print(f"  built {X['seq'][k][0]} {time.time() - t_:.0f}s", flush=True)
+            if hasattr(X["objs"][k], "span"): X["objs"][k].span = (X["seq"][k][1], X["seq"][k + 1][1] if k + 1 < len(X["seq"]) else END)
     occ(); _free_pipe()
 
 

@@ -258,7 +258,13 @@ def ribbon(text, fill, tail, ink="#1E1A18", size=64, seed=1, font=F_MARKER, sub=
     tp = paint_text(tm, ink, seed + 7); canvas = over(canvas, tp, tx, ty)
     if sub:
         sm, _ = text_mask(sub, F_MARKER, sub_size, pad=0); sp = paint_text(sm, sub_color or fill, seed + 8)
-        canvas = over(canvas, sp, x0 + (bw - sm.shape[1]) // 2, y0 + bh + int(size * 0.3))
+        sx, sy = x0 + (bw - sm.shape[1]) // 2, y0 + bh + int(size * 0.3)
+        px_, py0 = int(sub_size * 0.45), max(0, sy - int(sub_size * 0.22))   # cream paper strip: the sub-line reads on night skies and dark walls
+        py1 = min(Hr - 2, sy + sm.shape[0] + int(sub_size * 0.25))
+        strip = [(sx - px_, py0 + 2), (sx + sm.shape[1] + px_, py0), (sx + sm.shape[1] + px_ - 3, py1), (sx - px_ + 2, py1 - 1)]
+        pm = warp(poly_mask(Hr, Wr, strip), 1.0, 10, seed + 9)
+        pl = wash(pm, "#F1E6CF", seed + 10, var=0.06, edge=0.15); pl[..., 3] *= 0.92
+        canvas = over(canvas, pl); canvas = over(canvas, sp, sx, sy)
     return canvas
 
 

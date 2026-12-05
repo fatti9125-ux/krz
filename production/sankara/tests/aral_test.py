@@ -215,7 +215,7 @@ def pin(f, ms, t, t_on, lon, lat, label, dx, dy, dot=GOLD, lead=AMBER, pulse=GOL
         lx = x + dx; lab = label
         ax = lx - lab.shape[1] if dx < 0 else lx
         over(f, lab, ax, y + dy - lab.shape[0] - 2, qa)
-        if sub is not None: over(f, sub, ax, y + dy + 6, qa)
+        if sub is not None: over(f, sub, (lx - sub.shape[1]) if dx < 0 else ax, y + dy + 6, qa)   # sub aligned to the leader side
 
 
 def dashes(f, pts, col, dash=18, gap=12, lw=5):

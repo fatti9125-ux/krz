@@ -7,6 +7,7 @@ screen-space dashed routes behind fixed-size non-rotating painted icons with a l
 
 SEQ = [(name, t0, factory, tin)]; each factory returns an object with .frame(t)."""
 from p2lib import *
+import p2lib
 
 T_START, END = 301.2, float(os.environ.get("KRZ_END", 612.0))   # KRZ_END: render a shorter cut
 SEQ = []
@@ -133,7 +134,7 @@ def u04a():
         AR.pin(f, ms, t, t_po - 0.1, *PO, lpo[0], -150, -60, sub=lpo[1])
         a = AR.fade(t, t_bl - 0.2, 8 / 24)
         if a > 0:
-            x, y = ms.scr(-0.62, 11.25, t); im = keyline(bcp(bc.copy(), t), 3) if t > 337.9 else bck
+            x, y = ms.scr(-0.45, 11.25, t); im = keyline(bcp(bc.copy(), t), 3) if t > 337.9 else bck
             AR.over(f, sh, x - sh.shape[1] / 2, y - sh.shape[0] / 2 - 4, a); AR.over(f, im, x - im.shape[1] / 2, y - im.shape[0], a)
             map_tab(f, rib, t, t_bl + 0.1, x + im.shape[1] / 2 + 10, y - im.shape[0] + 10)
         foot(f, t, "Borders: Natural Earth 1:10m · Imagery: NASA Blue Marble", t0 + 0.3)
@@ -162,7 +163,7 @@ def u04b():
             q = AR.ease((t - tv0) / (tv1 - tv0)); pts = AR.route_partial(ms, t, road, q)
             if len(pts) > 1: AR.dashes(f, pts, AR.ROUTE, 18, 12, 5)
             hx, hy = pts[-1]; a = AR.fade(t, tv0 - 0.2, 0.2) * (1 - AR.fade(t, tv1 + 0.3, 0.4))
-            icon_at(f, truck, hx - 40, hy - 50, a); AR.over(f, com, hx - com.shape[1] / 2 - 40, hy + 18, a)
+            icon_at(f, truck, hx - 40, hy - 50, a); AR.over(f, com, hx - com.shape[1] / 2 - 40, hy - 50 - truck.shape[0] / 2 - com.shape[0] - 4, a)   # ahead of the truck, off the route
         AR.pin(f, ms, t, tv1 + 0.75, *OUAGA, lou[0], 150, -70, sub=lou[1])          # after the truck icon has gone (no text under icons)
         if t >= t_fall - 0.1:
             x, y = ms.scr(*OUAGA, t)
@@ -216,7 +217,7 @@ def u06():
     snap = []
     for n, (lo, la) in names:
         best = min(((np.hypot(r[:, 0] - lo, r[:, 1] - la).min(), r[np.argmin(np.hypot(r[:, 0] - lo, r[:, 1] - la))]) for r in rv), key=lambda a: a[0])
-        snap.append((tx(n, 24, AR.CYAN, AR.FONT_R), tuple(best[1])))
+        snap.append((tx(n, 24, AR.CYAN, AR.FONT_R), tuple(best[1]))); p2lib._LOW.add(id(snap[-1][0]))   # may step off its river line
     uv, bfn = tx("UPPER VOLTA", 40, track=0.3), tx("BURKINA FASO", 44, AR.CREAM, track=0.3)
     fu, fb = keyline(flag_uv(), 3), keyline(flag_bf(), 3)
     t_riv, t_bec = C("river", 368.5), C("becomes", 369.3)
@@ -230,7 +231,7 @@ def u06():
                 cv2.polylines(f, [np.int32(pts * 4)], False, tuple(float(v) for v in AR.CYAN), 3, cv2.LINE_AA, shift=2)
             for k, (lab, ll) in enumerate(snap):
                 x, y = ms.scr(*ll, t); AR.over(f, lab, x + 14, y - 10, AR.fade(t, t_riv - 1.0 + 0.25 * k) * (1 - AR.fade(t, t_bec + 1.2, 0.4)))
-        xa = 0.5 * W; ya = 0.20 * H; d = AR.fade(t, t_bec, 10 / 24)
+        xa = 0.72 * W; ya = 0.80 * H; d = AR.fade(t, t_bec, 10 / 24)   # south-east, clear of the new border line and the rivers
         AR.over(f, uv, xa - uv.shape[1] / 2, ya, 1 - d); AR.over(f, fu, xa - uv.shape[1] / 2 - fu.shape[1] - 30, ya + uv.shape[0] / 2 - fu.shape[0] / 2, 1 - d)
         AR.over(f, bfn, xa - bfn.shape[1] / 2, ya, d); AR.over(f, fb, xa - bfn.shape[1] / 2 - fb.shape[1] - 30, ya + bfn.shape[0] / 2 - fb.shape[0] / 2, d)
         ring_border(f, ms, t, ring, t_bec, 1.0)
@@ -384,6 +385,16 @@ def u11():
     dis = [(tx("Measles", 28), C("measles", 452.5)), (tx("Meningitis", 28), C("meningitis", 453.7)), (tx("Yellow fever", 28), C("yellow", 454.7))]
     sub = tx("children immunised in 15 days", 26, font=AR.FONT_R)
     tA, tB = C("immunise", 448.7), C("children", 451.4)
+    def _clear(p):                                    # no dot under a city label (at either end of the camera move)
+        for tt in (t0, t1):
+            for lab, (n, ll, dx, dy) in zip(labs, cities):
+                x, y = ms.scr(*ll, tt); X, Y = ms.scr(*p, tt); lx = x + dx; ax = lx - lab.shape[1] if dx < 0 else lx
+                if ax - 14 < X < ax + lab.shape[1] + 14 and y + dy - lab.shape[0] - 16 < Y < y + dy + 12: return False
+            for bx0, by0, bx1, by1 in ((0.05 * W, 0.78 * H, 0.05 * W + 260, 0.80 * H + 90), (0.05 * W, 0.06 * H, 0.06 * W + 520, 0.08 * H + 120),
+                                       (0.80 * W - 40, 0.29 * H, 0.80 * W + 230, 0.30 * H + 150)):   # stamp, counter, disease list
+                if bx0 < X < bx1 and by0 < Y < by1: return False
+        return True
+    pts[:] = [p for p in pts if _clear(p)]
     def draw(f, t):
         for n, ll in (("MALI", (-3.2, 14.9)), ("NIGER", (1.8, 14.3)), ("GHANA", (-1.2, 9.7)), ("CÔTE D'IVOIRE", (-4.8, 9.6)), ("BURKINA FASO", (-1.0, 13.6))): country_label(f, ms, t, n, ll)
         for k, (lab, (n, ll, dx, dy)) in enumerate(zip(labs, cities)): AR.pin(f, ms, t, t0 + 0.1 + 0.25 * k, *ll, lab, dx, dy)
@@ -610,7 +621,7 @@ def u19():
     lb = tx("Burkina Faso", 28)
     def draw(f, t):
         ring_border(f, ms, t, ring, t0 - 2, 0.1)
-        x, y = ms.scr(*OUAGA, t); AR.over(f, lb, x - lb.shape[1] / 2, y + 26)
+        x, y = ms.scr(*OUAGA, t); AR.over(f, lb, x - lb.shape[1] / 2, y - 34 - lb.shape[0])   # above: the coastal faces sit below
         for j, k in enumerate(order):
             ton = t0 + 0.3 + 3.2 * j / len(order)
             if t < ton: continue

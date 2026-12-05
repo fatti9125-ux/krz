@@ -444,24 +444,135 @@ def mapbase(key):
     return _MC[key]
 
 
+_LOW = set()                 # ids of country-label images: secondary text, may be nudged or faded
+_TXT_EXTRA = []              # per-frame text images that are not tx()-cached (unfolded tabs)
+MAP_DECL = os.environ.get("KRZ_DECLUTTER", "1") == "1"
+SAFE_M = 22
+
+
 class MapUnit:
-    def __init__(self, ms, draw, name=""): self.ms, self.draw, self.name = ms, draw, name
+    """Map text de-clutter (user review: "text must not be over other elements ... no other element must appear over text").
+    Every text image is deferred and composited last, so icons, routes and figures never cover text. Everything else that
+    the unit draws (diff against the bare map) is an obstacle: country labels are nudged once per unit to the clearest
+    offset (within 130 x 50 px of their geography) and fade where they would still touch an obstacle, a primary label or
+    the frame edge. Primary labels (pins, stamps, titles, tabs) keep their authored place; any residual clash is printed
+    as MAPCLASH by audit() so it can be fixed by hand."""
+    def __init__(self, ms, draw, name=""):
+        self.ms, self.draw, self.name = ms, draw, name; self.span = (ms.t0, ms.t1); self._plan = None
+
+    def _capture(self, t):
+        f = self.ms.base(t).copy(); b0 = f.copy(); items = []; seen = {}
+        real = AR.over; _TXT_EXTRA.clear()
+        def ov(dst, src, x, y, op=1.0):
+            if dst is f and (id(src) in _TXT_IDS or any(src is e for e in _TXT_EXTRA)):
+                k = seen.get(id(src), 0); seen[id(src)] = k + 1
+                if op > 0.003: items.append(dict(img=src, x=float(x), y=float(y), op=float(op), key=(id(src), k), low=id(src) in _LOW))
+                return dst
+            return real(dst, src, x, y, op)
+        AR.over = ov
+        try: self.draw(f, t)
+        finally: AR.over = real
+        d = (np.abs(f - b0).max(2) > 0.07).astype(np.uint8)[::2, ::2]
+        n, lb, st, _ = cv2.connectedComponentsWithStats(d)       # broad tints (a country fill) are not obstacles
+        if n > 1:
+            big = 1 + np.nonzero(st[1:, cv2.CC_STAT_AREA] > 0.06 * d.size)[0]
+            if len(big): d[np.isin(lb, big)] = 0
+        obs = cv2.dilate(d, np.ones((5, 5), np.uint8))[::2, ::2].astype(np.float32)
+        return f, items, obs
+
+    @staticmethod
+    def _box(it, dx=0, dy=0):
+        im = it["img"]; a = im[..., 3] > 0.25
+        if "bb" not in it:
+            ys, xs = np.nonzero(a); it["bb"] = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) else (0, 0, 1, 1)
+        bx0, by0, bx1, by1 = it["bb"]; x, y = it["x"] + dx, it["y"] + dy
+        return x + bx0, y + by0, x + bx1, y + by1
+
+    @staticmethod
+    def _ovl(ii, b):
+        X0, Y0 = int(np.clip(b[0] / 4, 0, ii.shape[1] - 1)), int(np.clip(b[1] / 4, 0, ii.shape[0] - 1))
+        X1, Y1 = int(np.clip(b[2] / 4, 0, ii.shape[1] - 1)), int(np.clip(b[3] / 4, 0, ii.shape[0] - 1))
+        if X1 <= X0 or Y1 <= Y0: return 0.0
+        return float(ii[Y1, X1] - ii[Y0, X1] - ii[Y1, X0] + ii[Y0, X0]) * 16 / max(1.0, (b[2] - b[0]) * (b[3] - b[1]))
+
+    @staticmethod
+    def _out(b):
+        area = max(1.0, (b[2] - b[0]) * (b[3] - b[1]))
+        iw = max(0, min(b[2], W - SAFE_M) - max(b[0], SAFE_M)); ih = max(0, min(b[3], H - SAFE_M) - max(b[1], SAFE_M))
+        return 1 - iw * ih / area
+
+    def _make_plan(self):
+        a, b = self.span; ts = np.linspace(a + 0.2, b - 0.1, int(np.clip((b - a) / 0.5, 4, 28)))
+        S = []
+        for t in ts:
+            _, items, obs = self._capture(float(t))
+            S.append((items, np.pad(obs, ((1, 0), (1, 0))).cumsum(0).cumsum(1)))
+        plan = {}
+        DX, DY = np.arange(-130, 131, 13), np.arange(-50, 51, 10)
+        lows = {it["key"] for items, _ in S for it in items if it["low"]}
+        for key in sorted(lows):
+            best = None
+            for dy in DY:
+                for dx in DX:
+                    c = np.hypot(dx, dy) / 700.0; n = 0
+                    for items, ii in S:
+                        for it in items:
+                            if it["key"] != key: continue
+                            bb = self._box(it, dx, dy); w_ = it["op"]; n += 1
+                            c += w_ * (4 * self._ovl(ii, bb) + 8 * self._out(bb))
+                            for o in items:
+                                if o is not it and (not o["low"] or o["key"] in plan):
+                                    p = plan.get(o["key"], (0, 0)); ob = self._box(o, *p); ob = (ob[0] - 8, ob[1] - 8, ob[2] + 8, ob[3] + 8)
+                                    ar = max(1.0, (bb[2] - bb[0]) * (bb[3] - bb[1]))
+                                    c += w_ * 6 * max(0, min(bb[2], ob[2]) - max(bb[0], ob[0])) * max(0, min(bb[3], ob[3]) - max(bb[1], ob[1])) / ar
+                    if best is None or c < best[0]: best = (c, float(dx), float(dy))
+            plan[key] = best[1:]
+        return plan
+
+    def audit(self, step=0.25):
+        """Print primary-label clashes (obstacle under text, text on text, clipped by the frame)."""
+        a, b = self.span; out = []; names = {id(v): k[0] for k, v in _TX.items()}
+        for t in np.arange(a + 0.3, b - 0.05, step):
+            _, items, obs = self._capture(float(t)); ii = np.pad(obs, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+            for it in items:
+                if it["low"] or it["op"] < 0.5: continue
+                bb = self._box(it); o = self._ovl(ii, bb); e = self._out(bb)
+                tt = [names.get(q["key"][0], "?") for q in items if q is not it and not q["low"] and q["op"] > 0.3 and
+                      max(0, min(bb[2], self._box(q)[2]) - max(bb[0], self._box(q)[0])) * max(0, min(bb[3], self._box(q)[3]) - max(bb[1], self._box(q)[1])) > 40]
+                if o > 0.06 or e > 0.01 or tt:
+                    out.append((round(float(t), 2), names.get(it["key"][0], "tab"), round(o, 2), round(e, 2), tt))
+        return out
 
     def frame(self, t):
-        f = self.ms.base(t).copy(); self.draw(f, t); return np.clip(f, 0, 1)
+        if not MAP_DECL:
+            f = self.ms.base(t).copy(); self.draw(f, t); return np.clip(f, 0, 1)
+        if self._plan is None: self._plan = self._make_plan()
+        f, items, obs = self._capture(t); ii = np.pad(obs, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+        hi = [(lambda b: (b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8))(self._box(it)) for it in items if not it["low"]]
+        for it in items:                                   # secondary first, primary last (on top of everything)
+            if not it["low"]: continue
+            dx, dy = self._plan.get(it["key"], (0.0, 0.0)); bb = self._box(it, dx, dy)
+            ar = max(1.0, (bb[2] - bb[0]) * (bb[3] - bb[1]))
+            clash = self._ovl(ii, bb) + max([0.0] + [max(0, min(bb[2], o[2]) - max(bb[0], o[0])) * max(0, min(bb[3], o[3]) - max(bb[1], o[1])) / ar for o in hi])
+            a = it["op"] * float(np.clip(1 - (clash - 0.02) / 0.08, 0, 1)) * float(np.clip(1 - (self._out(bb) - 0.0) / 0.06, 0, 1))
+            if a > 0.003: AR.over(f, it["img"], it["x"] + dx, it["y"] + dy, a)
+        for it in items:
+            if not it["low"]: AR.over(f, it["img"], it["x"], it["y"], it["op"])
+        return np.clip(f, 0, 1)
 
 
 _TX = {}
+_TXT_IDS = set()
 
 
 def tx(s, cap, col=None, font=None, track=0.0, squash=1.0):
     k = (s, cap, None if col is None else tuple(np.round(col, 3)), font, track, squash)
-    if k not in _TX: _TX[k] = AR.text_rgba(s, cap, AR.WHITE if col is None else col, font or AR.FONT_B, track, squash)
+    if k not in _TX: _TX[k] = AR.text_rgba(s, cap, AR.WHITE if col is None else col, font or AR.FONT_B, track, squash); _TXT_IDS.add(id(_TX[k]))
     return _TX[k]
 
 
 def country_label(f, ms, t, name, ll, t_on=None):
-    lab = tx(name, 21, track=0.5); x, y = ms.scr(*ll, t); AR.over(f, lab, x - lab.shape[1] / 2, y - lab.shape[0] / 2, 1.0 if t_on is None else AR.fade(t, t_on))
+    lab = tx(name, 21, track=0.5); _LOW.add(id(lab)); x, y = ms.scr(*ll, t); AR.over(f, lab, x - lab.shape[1] / 2, y - lab.shape[0] / 2, 1.0 if t_on is None else AR.fade(t, t_on))
 
 
 def stamp(f, t, s, t_on, t_off=None, cap=62):
@@ -481,7 +592,7 @@ def icon_at(f, ic, x, y, a=1.0, anchor="center"):
 
 def map_tab(f, rib, t, t_on, x, y):
     if t < t_on: return
-    r = pt.unfold(rib, min(1.0, (t - t_on) * 4)); AR.over(f, r, x, y)
+    r = pt.unfold(rib, min(1.0, (t - t_on) * 4)); _TXT_EXTRA.append(r); AR.over(f, r, x, y)
 
 
 def ring_border(f, ms, t, ring, t0, dur=0.8, col=None, lw=4):
