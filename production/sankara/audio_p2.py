@@ -23,6 +23,13 @@ SECS = [(a - T0, ch, cl, arp, br) for a, ch, cl, arp, br in _S]
 DRUMS = [(332.6 - T0, 349.0 - T0, 0.75), (565.9 - T0, 588.0 - T0, 1.1), (606.2 - T0, 611.0 - T0, 1.4)]
 
 
+def box(x, k):
+    """Moving average, same length/centering as np.convolve(x, ones(k)/k, 'same'), in O(n)."""
+    x = np.asarray(x, np.float64); c = np.concatenate([[0.0], np.cumsum(x)]); n = len(x)
+    lo = np.clip(np.arange(n) - k // 2, 0, n); hi = np.clip(np.arange(n) - k // 2 + k, 0, n)
+    return ((c[hi] - c[lo]) / k).astype(np.float32)
+
+
 def main():
     vo_path, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True); N = int(DUR * SR)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(T0), "-t", str(DUR + 0.5), "-i", vo_path, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -54,11 +61,11 @@ def main():
     gw = np.zeros(N, np.float32)
     for a, b, v in ex:
         i0, i1 = int((a - T0) * SR), int((b - T0) * SR); gw[i0:i1] = v
-    gw = np.convolve(gw, np.ones(int(0.4 * SR)) / int(0.4 * SR), "same").astype(np.float32)
+    gw = box(gw, int(0.4 * SR)).astype(np.float32)
     gs = (0.25 + 0.35 * (1 - gw)).astype(np.float32)
     for c in (0, 1): amb[:, c] += np.roll(wind, 2000 * c) * gw * A.db(-19) + np.roll(surf, 2400 * c) * gs * A.db(-19)
-    env = np.abs(vo[:, 0]); k = int(0.25 * SR); env = np.convolve(env, np.ones(k) / k, "same"); act = (env > 0.01).astype(np.float32)
-    g = np.convolve(np.where(act > 0, A.db(-9), 1.0).astype(np.float32), np.ones(int(0.3 * SR)) / int(0.3 * SR), "same")
+    env = np.abs(vo[:, 0]); k = int(0.25 * SR); env = box(env, k); act = (env > 0.01).astype(np.float32)
+    g = box(np.where(act > 0, A.db(-9), 1.0).astype(np.float32), int(0.3 * SR))
     mus *= g[:, None] * A.db(-4); amb *= (0.55 + 0.45 * g)[:, None]
     fade = np.interp(tt, [0, 0.4, DUR - 1.2, DUR], [0, 1, 1, 0])[:, None]
     stems = {"vo": vo, "music": mus * fade, "ambience": amb * fade}
