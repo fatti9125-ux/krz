@@ -105,7 +105,7 @@ def u03():
     t_ar, t_br = C("arrested", 328.2), C("brother", 330.6)
     cam = pcam([(t0, 980, CY, 1.04), (328.8, 1060, CY, 1.07), (329.2, 1120, CY, 1.07), (330.5, 2250, 890, 1.0), (t1, 2300, 890, 1.03)])
     sp = [A(sk, 1000, YG, amp=0.8, keys=[(t0, 0), (t_ar, 0), (t_ar + 0.3, 5)]), S(g1, 690, YG + 10, p=1.0), S(g2, 1330, YG + 10, p=1.0, flip=True),
-          K.CU(cu, 2320, 1500), S(flap, px(1700, 1.6), py(CY, 1.6, H + 200), p=1.6, s=1.4)]
+          K.CU(cu, 2320, 1500), S(flap, px(1450, 1.6), py(CY, 1.6, H + 200), p=1.6, s=1.4)]
     fx = [WFX("glow", 1550, 980, t1=329.6, col="#FFE0A0", r=360, amt=0.25), WFX("glow", 2700, 700, t0=329.4, col="#FFA850", r=420, amt=0.3)]
     labs = [T("MAY 1983", "date", t0 + 0.25, 560, 330), T("ARRESTED", "dark", t_ar + 0.1, 1000, 390, hold=3.0),
             T("BLAISE COMPAORÉ", "person", t_br + 0.1, 2850, 420, sub="HIS BROTHER-IN-ARMS", hold=None)]
@@ -161,7 +161,7 @@ def u04b():
         if t >= tv0 - 0.2:
             q = AR.ease((t - tv0) / (tv1 - tv0)); pts = AR.route_partial(ms, t, road, q)
             if len(pts) > 1: AR.dashes(f, pts, AR.ROUTE, 18, 12, 5)
-            hx, hy = pts[-1]; a = AR.fade(t, tv0 - 0.2, 0.2)
+            hx, hy = pts[-1]; a = AR.fade(t, tv0 - 0.2, 0.2) * (1 - AR.fade(t, tv1 + 0.3, 0.4))
             icon_at(f, truck, hx - 40, hy - 50, a); AR.over(f, com, hx - com.shape[1] / 2 - 40, hy + 18, a)
         AR.pin(f, ms, t, t_cap + 0.4, *OUAGA, lou[0], 150, -70, sub=lou[1])
         if t >= t_fall - 0.1:
@@ -379,7 +379,7 @@ def u11():
     t0, t1 = 448.6, 456.25; img, pj = mapbase("bf")
     ms = AR.MapShot(img, pj, t0, t1, (*pj(-1.6, 12.25), 0.98, 0.0), (*pj(-1.45, 12.35), 1.08, -3.0))
     ring = bf_ring(); pts = inside(ring, 90, 11, 0.08); pts.sort(key=lambda p: np.hypot(p[0] - OUAGA[0], p[1] - OUAGA[1]))
-    cities = [("Ouagadougou", OUAGA, 140, -60), ("Bobo-Dioulasso", (-4.2979, 11.1771), -140, 60), ("Ouahigouya", (-2.4211, 13.5828), -130, -60), ("Fada N'Gourma", (0.35, 12.0617), 130, 60)]
+    cities = [("Ouagadougou", OUAGA, 140, -60), ("Bobo-Dioulasso", (-4.2979, 11.1771), -140, 60), ("Ouahigouya", (-2.4211, 13.5828), 150, -70), ("Fada N'Gourma", (0.35, 12.0617), 130, 60)]
     labs = [tx(n, 26) for n, *_ in cities]
     dis = [(tx("Measles", 28), C("measles", 452.5)), (tx("Meningitis", 28), C("meningitis", 453.7)), (tx("Yellow fever", 28), C("yellow", 454.7))]
     sub = tx("children immunised in 15 days", 26, font=AR.FONT_R)
@@ -541,14 +541,14 @@ def u15():
 @unit("U16_map_imf", 518.8, CUT)
 def u16():
     t0, t1 = 518.8, 528.3; img, pj = mapbase("atl")
-    ms = AR.MapShot(img, pj, t0, t1, (*pj(-39.0, 25.0), 0.92, 0.0), (*pj(-37.0, 24.0), 1.0, 2.5))
+    ms = AR.MapShot(img, pj, t0, t1, (*pj(-39.0, 25.0), 0.92, 0.0), (*pj(-33.5, 23.0), 1.0, 2.5))
     bag = keyline(ISO("canvas money bag tied with string, dollar sign", 110, 6601, 0.9), 3)
     route = AR.arc_ll(DC, OUAGA, 50, -0.10)
     li = (tx("International Monetary Fund", 30), tx("Washington, D.C.", 24, font=AR.FONT_R)); lo = (tx("Burkina Faso", 30), tx("Loans refused", 24, font=AR.FONT_R))
     tv0, t_imf, t_ch, t_deb = C("rejects", 519.6) - 0.2, C("International", 521.5), C("chain", 524.6), C("debt", 526.5)
     def draw(f, t):
         for n, ll in (("ATLANTIC OCEAN", (-42.0, 30.0)), ("UNITED STATES", (-86.0, 37.0)), ("MALI", (-2.4, 18.0))): country_label(f, ms, t, n, ll)
-        AR.pin(f, ms, t, t_imf - 0.2, *DC, li[0], 110, -80, sub=li[1])
+        AR.pin(f, ms, t, t_imf - 0.2, *DC, li[0], 120, -45, sub=li[1])
         if t >= tv0:
             q = 0.86 * AR.ease((t - tv0) / (t_ch - 0.2 - tv0)); pts = AR.route_partial(ms, t, route, q)
             if t < t_ch:
@@ -557,7 +557,7 @@ def u16():
                 k = int(len(pts) * min(1.0, (t - t_ch) / 0.6)); AR.dashes(f, pts[k:], AR.ROUTE, 18, 12, 5)
                 chain_links(f, pts[:max(2, k)], AR.CRIMSON)
             icon_at(f, bag, *pts[-1], AR.fade(t, tv0, 0.2) * (1 - AR.fade(t, t_ch + 0.4, 0.3)))
-        AR.pin(f, ms, t, t_deb - 0.4, *OUAGA, lo[0], 140, 60, alarm=True, sub=lo[1])
+        AR.pin(f, ms, t, t_deb - 0.4, *OUAGA, lo[0], -150, 70, alarm=True, sub=lo[1])
         foot(f, t, "Schematic · Borders: Natural Earth 1:10m · Imagery: NASA Blue Marble", t0 + 0.3)
     return MapUnit(ms, draw, "imf")
 

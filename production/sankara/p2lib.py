@@ -124,7 +124,11 @@ def eyes_post(pts, t_on, iris="#D8281E", hw=20, hh=9, seed=3):
                 sub = f[max(0, int(y) - 80):int(y) + 80, max(0, int(x) - 120):int(x) + 120]
                 if sub.size == 0: continue
                 tmp = sub.copy(); kit.eyes(tmp, [(x - max(0, int(x) - 120), y - max(0, int(y) - 80))], op * a, glow=0.7 * a, hw=hw * z, hh=hh * z, iris=iris)
-                sub[...] = sub * (1 - a) + tmp * a
+                # feather to zero at the patch edge so the glow never shows a box
+                yy, xx = np.mgrid[0:sub.shape[0], 0:sub.shape[1]].astype(np.float32)
+                ex, ey = x - max(0, int(x) - 120), y - max(0, int(y) - 80)
+                win = np.clip(1 - np.hypot((xx - ex) / 118, (yy - ey) / 78), 0, 1) ** 0.7
+                sub[...] = sub + (tmp - sub) * (a * win)[..., None]
         return f
     return post
 
