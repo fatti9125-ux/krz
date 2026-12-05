@@ -71,7 +71,7 @@ def main():
         for nm, _, fac, _ in X["seq"]:
             if only and not any(nm.startswith(o) for o in only): continue
             t_ = time.time()
-            try: o = fac(); del o
+            try: o = fac(); del o; _free_pipe()
             except Exception as e:
                 import traceback; traceback.print_exc(); print(f"prepaint {nm} FAILED {e!r}", flush=True); continue
             gc.collect(); print(f"prepaint {nm} {time.time() - t_:.0f}s", flush=True)
