@@ -71,6 +71,8 @@ def reverb(x, secs=2.4, wet=0.28, seed=3):
 def place(buf, clip, t0, gain=1.0):
     i = int(t0 * SR);
     if clip.ndim == 1: clip = np.repeat(clip[:, None], 2, 1)
+    if i >= len(buf): return
+    if i < 0: clip, i = clip[-i:], 0
     j = min(len(buf), i + len(clip)); buf[i:j] += clip[:j - i] * gain
 
 
