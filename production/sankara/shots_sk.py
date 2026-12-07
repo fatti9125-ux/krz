@@ -308,7 +308,7 @@ def s10():
     sp = [S(tree, 1900, 800, p=0.85, sway=0.5), S(wall, 1150, 900, p=0.95)]
     fx = [FX("flash", times=[door], amt=0.35), FX("birds", y=330, count=12, seed=9, speed=9, t0=fire),
           FX("sparkle", n=40, seed=10, col="#FFF2C0", t0=fire, t1=fire + 3.0), FX("dust", n=80, seed=11, col="#E8C898", t0=fire)]
-    fl = [FX("flash", times=[fire + 0.4 * k for k in range(6)], amt=0.22)]   # <= 2.5 flashes/s (photosensitivity: never above 3/s)
+    fl = [FX("flash", times=[fire + 0.5 * k for k in range(5)], amt=0.22)]   # <= 2 flashes/s (photosensitivity: never above 3/s)
     labs = [Text(lambda t: "SLAM", "#3A2418", 520, 520, size=90, t=door), Text(lambda t: "", "#000000", 0, 0, t=99)]
     return Shot(t0, t1, bg, [(t0, W / 2 + 120, H / 2 + 20, 1.0), (door, W / 2 + 200, H / 2 + 20, 1.02), (fire, W / 2 + 230, H / 2 + 20, 1.08),
                              (fire + 0.1, W / 2 + 222, H / 2 + 26, 1.08), (fire + 0.2, W / 2 + 236, H / 2 + 14, 1.08), (t1, W / 2 + 260, H / 2 + 20, 1.12)],
