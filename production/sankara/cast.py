@@ -72,7 +72,7 @@ CAST = {
                       who="West African schoolboy aged ten, khaki school uniform shirt and shorts, cloth satchel on his back"),
     "woman_y": dict(dress=dict(costume="dress", top="#2E3E7A", pants="#2E3E7A", skin="#6A3E26"),
                     who="young West African woman, hair in long braids, indigo wrap dress, dignified calm face"),
-    "woman_minister": dict(dress=dict(costume="dress", top="#1E6A5A", pants="#E0A030", skin="#5E3420", age=0.3),
+    "woman_minister": dict(dress=dict(costume="dress", top="#5A2A78", pants="#E0A030", skin="#5E3420", age=0.3),
                            who="West African woman government minister in the 1980s, elegant tall green headwrap, green and gold patterned boubou, confident"),
     "market_man": dict(dress=dict(costume="shirt", top="#C8582E", pants="#3A3A44", skin="#5E3420", stache=True),
                        who="West African man in a bright orange patterned shirt, puzzled comic expression, out of his depth at the market"),

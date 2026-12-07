@@ -180,9 +180,10 @@ class FX:
                 x = (x0 * W * 0.6 + u * 24 * kw.get("speed", 4) * (0.8 + 0.4 * v)) % (W + 200) - 100; y = kw.get("y", 260) + y0 * 160 + 10 * np.sin(u * 2 + ph * 6)
                 fl = np.sin(u * 10 + ph * 20) * 8; s = 10 + 8 * v
                 cv2.polylines(f, [np.int32([(x - s, y - fl), (x, y), (x + s, y - fl)])], False, tuple(float(a) for a in c), 2, cv2.LINE_AA)
-        elif k == "flash":
-            for ft in kw["times"]:
-                if ft <= t < ft + 0.25: f[..., :3] = np.clip(f[..., :3] * 1.45 + 0.12 * (1 - (t - ft) / 0.25), 0, 1)
+        elif k == "flash":                      # one flash at a time (no compounding), strength from amt
+            q = max([1 - (t - ft) / 0.25 for ft in kw["times"] if ft <= t < ft + 0.25] or [0.0])
+            if q > 0:
+                am = kw.get("amt", 0.3); f[..., :3] = np.clip(f[..., :3] * (1 + 1.3 * am * q) + 0.35 * am * q, 0, 1)
         elif k == "lightning":
             for ft in kw["times"]:
                 if ft <= t < ft + 0.3:
