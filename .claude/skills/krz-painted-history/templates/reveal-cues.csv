@@ -1,0 +1,1 @@
+cue_id,asset_id,layer_type,world_x,world_y,start_frame,end_frame_exclusive,shape_pass,entry_direction,mask_method,permanent_or_dynamic,coverage_end,contact_anchor,notes

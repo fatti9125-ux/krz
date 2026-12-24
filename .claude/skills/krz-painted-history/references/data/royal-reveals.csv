@@ -1,0 +1,44 @@
+passage,element,first_mark_frame,readable_frame,frames_to_read,vo_word,vo_word_frame,first_mark_minus_word,how,then
+A,KING LOUIS XV ribbon,97,106,9,Louis,104,-7,"grows from a point under the frame, text clipped centre-out",collapses 142-149
+A,Reader with newspaper,125,136,11,following,133,-8,"blot: body, then head and paper",
+A,King pose swap: smile to worry,150,150,0,events,150,0,one-frame drawing swap,name ribbon finishes collapsing on 149
+A,Magenta ink field,184,212,28,It,188,-4,spreads from lower right,
+A,Beast head,213,236,23,magical,219,-6,"eyes first, then skull, ears, mane",
+A,"Battlefield, smoke, burning village",303,345,42,he,307,-4,smoke rises bottom to top,
+A,Torn white flag,346,386,40,loses,362,-16,grows from pole outward,then waves on a 34-35 f loop
+A,Pointing hand,435,459,24,replaces,472,-37,"top edge: cuff, palm, index finger last",
+A,Kneeling Duhamel,459,482,23,Duhamel,486,-27,"knee and boot, then torso, face last",cast shadow runs on to 510
+A,Three hunters and hound,498,535,37,hunters,517,-19,from the centre legs outward,
+A,"Storm hill, rider, soldiers",538,612,74,gunners,569,-31,"left to right, figures land with their ground",
+A,Lightning 1,632,639,7,Rain,633,-1,"draws top to bottom, gone by 644",
+A,Rain,636,646,10,Rain,633,3,"full streaks, density ramps",
+A,Lightning 2 + every silhouette swaps pose,646,654,8,and,652,-6,one-frame swap on the first frame of the bolt,gone by 657
+A,Snow,651,662,11,snow,660,-9,larger flakes over thinning rain,
+A,Bare trees,682,700,18,deep,684,-2,from the roots up,
+A,Jagged rocks,716,737,21,jagged,716,0,"from bottom and sides, closes the frame",
+A,Farmer and wheat,803,835,32,outsiders,803,0,"fork and hat first, right hand last",both arms then rock slowly
+A,Bush-beating hunter,879,909,30,beating,887,-8,"blot, updates on twos",legs last
+A,Shrugging hunter,900,912,12,bushes,896,4,"blot, on twos",
+A,Wolf in the moon,955,985,30,better,964,-9,"body from the hill up, muzzle last",
+B,1765 ribbon,1036,1047,11,1765,1046,-10,grows from a point,collapses 1111-1117
+B,Antoine silhouette,1133,1140,7,arms,1133,0,dark shape fades up behind a drawn face contour,
+B,FRANCOIS ANTOINE ribbon,1144,1156,12,Francois,1156,-12,grows from a point,collapses 1266-1274
+B,Antoine features and costume,1155,1322,167,,,,"stroke by stroke, see royal-characters.md",
+B,Antoine face repainted harder/older,1350,1396,46,generous,1370,-20,"mouth erased and redrawn, jaw squared, nose and brow repainted",
+B,Owl,1384,1392,8,hosts,1398,-14,eyes and beak first,never blinks
+B,First firework burst,1432,1440,8,fireworks,1417,15,"trail, burst, glow",96 f loop
+B,Antoine glances at the burst,1439,1439,0,,,,"one-frame pupil swap, held to the cut at 1600",
+C,Blood and bodies,1614,1690,76,killed,1645,-31,"head first, red runs between bodies",
+C,Hill and chapel,1720,1775,55,Antoine,1725,-5,"hill, then building",
+C,CHAPEL SAINTE-MARIE-DES-CHAZES ribbon,1781,1792,11,Abbey,1817,-36,grows from a point,collapses 1867-1877
+C,Pointing Antoine,1840,1910,70,rushes,1870,-30,"coat, sleeve, jaw to eyes, hat last",
+C,"Gunmen, horse, long shadows",1909,1945,36,gunmen,1918,-9,shadows and bodies together,
+C,Pine cut-outs,1948,1985,37,forest,1976,-28,paper-coloured trees cut into the violet wash,
+C,Birds,1994,2010,16,flush,2009,-15,small marks,
+C,Seated Antoine,2052,2095,43,Antoine,2053,-1,"ink fragments across the whole figure, on twos",
+C,Forest and path,2105,2145,40,path,2082,23,"ground, then trunks, then canopy",
+C,Wind ribbon and leaves,2193,2235,42,rustle,2201,-8,"broken strips join, curl last",leaves loop about every 85 f
+C,Musket,2308,2340,32,musket,2312,-4,"stock middle, then lock and muzzle",
+C,Powder heaps (five),2351,2375,24,rounds,2350,1,one after another,
+C,Lead ball,2406,2412,6,ball,2399,7,single quick blot,
+C,Shot pellets,2456,2476,20,pieces,2456,0,"scatter, left to right",

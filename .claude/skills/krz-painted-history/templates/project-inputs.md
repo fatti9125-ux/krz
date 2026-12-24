@@ -1,0 +1,12 @@
+# Project intake
+- Episode / requested runtime / aspect / output size / frame rate:
+- Editable project path / host / version / backup:
+- Approved opening or sequence / verified state:
+- Script path / version:
+- Original authorized VO path / duration / checksum:
+- Character and animal models / approved stills:
+- Reference clip IDs / source local timestamps:
+- Existing outputs / defects / reuse candidates:
+- Required new assets / unknown dependencies:
+- Render authorization / output destination:
+- Static art gate pass? Motion gate pass? User approval if requested?
