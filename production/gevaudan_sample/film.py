@@ -90,15 +90,15 @@ def key_green(k,ref=None):
     i=i.copy();i[...,1]=np.minimum(i[...,1],np.maximum(r,b)+.02);return np.dstack([i,a.astype(np.float32)])
 class Portrait:
     """Painter's time-lapse: dark shape and drawn contour, torn floods of flat colour, then features one by one."""
-    X,Y,WID=800,1475,1120
+    X,Y,WID=800,1640,1300
     def __init__(s):
         s.a={k:key_green(n) for k,n in dict(m='antoine',look='antoine_look',shut='antoine_blink').items()};a=s.a['m'];h,w=a.shape[:2]
         for k in('look','shut'):                                           # only the eyes may differ from the master
             z=FACE['eyes'];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);m=np.clip(1.25-np.hypot((xx/w-z[0])/z[2],(yy/h-z[1])/z[3]),0,1)*3;m=np.clip(m,0,1)[...,None];s.a[k]=a*(1-m)+s.a[k]*m;s.a[k][...,3]=a[...,3]
-        c=a[...,:3];Y=c.mean(2);r=rng('pt');n=noise(h,w,46,r,4)-.5;n2=noise(h,w,14,r,3)-.5;yy,xx=np.mgrid[0:h,0:w].astype(np.float32);u,v=xx/w,yy/h
+        c=a[...,:3]*a[...,3:]+(1-a[...,3:])*np.array((.17,.10,.06),np.float32);Y=c.mean(2);r=rng('pt');n=noise(h,w,46,r,4)-.5;n2=noise(h,w,14,r,3)-.5;yy,xx=np.mgrid[0:h,0:w].astype(np.float32);u,v=xx/w,yy/h
         rb=c[...,2]-c[...,0];face=(np.hypot((u-FACE['c'][0])/FACE['r'][0],(v-FACE['c'][1])/FACE['r'][1])<1)
         skin=cv2.morphologyEx((face&(rb>.10)&(Y>.2)).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((41,41)));skin=cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((15,15)))>0
-        hat=(v<FACE['brim'])&~skin;hair=(~skin)&(~hat)&(v<FACE['chin'])&(np.abs(rb)<.16)&(Y>.22);hair=cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((21,21)))>0;hair&=~skin&~hat
+        hat=(v<.40)&~skin&(a[...,3]>.5)&((Y<.26)|(v<.2));hat=cv2.morphologyEx(hat.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((25,25)));n_,l_,st_,_=cv2.connectedComponentsWithStats(cv2.morphologyEx(hat,cv2.MORPH_OPEN,np.ones((9,9))));hat=(l_==1+np.argmax(st_[1:,4]))&~skin;hair=(~skin)&(~hat)&(v<FACE['chin'])&(np.abs(rb)<.16)&(Y>.22);hair=cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((21,21)))>0;hair&=~skin&~hat
         flat=cv2.medianBlur((np.clip(c,0,1)*255).astype(np.uint8),41);flat=cv2.medianBlur(flat,61).astype(np.float32)/255
         for m in(skin,hair):
             if m.any(): flat[m]=flat[m]*.25+np.median(c[m],0)*.75
@@ -106,10 +106,10 @@ class Portrait:
         F[hat]=(19+n*8+n2*4)[hat];F[hair]=(14+7*u+n*5)[hair];F[skin]=(11.5+n*5+n2*2)[skin];s.F=F
         T=np.full((h,w),99.,np.float32)-22*(1-v)+n*22+n2*8-9*(Y<.2)
         for(x,y,rx,ry,t0) in FACE['parts']:
-            d=np.hypot((u-x)/rx,(v-y)/ry);T=np.where(d<1+n*.5,t0+7*d+6*(u-x)/rx+n2*6+6*(Y>np.median(Y[skin])*.62),T)
+            d=np.hypot((u-x)/rx,(v-y)/ry);T=np.where(d<1+n*.5,np.minimum(T,t0+7*d+6*(u-x)/rx+n2*6+6*(Y>np.median(Y[skin])*.62)),T)
         s.T=np.maximum(T,F+3).astype(np.float32);s.flat=flat;s.line=cv2.dilate(skin.astype(np.uint8),np.ones((5,5)))-cv2.erode(skin.astype(np.uint8),np.ones((3,3)))
         ang=(np.arctan2(v-FACE['c'][1],u-FACE['c'][0])+np.pi*1.2)%(2*np.pi);s.Lt=2+8*ang/(2*np.pi)
-        al=a[...,3];sh=lambda dx,dy:cv2.warpAffine(al,np.float32([[1,0,dx],[0,1,dy]]),(w,h));s.rimL=cv2.GaussianBlur(np.clip(al-sh(9,5),0,1),(0,0),1.6);s.rimR=cv2.GaussianBlur(np.clip(al-sh(-9,6),0,1),(0,0),1.6)
+        al=a[...,3];sh=lambda dx,dy:cv2.warpAffine(al,np.float32([[1,0,dx],[0,1,dy]]),(w,h),borderMode=cv2.BORDER_REPLICATE);s.rimL=cv2.GaussianBlur(np.clip(al-sh(9,5),0,1),(0,0),1.6);s.rimR=cv2.GaussianBlur(np.clip(al-sh(-9,6),0,1),(0,0),1.6)
         Yb=cv2.GaussianBlur(Y,(0,0),2);s.gx=np.clip(-cv2.Sobel(Yb,cv2.CV_32F,1,0,ksize=5)*.0,0,1);s.wh=(w,h)
     def draw(s,c,f,cam,lights):
         g=f-757
@@ -125,7 +125,7 @@ class Portrait:
         for lv,cl in lights:
             if lv>.02: m=(np.clip(s.rimR*1.1,0,1)*lv)[...,None];col=col*(1-m)+m*np.minimum(cl*1.05+.08,1)
         p=np.dstack([np.clip(col,0,1),a[...,3]*op]).astype(np.float32);p[...,:3]*=p[...,3:];z=s.WID/w;put(c,p,cam@np.array([[z,0,s.X-s.WID/2],[0,z,s.Y-h*z],[0,0,1.]]))
-FACE=dict(eyes=(.55,.40,.2,.06),c=(.55,.42),r=(.19,.20),brim=.27,chin=.62,parts=[(.60,.45,.07,.07,26),(.50,.39,.08,.05,36),(.65,.39,.06,.05,43),(.55,.34,.16,.04,50),(.58,.53,.09,.04,56),(.55,.45,.20,.20,64),(.5,.15,.35,.12,72)])
+FACE=dict(eyes=(.595,.338,.13,.035),c=(.555,.39),r=(.17,.18),brim=.262,chin=.56,parts=[(.61,.42,.05,.06,26),(.53,.34,.06,.03,36),(.66,.335,.05,.03,43),(.59,.30,.14,.03,50),(.59,.475,.09,.03,56),(.56,.40,.17,.17,64),(.5,.15,.38,.13,72)])
 VIL=dict(w=2640)
 def S_B():
     v=load('village');k=VIL['w']/v.shape[1];S=dict(v=cv2.resize(v,(VIL['w'],int(v.shape[0]*k)),interpolation=cv2.INTER_CUBIC))
