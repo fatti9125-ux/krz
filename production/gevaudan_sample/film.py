@@ -12,21 +12,24 @@ def ov(c,a,x,y,w):
     x0,y0,x1,y1=max(x,0),max(y,0),min(x+w,c.shape[1]),min(y+h,c.shape[0]);A=a[y0-y:y1-y,x0-x:x1-x];R=c[y0:y1,x0:x1];al=A[...,3:]
     o=al+R[...,3:]*(1-al);R[...,:3]=(A[...,:3]*al+R[...,:3]*R[...,3:]*(1-al))/np.maximum(o,1e-4);R[...,3:]=o
 def king_in_frame(k):
-    f=load('frame');h,w=f.shape[:2];s=np.abs(f-1).max(2)>.12;n,l=cv2.connectedComponents((~s).astype(np.uint8),connectivity=4);hole=(l==l[h//2,w//2]).astype(np.float32)
-    hole=cv2.dilate(hole,np.ones((5,5)));ring=ink('frame',gap=3);ring[...,3]*=1-cv2.erode(hole,np.ones((9,9)))
+    ring=ink('frame',gap=3);h,w=ring.shape[:2];hole=np.zeros((h,w),np.float32);cv2.ellipse(hole,(int(HOLE[0]*w),int(HOLE[1]*h)),(int(HOLE[2]*w),int(HOLE[3]*h)),0,0,360,1.,-1,cv2.LINE_AA);ring[...,3]*=1-hole;hole=cv2.dilate(hole,np.ones((7,7)))
     c=np.zeros((h,w,4),np.float32);c[...,:3]=1;b=np.zeros_like(c);b[...,:3]=np.array((.96,.985,1));b[...,3]=hole
-    a=ink(k);g=np.zeros_like(c);ys,xs=np.nonzero(hole);ov(g,a,w*.5,(ys.min()+(ys.max()-ys.min())*KING['v']),(xs.max()-xs.min())*KING['s']);g[...,3]*=hole
-    for q in(b,g,ring): ov(c,q,w/2,h/2,w)
+    a=ink(k);g=np.zeros_like(c);ys,xs=np.nonzero(hole);ov(g,a,w*KING['u'],(ys.min()+(ys.max()-ys.min())*KING['v']),(xs.max()-xs.min())*KING['s']);arm=None
+    if k!='king2':                                         # the waving arm passes in front of the frame
+        q=a.copy();yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]].astype(np.float32);q[...,3]*=(xx/a.shape[1]>.757)&(yy/a.shape[0]<.648);arm=np.zeros_like(c);ov(arm,q,w*KING['u'],(ys.min()+(ys.max()-ys.min())*KING['v']),(xs.max()-xs.min())*KING['s'])
+    g[...,3]*=hole
+    for q in(b,g,ring)+((arm,) if arm is not None else ()): ov(c,q,w/2,h/2,w)
     return c
-KING=dict(v=.60,s=.98)
+HOLE=(.4985,.513,.262,.330)
+KING=dict(u=.47,v=.62,s=1.45)
 class Arms(Sprite):
     """Farmer: both arms rock about the shoulders on a slow loop, head and body still."""
-    def __init__(s,art,*a,sh=((.36,.42),(.64,.42)),amp=(-.13,.10),per=66,**k): super().__init__('farmer',art,*a,**k);s.art=pm(art);s.sh,s.amp,s.per=sh,amp,per
+    def __init__(s,art,*a,sh=((.42,.40),(.64,.36)),amp=(-.13,.10),per=66,**k): super().__init__('farmer',art,*a,**k);s.art=pm(art);s.sh,s.amp,s.per=sh,amp,per
     @functools.lru_cache(4)
     def pose(s,q):
         h,w=s.art.shape[:2];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);mx,my=xx.copy(),yy.copy()
         for i,(u,v) in enumerate(s.sh):
-            X,Y=u*w,v*h;d=(X-xx) if i==0 else (xx-X);k=sm(d/(.10*w))*s.amp[i]*q;co,si=np.cos(k),np.sin(k);on=d>0
+            X,Y=u*w,v*h;d=(X-xx) if i==0 else (xx-X);k=sm(d/(.10*w))*s.amp[i]*q*(sm((.97-yy/h)/.4) if i==0 else sm((.62-yy/h)/.08));co,si=np.cos(k),np.sin(k);on=d>0
             nx=X+(xx-X)*co+(yy-Y)*si;ny=Y-(xx-X)*si+(yy-Y)*co;mx=np.where(on,nx,mx).astype(np.float32);my=np.where(on,ny,my).astype(np.float32)
         return s.pyr(cv2.remap(s.art,mx,my,cv2.INTER_LINEAR))
     def draw(s,c,f,cam):
@@ -36,6 +39,11 @@ class Arms(Sprite):
 def tint(a,k): b=a.copy();b[...,:3]=np.clip(b[...,:3]*np.array(k,np.float32),0,1);return b
 def darkmul(a,g): b=a.copy();b[...,:3]=np.clip(b[...,:3],0,1)**g;return b
 
+def hunters3():
+    a=sil('hunters',holes=.0008);h,w=a.shape[:2];o=np.zeros((h,int(w*1.36),4),np.float32);o[:,:w]=a;k=a[:,int(.655*w):int(.985*w)][:,::-1].copy();n,l,st,_=cv2.connectedComponentsWithStats((k[...,3]>.3).astype(np.uint8));k[...,3]*=l==1+np.argmax(st[1:,4]);ov(o,k,w*1.13,h*(1-.5*1.07)+h*.012,k.shape[1]*1.07);return o
+def storm2():
+    a,b=sil('storm1',tint=(.07,.05,.03)),sil('storm2',tint=(.07,.05,.03));b[...,3]*=cv2.dilate((a[...,3]>.5).astype(np.uint8),cv2.getStructuringElement(2,(41,41)))
+    o=cv2.morphologyEx((b[...,3]>.5).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3)));n,l,st,_=cv2.connectedComponentsWithStats((b[...,3]>.3).astype(np.uint8));k=st[:,4]>900;k[0]=False;b[...,3]*=k[l];return b
 # ================================================================ passage builders
 def build_title():
     bg=cv2.resize(load('titlebg'),(2080,1170),interpolation=cv2.INTER_CUBIC);m,b=title_art();return bg,m,b
@@ -55,13 +63,15 @@ def S_A():
     ad(Sprite('hand',ink('hand',fade=None),3700,-40,640,333,358,anchor=(.5,0),bias=(0,1.6)))
     ad(Sprite('shadow',stripe('sh',[(20,60),(500,50),(1180,150)],1200,300,lambda u:40+110*u,(.06,.04,.08),3,.2,.93),4720,930,1050,362,392,anchor=(.5,.5),bias=(1.6,0)))
     ad(Sprite('duhamel',ink('duhamel'),4200,1000,640,344,370,late=((.45,.2,.2),),bias=(0,-.5)))
-    ad(Sprite('hunters',sil('hunters',holes=.004),4960,1010,1020,388,418,late=((.5,.2,.35),)))
+    ad(Sprite('hunters',hunters3(),4980,1010,1240,388,418,late=((.5,.2,.35),)))
     ad(Sprite('storm',wash('stormbg',fade=edge_fade(l=.07,r=.09,t=0,b=.10,name='st')),6060,540,2500,412,452,anchor=(.5,.5),bias=(.9,0)))
-    ad(Sprite('party',sil('storm1',tint=(.07,.05,.03)),6060,860,1330,430,450,then=((456,sil('storm2',tint=(.07,.05,.03))),),bias=(.8,0)))
-    ad(Sprite('trees',sil('trees',tint=(.13,.10,.05)),6060,960,1950,464,484,bias=(0,-2.2)))
+    ad(Sprite('party',sil('storm1',tint=(.07,.05,.03)),6060,860,1330,430,450,then=((456,storm2()),),bias=(.8,0)))
+    t=sil('trees',tint=(.13,.10,.05));q=t.shape[1]//4
+    for i,(j,x,y,w_,fl) in enumerate(((1,5290,1010,430,0),(3,6890,1000,520,1),(0,5560,930,250,1),(2,7120,960,300,0),(1,6690,900,170,1))):
+        b=t[:,j*q:(j+1)*q];ad(Sprite(f'tree{i}',flipx(b) if fl else b,x,y,w_,462+2*i,482+2*i,bias=(0,-2.2)))
     ad(Sprite('rocks',sil('rocks',tint=(.10,.08,.07)),6050,1150,2300,473,496,bias=(0,-2.0)))
     ad(Sprite('sky',blob('sky',1500,800,hexc('#7FD3E6'),hexc('#C6EEF3'),rough=.5),7560,250,2100,512,540,anchor=(.5,.5)))
-    ad(Arms(ink('farmer'),7420,985,700,517,542,late=((.5,.15,.15),)))
+    ad(Arms(ink('farmer',cut=((.28,.63),(.52,.85))),7420,985,700,517,542,late=((.5,.15,.15),)))
     ad(Sprite('wheat',ink('wheat',fade=edge_fade(l=.06,r=.10,b=.0,name='wh')),7480,1250,2250,512,538,bias=(-.7,-.4)))
     ad(Sprite('night',wash('nightsky',fade=edge_fade(l=.16,t=0,r=0,b=.12,name='ni')),NS['x'],NS['y'],NS['w'],590,632,anchor=(.5,.5),bias=(-1.2,0)))
     ad(Sprite('hill',wash('hill',fade=edge_fade(l=.05,r=.05,b=.05,name='hi')),8900,1190,2500,548,574,bias=(-.8,0)))

@@ -12,12 +12,17 @@ def border_fill(solid):
     """Everything not reachable from the picture edge without crossing `solid`."""
     h,w=solid.shape;p=np.pad((~solid).astype(np.uint8),1,constant_values=1);n,l=cv2.connectedComponents(p,connectivity=4)
     return (l!=l[0,0])[1:-1,1:-1]
-def ink(k,gap=7,thr=.045,fade=None):
+def ink(k,gap=7,thr=.045,fade=None,cut=()):
     """Cut an ink-and-wash part off white. Pale unpainted areas inside the contour stay solid; line gaps up to `gap` px are bridged."""
     i=load(k);h,w=i.shape[:2];bg=np.median(np.concatenate([i[:6].reshape(-1,3),i[:,:6].reshape(-1,3),i[:,-6:].reshape(-1,3)]),0);bg=np.maximum(bg,.9)
     d=np.abs(i-bg).max(2);s=d>thr;s=cv2.morphologyEx(s.astype(np.uint8),cv2.MORPH_OPEN,np.ones((2,2),np.uint8))>0
     K=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(gap,gap));c=cv2.dilate(s.astype(np.uint8),K)>0;m=cv2.erode(border_fill(c).astype(np.uint8),K)>0;m|=s
     n,l,st,_=cv2.connectedComponentsWithStats(m.astype(np.uint8));keep=np.zeros(n,bool);keep[1:]=st[1:,4]>max(60,.0004*h*w);m=keep[l]
+    if cut:                                                # enclosed background (between limbs and props), given by a point inside it
+        n,l=cv2.connectedComponents((d<.10).astype(np.uint8),connectivity=4)
+        for u,v in cut:
+            j=l[int(v*h),int(u*w)]
+            if j: m&=~(l==j)
     e=cv2.erode(m.astype(np.uint8),np.ones((3,3)))>0
     a=np.where(e,1,np.where(m,np.clip(d/.35,0,1),0)).astype(np.float32);a=cv2.GaussianBlur(a,(0,0),.6)
     c=np.clip((i-bg*(1-a[...,None]))/np.maximum(a[...,None],.08),0,1);c=np.where(a[...,None]>.98,i,c)
