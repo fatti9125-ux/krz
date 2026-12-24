@@ -28,9 +28,9 @@ def ink(k,gap=7,thr=.045,fade=None,cut=()):
     c=np.clip((i-bg*(1-a[...,None]))/np.maximum(a[...,None],.08),0,1);c=np.where(a[...,None]>.98,i,c)
     if fade: a=a*fade(h,w)
     return np.dstack([c,a])
-def wash(k,lo=.03,hi=.30,fade=None):
+def wash(k,lo=.03,hi=.30,fade=None,soft=9):
     """Watercolour area: ragged pale edges become transparent, solid paint stays."""
-    i=load(k);h,w=i.shape[:2];d=1-i.min(2);d2=cv2.GaussianBlur(d,(0,0),9);a=np.clip((np.maximum(d,d2)-lo)/(hi-lo),0,1)
+    i=load(k);h,w=i.shape[:2];d=1-i.min(2);d2=cv2.GaussianBlur(d,(0,0),soft);a=np.clip((np.maximum(d,d2)-lo)/(hi-lo),0,1)
     c=np.clip((i-(1-a[...,None]))/np.maximum(a[...,None],.08),0,1)
     if fade: a=a*fade(h,w)
     return np.dstack([c,a.astype(np.float32)])
@@ -57,7 +57,7 @@ def edge_fade(l=0,t=0,r=0,b=0,name='e'):
 def blob(name,w,h,color,color2=None,rough=.55,mist=.0):
     """Free watercolour cloud."""
     r=rng(name);yy,xx=np.mgrid[0:h,0:w].astype(np.float32);d=np.hypot((xx/w-.5)*2,(yy/h-.5)*2);n=noise(h,w,w/5,r,6);n2=noise(h,w,w/28,r,4)
-    a=np.clip((1-d+(n-.5)*rough*2+(n2-.5)*.35-.12)/.16,0,1)*np.clip((1-np.maximum(abs(xx/w-.5),abs(yy/h-.5))*2+(n-.5)*.3-.04)/.08,0,1);t=np.clip((noise(h,w,w/3,r,4)-.3)*2.2,0,1)[...,None]
+    a=np.clip((1-d+(n-.5)*rough*2+(n2-.5)*.35-.12)/.16,0,1)*np.clip((1-np.maximum(abs(xx/w-.5),abs(yy/h-.5))*2+(n-.5)*.5-.26)/.08,0,1);t=np.clip((noise(h,w,w/3,r,4)-.3)*2.2,0,1)[...,None]
     c=np.array(color,np.float32)*(1-t)+np.array(color2 if color2 is not None else color,np.float32)*t;c=c*(1+(n2[...,None]-.5)*.22)
     return np.dstack([np.clip(c,0,1),a*(1-mist*n)]).astype(np.float32)
 

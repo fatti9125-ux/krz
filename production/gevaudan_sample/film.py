@@ -12,7 +12,7 @@ def ov(c,a,x,y,w):
     x0,y0,x1,y1=max(x,0),max(y,0),min(x+w,c.shape[1]),min(y+h,c.shape[0]);A=a[y0-y:y1-y,x0-x:x1-x];R=c[y0:y1,x0:x1];al=A[...,3:]
     o=al+R[...,3:]*(1-al);R[...,:3]=(A[...,:3]*al+R[...,:3]*R[...,3:]*(1-al))/np.maximum(o,1e-4);R[...,3:]=o
 def king_in_frame(k):
-    ring=ink('frame',gap=3);h,w=ring.shape[:2];hole=np.zeros((h,w),np.float32);cv2.ellipse(hole,(int(HOLE[0]*w),int(HOLE[1]*h)),(int(HOLE[2]*w),int(HOLE[3]*h)),0,0,360,1.,-1,cv2.LINE_AA);ring[...,3]*=1-hole;hole=cv2.dilate(hole,np.ones((7,7)))
+    ring=ink('frame',gap=3);h,w=ring.shape[:2];hole=np.zeros((h,w),np.float32);cv2.ellipse(hole,(int(HOLE[0]*w),int(HOLE[1]*h)),(int(HOLE[2]*w),int(HOLE[3]*h)),0,0,360,1.,-1,cv2.LINE_AA);ring[...,3]*=1-hole;ring[...,3]*=np.hypot((np.arange(w)[None]/w-HOLE[0])/(HOLE[2]+.012),(np.arange(h)[:,None]/h-HOLE[1])/(HOLE[3]+.010))>1;hole=cv2.dilate(hole,np.ones((7,7)))
     c=np.zeros((h,w,4),np.float32);c[...,:3]=1;b=np.zeros_like(c);b[...,:3]=np.array((.96,.985,1));b[...,3]=hole
     a=ink(k);g=np.zeros_like(c);ys,xs=np.nonzero(hole);ov(g,a,w*KING['u'],(ys.min()+(ys.max()-ys.min())*KING['v']),(xs.max()-xs.min())*KING['s']);arm=None
     if k!='king2':                                         # the waving arm passes in front of the frame
@@ -61,11 +61,10 @@ def S_A():
     ad(Sprite('mag',blob('mag',1500,1050,hexc('#D81B7A'),hexc('#5A1636'),rough=.7),2760,560,2350,212,246,anchor=(.5,.5),bias=(-.5,0)))
     ad(Sprite('beast',sil('beast',holes=.03),2790,600,1500,222,256,anchor=(.5,.5),early=((.40,.52,.07),(.60,.52,.07))))
     ad(Sprite('hand',ink('hand',fade=None),3700,-40,640,333,358,anchor=(.5,0),bias=(0,1.6)))
-    ad(Sprite('shadow',stripe('sh',[(20,60),(500,50),(1180,150)],1200,300,lambda u:40+110*u,(.06,.04,.08),3,.2,.93),4720,930,1050,362,392,anchor=(.5,.5),bias=(1.6,0)))
     ad(Sprite('duhamel',ink('duhamel'),4200,1000,640,344,370,late=((.45,.2,.2),),bias=(0,-.5)))
-    ad(Sprite('hunters',hunters3(),4980,1010,1240,388,418,late=((.5,.2,.35),)))
     ad(Sprite('storm',wash('stormbg',fade=edge_fade(l=.07,r=.09,t=0,b=.10,name='st')),6060,540,2500,412,452,anchor=(.5,.5),bias=(.9,0)))
-    ad(Sprite('party',sil('storm1',tint=(.07,.05,.03)),6060,860,1330,430,450,then=((456,storm2()),),bias=(.8,0)))
+    ad(Sprite('hunters',hunters3(),4980,1010,1240,388,418,late=((.5,.2,.35),)))
+    ad(Sprite('party',sil('storm1',tint=(.07,.05,.03)),6060,985,980,430,450,then=((456,storm2()),),bias=(.8,0)))
     t=sil('trees',tint=(.13,.10,.05));q=t.shape[1]//4
     for i,(j,x,y,w_,fl) in enumerate(((1,5290,1010,430,0),(3,6890,1000,520,1),(0,5560,930,250,1),(2,7120,960,300,0),(1,6690,900,170,1))):
         b=t[:,j*q:(j+1)*q];ad(Sprite(f'tree{i}',flipx(b) if fl else b,x,y,w_,462+2*i,482+2*i,bias=(0,-2.2)))
@@ -73,25 +72,28 @@ def S_A():
     ad(Sprite('sky',blob('sky',1500,800,hexc('#7FD3E6'),hexc('#C6EEF3'),rough=.5),7560,250,2100,512,540,anchor=(.5,.5)))
     ad(Arms(ink('farmer',cut=((.28,.63),(.52,.85))),7420,985,700,517,542,late=((.5,.15,.15),)))
     ad(Sprite('wheat',ink('wheat',fade=edge_fade(l=.06,r=.10,b=.0,name='wh')),7480,1250,2250,512,538,bias=(-.7,-.4)))
-    ad(Sprite('night',wash('nightsky',fade=edge_fade(l=.16,t=0,r=0,b=.12,name='ni')),NS['x'],NS['y'],NS['w'],590,632,anchor=(.5,.5),bias=(-1.2,0)))
-    ad(Sprite('hill',wash('hill',fade=edge_fade(l=.05,r=.05,b=.05,name='hi')),8900,1190,2500,548,574,bias=(-.8,0)))
+    ad(Sprite('night',wash('nightsky',fade=edge_fade(l=.16,t=0,r=0,b=.05,name='ni')),NS['x'],NS['y'],NS['w'],590,632,anchor=(.5,.5),bias=(-1.2,0)))
+    ad(Sprite('hill',wash('hill',soft=1.2,fade=edge_fade(l=.05,r=.05,b=.05,name='hi')),8900,1190,2500,548,574,bias=(-.8,0)))
     ad(Sprite('shrug',ink('shrug',fade=edge_fade(b=.10,name='shr')),9390,SHY,330,592,608,twos=True))
+    b=load('hill');h,w=b.shape[:2];b=b[int(.54*h):int(.715*h),int(.215*w):int(.345*w)];a=cv2.GaussianBlur(np.clip((.50-b[...,1]*.6-b[...,2]*.4)/.10,0,1),(0,0),.8);n,l,st,_=cv2.connectedComponentsWithStats((a>.3).astype(np.uint8));a*=np.isin(l,[j for j in range(1,n) if st[j,0]>1 and st[j,1]>1 and st[j,4]>200]);ad(Sprite('bush',np.dstack([b,a]).astype(np.float32),9400,858,430,594,610))
     ad(Sprite('beater',ink('beater'),8620,1100,860,560,586,twos=True,bias=(0,.6)))
     ad(Sprite('wolf',sil('wolf',tint=(.05,.03,.02)),*WOLF,634,660,bias=(0,-1.4)))
+    for q in L:
+        if q.x>5200: q.x+=DX
     return L
-NS=dict(x=10050,y=420,w=2300);SHY=790;WOLF=(10450,420,150)
-CA=Cam((97,1060,540,1.06),(160,1060,540,1.06),(196,1370,560,.98),(212,1370,560,.98),(256,2770,560,.98),(322,2800,555,1.05),(360,4000,545,.98),(374,4000,545,.98),(412,4720,565,.96),(424,4760,565,.96),(460,6060,560,1.0),(504,6060,560,1.10),(542,7480,570,.95),(556,7480,570,.95),(588,8900,590,.95),(606,8900,590,.95),(642,10150,430,1.15),(679,10330,390,1.42))
+NS=dict(x=10150,y=420,w=2500);SHY=752;WOLF=(10850,622,480);DX=470
+CA=Cam((97,1060,555,1.03),(160,1060,555,1.03),(196,1370,560,.98),(212,1370,560,.98),(256,2770,560,.98),(322,2800,555,1.05),(360,4000,545,.98),(374,4000,545,.98),(412,4720,565,.96),(424,4760,565,.96),(460,6060,560,1.0),(504,6060,560,1.10),(542,7480,570,.95),(556,7480,570,.95),(588,8900,590,.95),(606,8900,590,.95),(642,10380,440,1.05),(679,10650,375,1.32));CA.K=tuple((f,x+DX if x>5200 else x,y,z) for f,x,y,z in CA.K)
 def A(c,f,S):
     cam=CA.at(f);c[:]=lay_paper(P,cam)
     for s in S:
         s.draw(c,f,cam)
         if s.name=='storm':
-            bolt(c,cam,f,443,'b1',(5750,-60),(5480,620));bolt(c,cam,f,456,'b2',(6450,-60),(6720,560))
+            bolt(c,cam,f,443,'b1',(6330,-60),(6260,700));bolt(c,cam,f,456,'b2',(6990,-60),(7200,660))
         if s.name=='rocks' and 446<=f<548:
-            x0=(cam@np.array([4870,0,1]))[0];x1=(cam@np.array([7250,0,1]))[0];t=c.copy()
+            x0=(cam@np.array([4870+DX,0,1]))[0];x1=(cam@np.array([7250+DX,0,1]))[0];t=c.copy()
             rain(t,f,ramp(f,444,452)*(1-ramp(f,462,478)));snow(t,f,ramp(f,459,474))
             m=np.clip((np.arange(W)-x0)/160,0,1)*np.clip((x1-np.arange(W))/160,0,1);c[:]=c+(t-c)*m[None,:,None].astype(np.float32)
-    ribbon(c,cam,f,'KING LOUIS XV',1000,1010,760,106,196,(226,4,158),(169,35,111))
+    ribbon(c,cam,f,'KING LOUIS XV',1000,985,760,106,196,(226,4,158),(169,35,111))
 
 # ---------------------------------------------------------------- B
 def key_green(k,ref=None):
@@ -139,7 +141,7 @@ FACE=dict(eyes=(.595,.338,.13,.035),c=(.555,.39),r=(.17,.18),brim=.262,chin=.56,
 VIL=dict(w=2640)
 def S_B():
     v=load('village');k=VIL['w']/v.shape[1];S=dict(v=cv2.resize(v,(VIL['w'],int(v.shape[0]*k)),interpolation=cv2.INTER_CUBIC))
-    S['owl']=Sprite('owl',sil('owl',holes=.05),*OWL,892,912,anchor=(.5,.5),early=((.42,.35,.08),(.58,.35,.08)));cr=sil('crowd',tint=(.055,.045,.03));S['crowd']=Sprite('crowd',cr,1750,S['v'].shape[0]+30,1800,752,776,bias=(0,-1))
+    S['owl']=Sprite('owl',sil('owl',holes=.05),*OWL,892,912,anchor=(.5,.5),early=((.42,.35,.08),(.58,.35,.08)));cr=sil('crowd',tint=(.055,.045,.03));S['crowd']=Sprite('crowd',cr,1950,S['v'].shape[0]+45,1800,752,776,bias=(0,-1))
     a=cr[...,3];h,w=a.shape;S['cr_rim']=cv2.GaussianBlur(np.clip(a-cv2.warpAffine(a,np.float32([[1,0,0],[0,1,7]]),(w,h)),0,1),(0,0),1.1);S['cr']=S['crowd'];S['pt']=Portrait();return S
 OWL=(2130,470,800)
 CB=Cam((680,*(870,470),1.28),(706,870,470,1.28),(764,1320,740,.80),(800,1320,740,.80),(1025,1320,735,.835))
@@ -148,13 +150,13 @@ def B(c,f,S):
     cam=CB.at(f);v=S['v'];c[:]=cv2.warpAffine(v,cam[:2],(W,H),flags=cv2.INTER_LINEAR if cam[0,0]>.6 else cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE);np.clip(c,0,1,out=c)
     S['owl'].draw(c,f,cam);g=f-944;L=[]
     if g>=0:
-        fireworks(c,cam@FW,g);L=[(burst_level(g,i) if g>=BURSTS[i][0] else 0.,hexc(BURSTS[i][4 if i%2 else 3])) for i in range(4)]
+        fireworks(c,cam@FW,g);L=[(burst_level(g,i) if g>=BURSTS[i][0] else 0.,hexc(BURSTS[i][5 if i%2 else 4])) for i in range(4)]
+    S['pt'].draw(c,f,cam,L)
     s=S['crowd'];s.draw(c,f,cam);w=S['cr_rim'].shape[1];u=np.arange(w)/w;z=s.w/w
     for i,(lv,cl) in enumerate(L):
-        if lv>.03:
-            q=(BURSTS[i][1]+430-(s.x-s.w/2))/s.w;m=S['cr_rim']*np.exp(-((u-q)/.13)**2)[None]*lv*1.1;m=np.clip(m,0,1).astype(np.float32);p=np.dstack([m[...,None]*cl,m]).astype(np.float32);put(c,p,cam@np.array([[z,0,s.x-s.w/2],[0,z,s.y-S['cr_rim'].shape[0]*z],[0,0,1.]]))
-    S['pt'].draw(c,f,cam,L)
-    ribbon(c,cam,f,'1765',1560,430,430,712,762,(236,112,38),(190,66,22),(255,244,232));ribbon(c,cam,f,'FRANÇOIS ANTOINE',1800,860,960,783,866,(214,32,42),(134,20,34))
+        if lv>.03 or i==0:
+            q=(BURSTS[i][1]+430-(s.x-s.w/2))/s.w;m=S['cr_rim']*np.exp(-((u-q)/.13)**2)[None]*lv*1.1+S['cr_rim']*.22*ramp(f,872,892);m=np.clip(m,0,1).astype(np.float32);p=np.dstack([m[...,None]*cl,m]).astype(np.float32);put(c,p,cam@np.array([[z,0,s.x-s.w/2],[0,z,s.y-S['cr_rim'].shape[0]*z],[0,0,1.]]))
+    ribbon(c,cam,f,'1765',1500,430,430,712,762,(236,112,38),(190,66,22),(255,244,232));ribbon(c,cam,f,'FRANÇOIS ANTOINE',1800,860,960,783,866,(214,32,42),(134,20,34))
 
 # ---------------------------------------------------------------- C
 WIND=[(5480,470),(5800,330),(6080,300),(6330,450),(6560,560),(6720,420),(6620,300),(6480,400),(6640,590),(6960,560)]
