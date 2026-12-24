@@ -1,7 +1,7 @@
 """Paints art.py with FLUX.2-klein-4B (Apache-2.0) on CPU. encode -> embeds on disk, paint -> raw PNGs. Only missing items are made."""
 import os, sys, time, torch
 from art import A
-R=os.environ.get('KRZ_RAW','/root/film/raw'); M=os.environ.get('KRZ_MODEL','/root/models/klein'); os.makedirs(R,exist_ok=True)
+R=os.environ.get('KRZ_RAW',os.path.join(os.path.dirname(os.path.abspath(__file__)),'art')); M=os.environ.get('KRZ_MODEL','/root/models/klein'); os.makedirs(R,exist_ok=True)
 from diffusers import Flux2KleinPipeline as P
 D=torch.bfloat16; ids=sys.argv[2:] or list(A)
 if sys.argv[1]=='encode':

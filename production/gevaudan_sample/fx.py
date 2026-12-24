@@ -2,7 +2,7 @@
 import cv2, numpy as np, os, functools
 from PIL import Image, ImageDraw, ImageFont
 from engine import *
-HERE=os.path.dirname(os.path.abspath(__file__)); RAW=os.environ.get('KRZ_RAW','/root/film/raw')
+HERE=os.path.dirname(os.path.abspath(__file__)); RAW=os.environ.get('KRZ_RAW',f'{HERE}/art')
 hexc=lambda h:np.array([int(h[i:i+2],16) for i in(5,3,1)],np.float32)/255
 def font(n,s): return ImageFont.truetype(f'{HERE}/fonts/{n}.ttf',s)
 

@@ -40,7 +40,7 @@ def tint(a,k): b=a.copy();b[...,:3]=np.clip(b[...,:3]*np.array(k,np.float32),0,1
 def darkmul(a,g): b=a.copy();b[...,:3]=np.clip(b[...,:3],0,1)**g;return b
 
 def hunters3():
-    a=sil('hunters',holes=.0008);h,w=a.shape[:2];o=np.zeros((h,int(w*1.36),4),np.float32);o[:,:w]=a;k=a[:,int(.655*w):int(.985*w)][:,::-1].copy();n,l,st,_=cv2.connectedComponentsWithStats((k[...,3]>.3).astype(np.uint8));k[...,3]*=l==1+np.argmax(st[1:,4]);ov(o,k,w*1.13,h*(1-.5*1.07)+h*.012,k.shape[1]*1.07);return o
+    a=sil('hunters',holes=.0008);h,w=a.shape[:2];o=np.zeros((h,int(w*1.36),4),np.float32);o[:,:w]=a;k=a[:,int(.655*w):int(.985*w)][:,::-1].copy();n,l,st,_=cv2.connectedComponentsWithStats((k[...,3]>.3).astype(np.uint8));k[...,3]*=l==1+np.argmax(st[1:,4]);k[...,3]*=edge_fade(r=.05,name='h3')(*k.shape[:2]);ov(o,k,w*1.13,h*(1-.5*1.07)+h*.012,k.shape[1]*1.07);return o
 def storm2():
     a,b=sil('storm1',tint=(.07,.05,.03)),sil('storm2',tint=(.07,.05,.03));b[...,3]*=cv2.dilate((a[...,3]>.5).astype(np.uint8),cv2.getStructuringElement(2,(41,41)))
     o=cv2.morphologyEx((b[...,3]>.5).astype(np.uint8),cv2.MORPH_OPEN,np.ones((3,3)));n,l,st,_=cv2.connectedComponentsWithStats((b[...,3]>.3).astype(np.uint8));k=st[:,4]>900;k[0]=False;b[...,3]*=k[l];return b
@@ -82,7 +82,7 @@ def S_A():
         if q.x>5200: q.x+=DX
     return L
 NS=dict(x=10150,y=420,w=2500);SHY=752;WOLF=(10850,622,480);DX=470
-CA=Cam((97,1060,555,1.03),(160,1060,555,1.03),(196,1370,560,.98),(212,1370,560,.98),(256,2770,560,.98),(322,2800,555,1.05),(360,4000,545,.98),(374,4000,545,.98),(412,4720,565,.96),(424,4760,565,.96),(460,6060,560,1.0),(504,6060,560,1.10),(542,7480,570,.95),(556,7480,570,.95),(588,8900,590,.95),(606,8900,590,.95),(642,10380,440,1.05),(679,10650,375,1.32));CA.K=tuple((f,x+DX if x>5200 else x,y,z) for f,x,y,z in CA.K)
+CA=Cam((97,1060,555,1.03),(160,1060,555,1.03),(196,1370,560,.98),(212,1370,560,.98),(256,2770,560,.98),(322,2800,555,1.05),(360,4000,545,.98),(374,4000,545,.98),(412,4720,565,.96),(420,4745,565,.96),(476,6060,560,1.0),(504,6060,560,1.10),(542,7480,570,.95),(556,7480,570,.95),(588,8900,590,.95),(606,8900,590,.95),(642,10380,440,1.05),(679,10650,375,1.32));CA.K=tuple((f,x+DX if x>5200 else x,y,z) for f,x,y,z in CA.K)
 def A(c,f,S):
     cam=CA.at(f);c[:]=lay_paper(P,cam)
     for s in S:
@@ -172,6 +172,10 @@ def troop():
         q=z/hh;sh=b[::-1].copy();sh[...,:3]=np.array((.42,.30,.38));H2=int(hh*1.0);A=np.float32([[1,.9,0],[0,.55,0]]);sh[...,3]*=.55;sh=cv2.warpAffine(sh,A,(int(ww+hh*.95),H2));t=sh.shape[1]
         ov(o,sh,X+(t-ww)*q/2,Y+H2*q/2-4,t*q);ov(o,b,X,Y-hh*q/2,ww*q)
     return o
+def navy(a):
+    """Grey cloth to Antoine's navy; skin, curls, linen and gold are left alone."""
+    c=a[...,:3];y=c.mean(2);s=c.max(2)-c.min(2);m=np.clip((.17-s)/.06,0,1)*np.clip((y-.10)/.08,0,1)*np.clip((.70-y)/.10,0,1);h,w=y.shape;yy,xx=np.mgrid[0:h,0:w]
+    m=m*(1-((yy/h>.26)&(yy/h<.44)));m=cv2.GaussianBlur(m.astype(np.float32),(0,0),1.)[...,None];b=a.copy();b[...,:3]=c*(1-m)+m*c*np.array((.92,.66,.52),np.float32);return b
 def S_C():
     L=[];ad=L.append
     ad(Sprite('field',wash('field',fade=edge_fade(l=.03,r=.06,t=.05,b=.03,name='fi')),1020,600,2350,1010,1025,anchor=(.5,.5)))
@@ -182,7 +186,7 @@ def S_C():
     ad(Sprite('sh1',ink('shepherd'),830,690,430,1058,1078));ad(Sprite('sh2',flipx(ink('shepherd')),1300,480,300,1064,1084));ad(Sprite('hat',ink('hatcrook'),520,560,330,1054,1074));ad(Sprite('sh3',tint(ink('shepherd'),(.8,.95,.85)),1340,960,520,1070,1092))
     ad(Sprite('abbey',ink('abbey',fade=edge_fade(b=.08,l=.03,r=.03,name='ab')),2720,860,1150,1098,1132,late=((.5,.35,.22),)))
     ad(Sprite('vio',blob('vio',1500,820,hexc('#6E4F7C'),hexc('#A58AAE'),rough=.6),4320,640,1700,1156,1190,anchor=(.5,.5),bias=(.9,0)))
-    ad(Sprite('point',ink('point',fade=edge_fade(b=.12,name='po')),3700,900,1050,1142,1172,late=((.42,.25,.2),),bias=(.3,-.6)))
+    ad(Sprite('point',navy(ink('point',fade=edge_fade(b=.12,name='po'))),3700,900,1050,1142,1172,late=((.42,.25,.2),),bias=(.3,-.6)))
     ad(Sprite('sand',blob('sand',1500,600,hexc('#F6DDA8'),hexc('#FBEBC6')),4060,1010,2100,1148,1172,anchor=(.5,.5)))
     p=sil('pines',tint=(.80,.93,.985));k=1550/p.shape[1];v=L[[q.name for q in L].index('vio')].then[0][1][0][...,3];q=1700/1500   # paper-coloured pines exist only inside the violet
     p[...,3]*=cv2.warpAffine(v,np.array([[k/q,0,(4420-775-(4320-850))/q],[0,k/q,(960-p.shape[0]*k-(640-820*q/2))/q]]),(p.shape[1],p.shape[0]),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP)
@@ -192,9 +196,11 @@ def S_C():
     ad(Sprite('seated',ink('seated2'),5270,1050,760,1214,1250,twos=True,seeds=14,late=((.5,.15,.15),)))
     w=[(x-5400,y-150) for x,y in WIND];ad(Sprite('wind',stripe('wind',w,1650,620,lambda u:12+58*np.sin(np.pi*min(1,u*1.2))**1.3 if u<.83 else 12+50*(1-u),(.70,.82,.84),3,.3,.93),5400,150,1650,1254,1286,anchor=(0,0),bias=(1.,0)))
     ad(Sprite('musket',ink('musket'),7300,480,1300,1305,1326,anchor=(.5,.5),bias=(.8,0)))
+    ad(Sprite('mag2',blob('mag2',1300,1100,hexc('#D81B7A'),hexc('#5A1636'),rough=.7),8420,560,1350,1336,1360,anchor=(.5,.5),bias=(.3,0)))
+    ad(Sprite('beast2',sil('beast',holes=.03),8440,600,1180,1341,1364,anchor=(.5,.5),early=((.40,.52,.07),(.60,.52,.07))))
     ad(Sprite('ball',ink('ball'),7300,960,430,1329,1342))
     return L
-CC=Cam((1026,1010,600,1.0),(1062,1010,600,1.0),(1120,2620,570,.98),(1142,2620,570,.98),(1180,3930,600,.92),(1204,3930,600,.92),(1244,5400,560,.97),(1256,5460,560,.97),(1296,5960,555,.98),(1322,7240,555,1.0),(1391,7300,560,1.10))
+CC=Cam((1026,1010,600,1.0),(1062,1010,600,1.0),(1120,2620,570,.98),(1142,2620,570,.98),(1180,3930,600,.92),(1204,3930,600,.92),(1244,5400,560,.97),(1256,5460,560,.97),(1296,5960,555,.98),(1322,7240,555,1.0),(1338,7260,555,1.0),(1366,7840,560,.96),(1391,7880,560,1.0))
 def C(c,f,S):
     cam=CC.at(f);c[:]=lay_paper(P2,cam)
     for s in S: s.draw(c,f,cam)
@@ -207,9 +213,15 @@ def C(c,f,S):
                 x,y=4500+r.uniform(-250,260)+t*2.2,300+r.uniform(-90,80)-t*.7;q=np.array([(x-17,y-9+5*np.sin(f/2.2+i)),(x-6,y-3),(x,y+3),(x+6,y-3),(x+17,y-9+5*np.sin(f/2.2+i))]);poly(c,(cam[:2,:2]@q.T).T+cam[:2,2],3.2,(.12,.09,.1),1)
     ribbon(c,cam,f,'ABBEY OF CHAZES',2720,1000,860,1134,1172,(52,191,244),(42,110,190))
 P2=paper('p2',(.875,.965,.995))
-def S_E(): return cv2.resize(load('eye'),(2200,int(2200*load('eye').shape[0]/load('eye').shape[1])),interpolation=cv2.INTER_CUBIC)
+def S_E():
+    e=load('eye');h,w=e.shape[:2];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);d=np.hypot((xx/w-.54)/.62,(yy/h-.53)/.72)
+    e=e*np.array((.92,.70,.72),np.float32)*(1.06-.62*np.clip(d,0,1.25)**2)[...,None]                 # night grade, dark corners
+    b=sil('beast',holes=.03);m=np.zeros((h,w),np.float32);cv2.circle(m,(int(.5385*w),int(.527*h)),int(.045*w),1.,-1,cv2.LINE_AA)
+    o=np.zeros((h,w,4),np.float32);ov(o,b,.5375*w,.533*h,.118*w);o[...,3]*=cv2.GaussianBlur(m,(0,0),1.5)
+    f=e*(1-o[...,3:])+o[...,:3]*o[...,3:];return [cv2.resize(np.clip(q,0,1),(2560,1440),interpolation=cv2.INTER_CUBIC) for q in(e,f)]
 def E(c,f,S):
-    z=1+.05*(f-1392)/48;h,w=S.shape[:2];c[:]=np.clip(cv2.warpAffine(S,np.array([[z,0,W/2-w/2*z],[0,z,H/2-h/2*z]]),(W,H),flags=cv2.INTER_LINEAR),0,1)
+    z=(1.0+.30*ramp(f,1386,1446));u=ramp(f,1400,1409);h,w=S[0].shape[:2];q=S[0] if u==0 else S[1] if u==1 else S[0]*(1-u)+S[1]*u
+    c[:]=np.clip(cv2.warpAffine(q,np.array([[z,0,W/2-(.52)*w*z],[0,z,H/2-.50*h*z]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE),0,1)
 SEG=[(0,97,build_title,title),(97,680,S_A,A),(680,1026,S_B,B),(1026,1392,S_C,C),(1392,N,S_E,E)]
 _S={}
 def frame(f):

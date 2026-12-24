@@ -1,7 +1,7 @@
 """Synthetic narration (Kokoro-82M, Apache-2.0) from original text, laid on the 24 fps timeline -> vo.wav + lines.json"""
 import json,os,sys,numpy as np,soundfile as sf
 from kokoro_onnx import Kokoro
-O=os.environ.get('KRZ_FILM','/root/film'); M=os.environ.get('KRZ_VOICE','/root/models')
+O=os.path.dirname(os.path.abspath(__file__)); M=os.environ.get('KRZ_VOICE','/root/models')
 # (text, pause after in s)
 L=[("The Beast of Gévaudan.",1.6),
 ("King Louis the Fifteenth is having a lovely year.",.35),("Then he reads the news.",.6),
