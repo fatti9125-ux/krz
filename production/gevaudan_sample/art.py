@@ -1,0 +1,57 @@
+"""Art list for the Gevaudan sample. One illustrated part per entry; no scenic picture cards.
+Finishes follow krz-painted-history/references/royal-characters.md: INK (paper scenes), NIGHT (lineless), SIL (silhouette)."""
+PAPER = "isolated on a completely plain flat white background, nothing else in the picture, no frame, no text"
+INK = ("Hand-drawn 2D editorial illustration for a historical animated documentary, black ink brush outline with varying thick-and-thin "
+       "line and tapered ends, flat muted watercolour wash fills with mottled edges, a strip left unpainted on the lit side, one shadow tone, "
+       "few details, small detailed eyes with heavy bags, long nose and heavy brows, weathered dusty pink-brown skin, natural head size, not cute. ")
+NIGHT = ("Hand-painted 2D editorial illustration, flat gouache shapes with soft edges, no black outlines, moonlit night palette of near-black, "
+         "slate and dark teal, visible brush texture. ")
+SIL = "Solid pure black silhouette, hand-cut brushy ink edges, no interior detail, flat 2D illustration. "
+# id: (width, height, prompt, reference id or None, seed)
+A = {
+ 'titlebg': (1536,864, NIGHT+"Stormy teal night over broken wet black rocks and torn cloud, a few pale splintered stones, cold blue light, empty centre, dramatic, no people, no text", None, 10),
+ # --- passage A: court, beast, hunters, storm, fields
+ 'king1': (832,1024, INK+"King Louis XV of France, waist-up, about 50, lilac-grey powdered wig with side curls and a ponytail, bright violet-blue coat with looped gold braid down the front, grey neck cloth, smug closed-mouth smile, one open hand raised beside his shoulder in a royal wave, looking at us, "+PAPER, None, 11),
+ 'king2': (832,1024, "Same man, same wig, same violet coat and gold braid, same drawing style and same scale, but now he is worried: frowning heavy brows, mouth turned down, eyes glancing sideways, his raised hand now holds his chin. Plain white background.", 'king1', 12),
+ 'king1b': (832,1024, "Identical picture, but both of his eyes are closed in a blink, eyelids down. Change nothing else.", 'king1', 13),
+ 'frame': (832,1024, INK+"An ornate empty oval picture frame in gold and ochre, thin engraved scrollwork, small crest at top and bottom, empty white centre, front view, "+PAPER, None, 14),
+ 'reader': (832,1024, INK+"An old commoner in left-facing profile reading a large open 18th century newspaper held up in both hands, white hair, deeply lined face, mouth open in shock, charcoal coat dissolving into dry brush at the bottom; on the newspaper page a small black picture of a wolf head, waist-up, "+PAPER, None, 15),
+ 'beast': (1152,832, SIL+"Huge menacing wolf head seen from the front, low and staring, tall ragged pointed ears, shaggy dry-brush mane spreading to both sides, two narrow slanted glowing pure white almond eyes, "+PAPER, None, 16),
+ 'hand': (832,1024, INK+"A giant pointing hand coming down from the top edge, dark navy sleeve and lavender lace cuff at the top, pale pink hand, index finger pointing down to the lower right, other fingers curled, knuckle lines, "+PAPER, None, 17),
+ 'duhamel': (832,896, INK+"An 18th century French captain kneeling on one knee, ashamed, head hanging down, drooping black moustache, ochre-yellow long coat and ochre cap, red collar and red cuffs, grey boots, one palm flat on the ground, full body, side three-quarter view, "+PAPER, None, 18),
+ 'hunters': (1152,832, SIL+"Three smug 18th century hunters standing side by side in tricorn hats and long coats, hands on hips, muskets slanted over their shoulders, each with a small white grinning mouth, one of them holding a pointed-eared hound on a leash at the left, standing on black scrub grass, "+PAPER, None, 19),
+ 'stormbg': (1536,832, "Hand-painted watercolour landscape illustration, wide view: low grey-green hills with loose brush strokes under a glowing bright cyan-turquoise sky, black ink storm clouds rolling across the top, high contrast, no people, no animals, no trees, no text", None, 20),
+ 'storm1': (1152,832, SIL+"From left to right: a rider in a tricorn hat on a trotting horse; far smaller soldier with a musket; a standing man in a long coat and tricorn holding a pointed-eared dog on a leash. All facing right, full body, "+PAPER, None, 21),
+ 'storm2': (1152,832, "Same black silhouettes, same places and sizes, but all reacting to thunder: the horse throws its head up, the rider leans back, the small soldier shields his eyes with his arm, the standing man looks up to the sky, the dog barks with open mouth. Pure black shapes on plain white.", 'storm1', 22),
+ 'trees': (1152,832, SIL+"Four bare twisted dead winter trees with curling thin branches, different heights, standing apart, "+PAPER, None, 23),
+ 'rocks': (1536,704, SIL+"Jagged sharp black rocks rising from the bottom edge, tall at the left and right corners and low in the middle, dark charcoal brush texture, "+PAPER, None, 24),
+ 'wheat': (1536,640, INK+"A rounded golden wheat field hill with curved ochre brush strokes, tall wheat ears in dark brown and rust in the foreground, "+PAPER, None, 25),
+ 'farmer': (896,1024, INK+"An angry French peasant farmer, full body, legs apart, both arms spread wide, left hand gripping a long upright three-pronged pitchfork, right hand open and raised, brown felt hat, red angry shouting face, white beard, beige smock with rope belt, brown breeches, "+PAPER, None, 26),
+ 'hill': (1536,640, "Hand-painted flat watercolour illustration of a long rounded grassy green hill with a few big dark green round bushes, dark blue-green pine treeline behind on the right, loose brush edges, no people, no sky, "+PAPER, None, 27),
+ 'beater': (1024,896, INK+"An 18th century royal hunter bent double seen from the side facing left, rummaging in a big round dark green bush with both hands, head down, white curly wig hanging, black tricorn hat, blue-grey uniform coat with red cuffs and red sash, dark boots, musket on his back, comical, full body, "+PAPER, None, 28),
+ 'shrug': (832,896, INK+"A small 18th century royal hunter seen from the front, waist-up, shrugging with both palms turned up, puzzled cream face, black tricorn hat, white and blue-grey coat with red cuffs, crossed musket strap, "+PAPER, None, 29),
+ 'nightsky': (1536,832, NIGHT+"Deep blue night sky fading from bright cobalt at the left to near-black, few small white stars, big full white moon at the right above one dark rounded blue hill, no people, no animals", None, 30),
+ 'wolf': (832,832, SIL+"A wolf sitting on its haunches seen from behind in three-quarter view, tall pointed ears, long tail, head turned to look left, full body, "+PAPER, None, 31),
+ # --- passage B: village, portrait, fireworks
+ 'village': (1536,864, NIGHT+"Wide view of a small medieval French village with one church spire on top of a dark hill at the upper left, tiny glowing amber windows, full moon, thin pale mist, dark pine forest ridge along the right horizon, large empty dark valley in the lower half, no people, no text", None, 40),
+ 'antoine': (1024,1152, NIGHT+"Portrait of Francois Antoine, stern 70-year-old French royal gun-bearer, chest-up, three-quarter view facing right, dusty pink weathered face, deep eye bags, thin hard mouth, long nose, grey shoulder curls, navy tricorn hat with thick gold braid making a U shape at the front, wide red collar, white neck cloth, cream and gold striped waistcoat, navy coat with gold seams, looking straight at us, painted on a completely plain flat bright green background", None, 41),
+ 'antoine_look': (1024,1152, "Identical picture. Only the eyes change: both irises are turned far to the right side of the picture, he glances to the right. Head, brows, mouth, clothes, colours and background stay exactly the same.", 'antoine', 42),
+ 'antoine_blink': (1024,1152, "Identical picture. Only the eyes change: both eyes are closed, upper eyelids lowered. Head, brows, mouth, clothes, colours and background stay exactly the same.", 'antoine', 43),
+ 'crowd': (1536,640, SIL+"A row of villagers seen from behind, heads and shoulders along the bottom edge, caps, bonnets and hats of different sizes, near ones large, one person raising an arm, "+PAPER, None, 44),
+ 'owl': (1024,832, SIL+"A big fluffy owl sitting on a long bare branch, wings slightly open, front view, two large round glowing white eyes with half-lowered lids, tiny teal beak, "+PAPER, None, 45),
+ # --- passage C: victims, abbey, hunt, musket
+ 'field': (1536,768, "Hand-painted watercolour illustration of a pale grey-green windswept meadow on a low hill seen from above, loose dry-brush grass strokes, soft ragged edges fading out, no people, no buildings, no sky, "+PAPER, None, 50),
+ 'shepherd': (1024,640, INK+"A shepherd woman lying face down asleep-still on the ground, seen from above, small, mauve dress and dark shawl, one arm stretched forward, face hidden, no blood, no wound, "+PAPER, None, 51),
+ 'hatcrook': (896,640, INK+"A fallen brown felt hat, a broken wooden shepherd's crook and one empty shoe lying on the ground, "+PAPER, None, 52),
+ 'abbey': (1152,832, INK+"A small medieval French Romanesque abbey church in dark red-brown stone with one square bell tower and pointed roof, low side buildings, on a rounded sage green hill, "+PAPER, None, 53),
+ 'point': (1152,1024, INK+"The same old French royal gun-bearer, waist-up, furious, shouting with open mouth and teeth, one straight arm thrown out to the right pointing with index finger, grey curls, navy tricorn hat with thick gold braid making a U shape, red collar, cream and gold striped waistcoat, slate navy coat with gold seams, "+PAPER, 'antoine', 54),
+ 'gunmen': (1152,832, SIL+"Nine tiny scattered 18th century gunmen seen from slightly above, in tricorn hats, aiming muskets to the right, kneeling, standing, walking, one riding a horse, well separated from each other, "+PAPER, None, 55),
+ 'pines': (1536,704, SIL+"A dense row of simple spiky pine trees of different heights along the bottom, "+PAPER, None, 56),
+ 'seated': (832,1024, INK+"An old French royal gun-bearer sitting on a brown rock seen from behind in three-quarter back view facing right, waiting, long flintlock musket resting upright across his lap, grey curls, slate navy tricorn hat with gold braid, slate navy coat with gold seams, white breeches, black boots, full body, "+PAPER, None, 57),
+ 'forest': (1280,960, "Hand-painted watercolour and ink illustration of a dark forest edge with crooked bare brown trunks, olive canopy, black depth between the trees, a brown path winding out toward us at the bottom, ragged brush edges fading into white on every side, no people, no animals, "+PAPER, None, 58),
+ 'musket': (1280,640, INK+"One long 18th century flintlock musket lying diagonally, brown walnut stock on the left, steel lock and iron barrel pointing to the lower right, whole weapon visible, "+PAPER, None, 59),
+  'eye': (1536,864, NIGHT+"Extreme close-up of one wide open eye of an old weathered man, filling the picture, dark blue-grey iris with a tiny black wolf silhouette with white eyes reflected in it, dusty red-pink skin with painted wrinkles, thick black upper lash line, brown-red lid lines, heavy grey eyebrow, thin teal rim light, no text", None, 61),
+ 'ball': (640,640, INK+"One round grey lead musket ball beside three small heaps of black gunpowder, "+PAPER, None, 60),
+}
+
+A={k:(int(w*.84)//16*16,int(h*.84)//16*16,*r) for k,(w,h,*r) in A.items()}

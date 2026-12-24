@@ -1,0 +1,204 @@
+"""The Beast of Gevaudan: 60 s sample, 1440 frames at 24 fps. Four hard cuts (97, 680, 1026, 1392) as in the reference.
+Reveal starts are set from the spoken words in vo/words.json: first mark ~7 f before the word."""
+import os,sys,functools
+from fx import *
+N=1440; CUTS=(97,680,1026,1392)
+P=paper()
+def pm(a): a=a.astype(np.float32).copy();a[...,:3]*=a[...,3:];return a
+def flipx(a): return a[:,::-1].copy()
+def ov(c,a,x,y,w):
+    """Paste RGBA a (width w) with centre x,y into RGBA canvas c."""
+    a=cv2.resize(a,(int(w),int(w*a.shape[0]/a.shape[1])),interpolation=cv2.INTER_AREA);h,w=a.shape[:2];x=int(x-w/2);y=int(y-h/2)
+    x0,y0,x1,y1=max(x,0),max(y,0),min(x+w,c.shape[1]),min(y+h,c.shape[0]);A=a[y0-y:y1-y,x0-x:x1-x];R=c[y0:y1,x0:x1];al=A[...,3:]
+    o=al+R[...,3:]*(1-al);R[...,:3]=(A[...,:3]*al+R[...,:3]*R[...,3:]*(1-al))/np.maximum(o,1e-4);R[...,3:]=o
+def king_in_frame(k):
+    f=load('frame');h,w=f.shape[:2];s=np.abs(f-1).max(2)>.12;n,l=cv2.connectedComponents((~s).astype(np.uint8),connectivity=4);hole=(l==l[h//2,w//2]).astype(np.float32)
+    hole=cv2.dilate(hole,np.ones((5,5)));ring=ink('frame',gap=3);ring[...,3]*=1-cv2.erode(hole,np.ones((9,9)))
+    c=np.zeros((h,w,4),np.float32);c[...,:3]=1;b=np.zeros_like(c);b[...,:3]=np.array((.96,.985,1));b[...,3]=hole
+    a=ink(k);g=np.zeros_like(c);ys,xs=np.nonzero(hole);ov(g,a,w*.5,(ys.min()+(ys.max()-ys.min())*KING['v']),(xs.max()-xs.min())*KING['s']);g[...,3]*=hole
+    for q in(b,g,ring): ov(c,q,w/2,h/2,w)
+    return c
+KING=dict(v=.60,s=.98)
+class Arms(Sprite):
+    """Farmer: both arms rock about the shoulders on a slow loop, head and body still."""
+    def __init__(s,art,*a,sh=((.36,.42),(.64,.42)),amp=(-.13,.10),per=66,**k): super().__init__('farmer',art,*a,**k);s.art=pm(art);s.sh,s.amp,s.per=sh,amp,per
+    @functools.lru_cache(4)
+    def pose(s,q):
+        h,w=s.art.shape[:2];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);mx,my=xx.copy(),yy.copy()
+        for i,(u,v) in enumerate(s.sh):
+            X,Y=u*w,v*h;d=(X-xx) if i==0 else (xx-X);k=sm(d/(.10*w))*s.amp[i]*q;co,si=np.cos(k),np.sin(k);on=d>0
+            nx=X+(xx-X)*co+(yy-Y)*si;ny=Y-(xx-X)*si+(yy-Y)*co;mx=np.where(on,nx,mx).astype(np.float32);my=np.where(on,ny,my).astype(np.float32)
+        return s.pyr(cv2.remap(s.art,mx,my,cv2.INTER_LINEAR))
+    def draw(s,c,f,cam):
+        if f>=s.t0: s.then=[(0,s.pose(round(float(np.sin((f-s.t1)/s.per*2*np.pi)) if f>s.t1 else 0.,3)))]
+        super().draw(c,f,cam)
+
+def tint(a,k): b=a.copy();b[...,:3]=np.clip(b[...,:3]*np.array(k,np.float32),0,1);return b
+def darkmul(a,g): b=a.copy();b[...,:3]=np.clip(b[...,:3],0,1)**g;return b
+
+# ================================================================ passage builders
+def build_title():
+    bg=cv2.resize(load('titlebg'),(2080,1170),interpolation=cv2.INTER_CUBIC);m,b=title_art();return bg,m,b
+def title(c,f,S):
+    bg,m,b=S;y=-34+34*np.exp(-f/20);A=np.array([[1.,0,-80],[0,1,-30+y]]);c[:]=np.clip(cv2.warpAffine(bg,A,(W,H)),0,1)*.92
+    a=(m*np.clip((ramp(f,2,46)*1.16-b)/.14,0,1));sh=cv2.warpAffine(a,np.array([[1.,0,-5],[0,1,6]]),(W,H))[...,None]*.7
+    c*=1-sh;c+=sh*np.array((.55,.5,.38));a=a[...,None];c*=1-a;c+=a*hexc('#DB3012');rain(c,f+200,.55,seed='t')
+
+def S_A():
+    L=[];ad=L.append
+    ad(Sprite('gold',blob('gold',1100,1200,hexc('#F9C94A'),hexc('#EF9A3C')),1000,560,1250,80,96,anchor=(.5,.5)))
+    k1,k2,kb=king_in_frame('king1'),king_in_frame('king2'),king_in_frame('king1b')
+    ad(Sprite('king',k1,1000,545,790,80,96,anchor=(.5,.5),then=((142,kb),(145,k1),(203,k2))))
+    ad(Sprite('reader',ink('reader',fade=edge_fade(b=.16,name='rd')),1730,1130,740,172,200,late=((.3,.2,.2),)))
+    ad(Sprite('mag',blob('mag',1500,1050,hexc('#D81B7A'),hexc('#5A1636'),rough=.7),2760,560,2350,212,246,anchor=(.5,.5),bias=(-.5,0)))
+    ad(Sprite('beast',sil('beast',holes=.03),2790,600,1500,222,256,anchor=(.5,.5),early=((.40,.52,.07),(.60,.52,.07))))
+    ad(Sprite('hand',ink('hand',fade=None),3700,-40,640,333,358,anchor=(.5,0),bias=(0,1.6)))
+    ad(Sprite('shadow',stripe('sh',[(20,60),(500,50),(1180,150)],1200,300,lambda u:40+110*u,(.06,.04,.08),3,.2,.93),4720,930,1050,362,392,anchor=(.5,.5),bias=(1.6,0)))
+    ad(Sprite('duhamel',ink('duhamel'),4200,1000,640,344,370,late=((.45,.2,.2),),bias=(0,-.5)))
+    ad(Sprite('hunters',sil('hunters',holes=.004),4960,1010,1020,388,418,late=((.5,.2,.35),)))
+    ad(Sprite('storm',wash('stormbg',fade=edge_fade(l=.07,r=.09,t=0,b=.10,name='st')),6060,540,2500,412,452,anchor=(.5,.5),bias=(.9,0)))
+    ad(Sprite('party',sil('storm1',tint=(.07,.05,.03)),6060,860,1330,430,450,then=((456,sil('storm2',tint=(.07,.05,.03))),),bias=(.8,0)))
+    ad(Sprite('trees',sil('trees',tint=(.13,.10,.05)),6060,960,1950,464,484,bias=(0,-2.2)))
+    ad(Sprite('rocks',sil('rocks',tint=(.10,.08,.07)),6050,1150,2300,473,496,bias=(0,-2.0)))
+    ad(Sprite('sky',blob('sky',1500,800,hexc('#7FD3E6'),hexc('#C6EEF3'),rough=.5),7560,250,2100,512,540,anchor=(.5,.5)))
+    ad(Arms(ink('farmer'),7420,985,700,517,542,late=((.5,.15,.15),)))
+    ad(Sprite('wheat',ink('wheat',fade=edge_fade(l=.06,r=.10,b=.0,name='wh')),7480,1250,2250,512,538,bias=(-.7,-.4)))
+    ad(Sprite('night',wash('nightsky',fade=edge_fade(l=.16,t=0,r=0,b=.12,name='ni')),NS['x'],NS['y'],NS['w'],590,632,anchor=(.5,.5),bias=(-1.2,0)))
+    ad(Sprite('hill',wash('hill',fade=edge_fade(l=.05,r=.05,b=.05,name='hi')),8900,1190,2500,548,574,bias=(-.8,0)))
+    ad(Sprite('shrug',ink('shrug',fade=edge_fade(b=.10,name='shr')),9390,SHY,330,592,608,twos=True))
+    ad(Sprite('beater',ink('beater'),8620,1100,860,560,586,twos=True,bias=(0,.6)))
+    ad(Sprite('wolf',sil('wolf',tint=(.05,.03,.02)),*WOLF,634,660,bias=(0,-1.4)))
+    return L
+NS=dict(x=10050,y=420,w=2300);SHY=790;WOLF=(10450,420,150)
+CA=Cam((97,1060,540,1.06),(160,1060,540,1.06),(196,1370,560,.98),(212,1370,560,.98),(256,2770,560,.98),(322,2800,555,1.05),(360,4000,545,.98),(374,4000,545,.98),(412,4720,565,.96),(424,4760,565,.96),(460,6060,560,1.0),(504,6060,560,1.10),(542,7480,570,.95),(556,7480,570,.95),(588,8900,590,.95),(606,8900,590,.95),(642,10150,430,1.15),(679,10330,390,1.42))
+def A(c,f,S):
+    cam=CA.at(f);c[:]=lay_paper(P,cam)
+    for s in S:
+        s.draw(c,f,cam)
+        if s.name=='storm':
+            bolt(c,cam,f,443,'b1',(5750,-60),(5480,620));bolt(c,cam,f,456,'b2',(6450,-60),(6720,560))
+        if s.name=='rocks' and 446<=f<548:
+            x0=(cam@np.array([4870,0,1]))[0];x1=(cam@np.array([7250,0,1]))[0];t=c.copy()
+            rain(t,f,ramp(f,444,452)*(1-ramp(f,462,478)));snow(t,f,ramp(f,459,474))
+            m=np.clip((np.arange(W)-x0)/160,0,1)*np.clip((x1-np.arange(W))/160,0,1);c[:]=c+(t-c)*m[None,:,None].astype(np.float32)
+    ribbon(c,cam,f,'KING LOUIS XV',1000,1010,760,106,196,(226,4,158),(169,35,111))
+
+# ---------------------------------------------------------------- B
+def key_green(k,ref=None):
+    i=load(k);b,g,r=i[...,0],i[...,1],i[...,2];d=g-np.maximum(r,b);bgd=np.median(d[:40]);a=1-np.clip((d-.04)/max(.35*bgd,.05),0,1);a=cv2.GaussianBlur(a,(0,0),.8);a=np.clip((a-.25)/.6,0,1)
+    n,l,st,_=cv2.connectedComponentsWithStats((a>.4).astype(np.uint8));a*=cv2.dilate((l==1+np.argmax(st[1:,4])).astype(np.uint8),np.ones((5,5)))
+    i=i.copy();i[...,1]=np.minimum(i[...,1],np.maximum(r,b)+.02);return np.dstack([i,a.astype(np.float32)])
+class Portrait:
+    """Painter's time-lapse: dark shape and drawn contour, torn floods of flat colour, then features one by one."""
+    X,Y,WID=800,1475,1120
+    def __init__(s):
+        s.a={k:key_green(n) for k,n in dict(m='antoine',look='antoine_look',shut='antoine_blink').items()};a=s.a['m'];h,w=a.shape[:2]
+        for k in('look','shut'):                                           # only the eyes may differ from the master
+            z=FACE['eyes'];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);m=np.clip(1.25-np.hypot((xx/w-z[0])/z[2],(yy/h-z[1])/z[3]),0,1)*3;m=np.clip(m,0,1)[...,None];s.a[k]=a*(1-m)+s.a[k]*m;s.a[k][...,3]=a[...,3]
+        c=a[...,:3];Y=c.mean(2);r=rng('pt');n=noise(h,w,46,r,4)-.5;n2=noise(h,w,14,r,3)-.5;yy,xx=np.mgrid[0:h,0:w].astype(np.float32);u,v=xx/w,yy/h
+        rb=c[...,2]-c[...,0];face=(np.hypot((u-FACE['c'][0])/FACE['r'][0],(v-FACE['c'][1])/FACE['r'][1])<1)
+        skin=cv2.morphologyEx((face&(rb>.10)&(Y>.2)).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((41,41)));skin=cv2.morphologyEx(skin,cv2.MORPH_OPEN,np.ones((15,15)))>0
+        hat=(v<FACE['brim'])&~skin;hair=(~skin)&(~hat)&(v<FACE['chin'])&(np.abs(rb)<.16)&(Y>.22);hair=cv2.morphologyEx(hair.astype(np.uint8),cv2.MORPH_CLOSE,np.ones((21,21)))>0;hair&=~skin&~hat
+        flat=cv2.medianBlur((np.clip(c,0,1)*255).astype(np.uint8),41);flat=cv2.medianBlur(flat,61).astype(np.float32)/255
+        for m in(skin,hair):
+            if m.any(): flat[m]=flat[m]*.25+np.median(c[m],0)*.75
+        F=np.full((h,w),0.,np.float32);F[:]=60+22*v+n*30+n2*6                # coat and rest: flat colour floods last
+        F[hat]=(19+n*8+n2*4)[hat];F[hair]=(14+7*u+n*5)[hair];F[skin]=(11.5+n*5+n2*2)[skin];s.F=F
+        T=np.full((h,w),99.,np.float32)-22*(1-v)+n*22+n2*8-9*(Y<.2)
+        for(x,y,rx,ry,t0) in FACE['parts']:
+            d=np.hypot((u-x)/rx,(v-y)/ry);T=np.where(d<1+n*.5,t0+7*d+6*(u-x)/rx+n2*6+6*(Y>np.median(Y[skin])*.62),T)
+        s.T=np.maximum(T,F+3).astype(np.float32);s.flat=flat;s.line=cv2.dilate(skin.astype(np.uint8),np.ones((5,5)))-cv2.erode(skin.astype(np.uint8),np.ones((3,3)))
+        ang=(np.arctan2(v-FACE['c'][1],u-FACE['c'][0])+np.pi*1.2)%(2*np.pi);s.Lt=2+8*ang/(2*np.pi)
+        al=a[...,3];sh=lambda dx,dy:cv2.warpAffine(al,np.float32([[1,0,dx],[0,1,dy]]),(w,h));s.rimL=cv2.GaussianBlur(np.clip(al-sh(9,5),0,1),(0,0),1.6);s.rimR=cv2.GaussianBlur(np.clip(al-sh(-9,6),0,1),(0,0),1.6)
+        Yb=cv2.GaussianBlur(Y,(0,0),2);s.gx=np.clip(-cv2.Sobel(Yb,cv2.CV_32F,1,0,ksize=5)*.0,0,1);s.wh=(w,h)
+    def draw(s,c,f,cam,lights):
+        g=f-757
+        if g<0: return
+        a=s.a['m'] if f<960 else s.a['look'];a=s.a['shut'] if 900<=f<903 else a;w,h=s.wh;al=a[...,3:]
+        op=ramp(g,0,11);col=np.ones((h,w,3),np.float32)*np.array((.075,.05,.045),np.float32)
+        if g<125:
+            l=(s.line*np.clip(g-s.Lt,0,1)*(1-ramp(g,16,22)))[...,None]*.9;p=np.clip((g-s.F)/1.6,0,1)[...,None];col=col*(1-p)+s.flat*p;col=col*(1-l)+l*np.array((.55,.52,.72),np.float32)
+            p=np.clip((g-s.T)/3.,0,1)[...,None];col=col*(1-p)+a[...,:3]*p
+        else: col=a[...,:3].copy()
+        k=ramp(f,872,892)
+        if k: m=(s.rimL*.8*k)[...,None];col=col*(1-m)+m*np.array((.72,.72,.30),np.float32)
+        for lv,cl in lights:
+            if lv>.02: m=(np.clip(s.rimR*1.1,0,1)*lv)[...,None];col=col*(1-m)+m*np.minimum(cl*1.05+.08,1)
+        p=np.dstack([np.clip(col,0,1),a[...,3]*op]).astype(np.float32);p[...,:3]*=p[...,3:];z=s.WID/w;put(c,p,cam@np.array([[z,0,s.X-s.WID/2],[0,z,s.Y-h*z],[0,0,1.]]))
+FACE=dict(eyes=(.55,.40,.2,.06),c=(.55,.42),r=(.19,.20),brim=.27,chin=.62,parts=[(.60,.45,.07,.07,26),(.50,.39,.08,.05,36),(.65,.39,.06,.05,43),(.55,.34,.16,.04,50),(.58,.53,.09,.04,56),(.55,.45,.20,.20,64),(.5,.15,.35,.12,72)])
+VIL=dict(w=2640)
+def S_B():
+    v=load('village');k=VIL['w']/v.shape[1];S=dict(v=cv2.resize(v,(VIL['w'],int(v.shape[0]*k)),interpolation=cv2.INTER_CUBIC))
+    S['owl']=Sprite('owl',sil('owl',holes=.05),*OWL,892,912,anchor=(.5,.5),early=((.42,.35,.08),(.58,.35,.08)));cr=sil('crowd',tint=(.055,.045,.03));S['crowd']=Sprite('crowd',cr,1750,S['v'].shape[0]+30,1800,752,776,bias=(0,-1))
+    a=cr[...,3];h,w=a.shape;S['cr_rim']=cv2.GaussianBlur(np.clip(a-cv2.warpAffine(a,np.float32([[1,0,0],[0,1,7]]),(w,h)),0,1),(0,0),1.1);S['cr']=S['crowd'];S['pt']=Portrait();return S
+OWL=(2130,470,800)
+CB=Cam((680,*(870,470),1.28),(706,870,470,1.28),(764,1320,740,.80),(800,1320,740,.80),(1025,1320,735,.835))
+FW=np.array([[1,0,430],[0,1,120],[0,0,1.]])
+def B(c,f,S):
+    cam=CB.at(f);v=S['v'];c[:]=cv2.warpAffine(v,cam[:2],(W,H),flags=cv2.INTER_LINEAR if cam[0,0]>.6 else cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE);np.clip(c,0,1,out=c)
+    S['owl'].draw(c,f,cam);g=f-944;L=[]
+    if g>=0:
+        fireworks(c,cam@FW,g);L=[(burst_level(g,i) if g>=BURSTS[i][0] else 0.,hexc(BURSTS[i][4 if i%2 else 3])) for i in range(4)]
+    s=S['crowd'];s.draw(c,f,cam);w=S['cr_rim'].shape[1];u=np.arange(w)/w;z=s.w/w
+    for i,(lv,cl) in enumerate(L):
+        if lv>.03:
+            q=(BURSTS[i][1]+430-(s.x-s.w/2))/s.w;m=S['cr_rim']*np.exp(-((u-q)/.13)**2)[None]*lv*1.1;m=np.clip(m,0,1).astype(np.float32);p=np.dstack([m[...,None]*cl,m]).astype(np.float32);put(c,p,cam@np.array([[z,0,s.x-s.w/2],[0,z,s.y-S['cr_rim'].shape[0]*z],[0,0,1.]]))
+    S['pt'].draw(c,f,cam,L)
+    ribbon(c,cam,f,'1765',1560,430,430,712,762,(236,112,38),(190,66,22),(255,244,232));ribbon(c,cam,f,'FRANÇOIS ANTOINE',1800,860,960,783,866,(214,32,42),(134,20,34))
+
+# ---------------------------------------------------------------- C
+WIND=[(5480,470),(5800,330),(6080,300),(6330,450),(6560,560),(6720,420),(6620,300),(6480,400),(6640,590),(6960,560)]
+def S_C():
+    L=[];ad=L.append
+    ad(Sprite('field',wash('field',fade=edge_fade(l=.03,r=.06,t=.05,b=.03,name='fi')),1020,600,2350,1010,1025,anchor=(.5,.5)))
+    red=stripe('red',[(120,250),(520,330),(900,560),(1300,760),(1800,840),(2500,800),(3200,870)],3300,1150,lambda u:26+60*np.sin(u*7)**2+290*np.clip((u-.34)/.5,0,1)**1.3,hexc('#DE2413'),0,.35)
+    r2=stripe('red2',[(980,260),(1020,420),(1130,640),(1250,740)],3300,1150,lambda u:30+50*u,hexc('#DE2413'),0,.4);al=np.maximum(red[...,3],r2[...,3]);red=np.dstack([np.where((r2[...,3]>red[...,3])[...,None],r2[...,:3],red[...,:3]),al])
+    ad(Sprite('red',red,1800,560,3300,1050,1112,anchor=(.5,.5),bias=(3.2,0)))
+    ad(Sprite('sh1',ink('shepherd'),830,690,430,1058,1078));ad(Sprite('sh2',flipx(ink('shepherd')),1300,480,300,1064,1084));ad(Sprite('hat',ink('hatcrook'),520,560,330,1054,1074));ad(Sprite('sh3',tint(ink('shepherd'),(.8,.95,.85)),1340,960,520,1070,1092))
+    ad(Sprite('abbey',ink('abbey',fade=edge_fade(b=.08,l=.03,r=.03,name='ab')),2720,860,1150,1098,1132,late=((.5,.35,.22),)))
+    ad(Sprite('vio',blob('vio',1500,820,hexc('#6E4F7C'),hexc('#A58AAE'),rough=.6),4320,640,1700,1156,1190,anchor=(.5,.5),bias=(.9,0)))
+    ad(Sprite('point',ink('point',fade=edge_fade(b=.12,name='po')),3700,900,1050,1142,1172,late=((.42,.25,.2),),bias=(.3,-.6)))
+    ad(Sprite('sand',blob('sand',1500,600,hexc('#F6DDA8'),hexc('#FBEBC6')),4060,1010,2100,1148,1172,anchor=(.5,.5)))
+    ad(Sprite('pines',sil('pines',tint=(.71,.88,.965)),4420,960,1550,1180,1204,bias=(0,-1.6)))
+    ad(Sprite('gunmen',sil('gunmen',tint=(.16,.10,.18)),4030,1130,1050,1160,1184))
+    ad(Sprite('forest',wash('forest',fade=edge_fade(l=.05,r=.05,t=.04,b=.05,name='fo')),6100,545,1500,1228,1262,anchor=(.5,.5),bias=(.5,0)))
+    ad(Sprite('seated',ink('seated'),5270,1050,760,1214,1250,twos=True,seeds=14,late=((.5,.15,.15),)))
+    w=[(x-5400,y-150) for x,y in WIND];ad(Sprite('wind',stripe('wind',w,1650,620,lambda u:12+58*np.sin(np.pi*min(1,u*1.2))**1.3 if u<.83 else 12+50*(1-u),(.70,.82,.84),3,.3,.93),5400,150,1650,1254,1286,anchor=(0,0),bias=(1.,0)))
+    ad(Sprite('musket',ink('musket'),7300,480,1300,1305,1326,anchor=(.5,.5),bias=(.8,0)))
+    ad(Sprite('ball',ink('ball'),7300,960,430,1329,1342))
+    return L
+CC=Cam((1026,1010,600,1.0),(1062,1010,600,1.0),(1120,2620,570,.98),(1142,2620,570,.98),(1180,3930,600,.92),(1204,3930,600,.92),(1244,5400,560,.97),(1256,5460,560,.97),(1296,5960,555,.98),(1322,7240,555,1.0),(1391,7300,560,1.10))
+def C(c,f,S):
+    cam=CC.at(f);c[:]=lay_paper(P2,cam)
+    for s in S: s.draw(c,f,cam)
+    if f>=1264: leaves(c,cam,f,WIND,1264,95)
+    if f>=1182:
+        r=rng('birds')
+        for i in range(9):
+            t=f-1184-i*2
+            if t>0:
+                x,y=4500+r.uniform(-250,260)+t*2.2,300+r.uniform(-90,80)-t*.7;q=np.array([(x-17,y-9+5*np.sin(f/2.2+i)),(x-6,y-3),(x,y+3),(x+6,y-3),(x+17,y-9+5*np.sin(f/2.2+i))]);poly(c,(cam[:2,:2]@q.T).T+cam[:2,2],3.2,(.12,.09,.1),1)
+    ribbon(c,cam,f,'ABBEY OF CHAZES',2720,190,900,1134,1172,(52,191,244),(42,110,190))
+P2=paper('p2',(.875,.965,.995))
+def S_E(): return cv2.resize(load('eye'),(2200,int(2200*load('eye').shape[0]/load('eye').shape[1])),interpolation=cv2.INTER_CUBIC)
+def E(c,f,S):
+    z=1+.05*(f-1392)/48;h,w=S.shape[:2];c[:]=np.clip(cv2.warpAffine(S,np.array([[z,0,W/2-w/2*z],[0,z,H/2-h/2*z]]),(W,H),flags=cv2.INTER_LINEAR),0,1)
+SEG=[(0,97,build_title,title),(97,680,S_A,A),(680,1026,S_B,B),(1026,1392,S_C,C),(1392,N,S_E,E)]
+_S={}
+def frame(f):
+    a,b,bd,dr=next(s for s in SEG if s[0]<=f<s[1])
+    if a not in _S: _S[a]=bd()
+    c=np.zeros((H,W,3),np.float32);dr(c,f,_S[a]);return (np.clip(c,0,1)*255+.5).astype(np.uint8)
+if __name__=='__main__':
+    # film.py still out.jpg cols width f f f ...   |   film.py part out.mp4 a b
+    if sys.argv[1]=='still':
+        T=[]
+        for f in map(int,sys.argv[5:]):
+            i=cv2.resize(frame(f),(int(sys.argv[4]),int(int(sys.argv[4])*9/16)),interpolation=cv2.INTER_AREA);cv2.putText(i,str(f),(5,18),0,.55,(0,0,255),2);T.append(i)
+        n=int(sys.argv[3])
+        while len(T)%n:T.append(T[0]*0)
+        cv2.imwrite(sys.argv[2],np.vstack([np.hstack(T[i:i+n]) for i in range(0,len(T),n)]),[1,88])
+    else:
+        import subprocess;a,b=int(sys.argv[3]),int(sys.argv[4]);p=subprocess.Popen(f'ffmpeg -y -v error -f rawvideo -pix_fmt bgr24 -s {W}x{H} -r 24 -i - -an -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -threads 1 {sys.argv[2]}'.split(),stdin=subprocess.PIPE)
+        for f in range(a,b): p.stdin.write(frame(f).tobytes())
+        p.stdin.close();sys.exit(p.wait())
