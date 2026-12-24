@@ -6,6 +6,8 @@ INK = ("Hand-drawn 2D editorial illustration for a historical animated documenta
        "few details, small detailed eyes with heavy bags, long nose and heavy brows, weathered dusty pink-brown skin, natural head size, not cute. ")
 NIGHT = ("Hand-painted 2D editorial illustration, flat gouache shapes with soft edges, no black outlines, moonlit night palette of near-black, "
          "slate and dark teal, visible brush texture. ")
+OBJ = ("Hand-drawn 2D editorial illustration of an object, still life, no people, no faces, black ink brush outline with varying thick-and-thin line, "
+       "flat muted watercolour wash fills with mottled edges, one shadow tone, few details. ")
 SIL = "Solid pure black silhouette, hand-cut brushy ink edges, no interior detail, flat 2D illustration. "
 # id: (width, height, prompt, reference id or None, seed)
 A = {
@@ -42,16 +44,17 @@ A = {
  # --- passage C: victims, abbey, hunt, musket
  'field': (1536,768, "Hand-painted watercolour illustration of a pale grey-green windswept meadow on a low hill seen from above, loose dry-brush grass strokes, soft ragged edges fading out, no people, no buildings, no sky, "+PAPER, None, 50),
  'shepherd': (1024,640, INK+"A shepherd woman lying face down asleep-still on the ground, seen from above, small, mauve dress and dark shawl, one arm stretched forward, face hidden, no blood, no wound, "+PAPER, None, 51),
- 'hatcrook': (896,640, INK+"A fallen brown felt hat, a broken wooden shepherd's crook and one empty shoe lying on the ground, "+PAPER, None, 52),
+ 'hatcrook': (896,640, OBJ+"A crumpled wide felt peasant hat lying on its side next to a long wooden shepherd's crook with a curved hook end, broken in two, "+PAPER, None, 152),
  'abbey': (1152,832, INK+"A small medieval French Romanesque abbey church in dark red-brown stone with one square bell tower and pointed roof, low side buildings, on a rounded sage green hill, "+PAPER, None, 53),
  'point': (1152,1024, INK+"The same old French royal gun-bearer, waist-up, furious, shouting with open mouth and teeth, one straight arm thrown out to the right pointing with index finger, grey curls, navy tricorn hat with thick gold braid making a U shape, red collar, cream and gold striped waistcoat, slate navy coat with gold seams, "+PAPER, 'antoine', 54),
  'gunmen': (1152,832, SIL+"Nine tiny scattered 18th century gunmen seen from slightly above, in tricorn hats, aiming muskets to the right, kneeling, standing, walking, one riding a horse, well separated from each other, "+PAPER, None, 55),
  'pines': (1536,704, SIL+"A dense row of simple spiky pine trees of different heights along the bottom, "+PAPER, None, 56),
  'seated': (832,1024, INK+"An old French royal gun-bearer sitting on a brown rock seen from behind in three-quarter back view facing right, waiting, long flintlock musket resting upright across his lap, grey curls, slate navy tricorn hat with gold braid, slate navy coat with gold seams, white breeches, black boots, full body, "+PAPER, None, 57),
+ 'seated2': (832,1024, "Identical picture, but remove the brown wooden gun stock that sticks out behind his back at the left side. He holds only one musket, in front of him. Change nothing else.", 'seated', 157),
  'forest': (1280,960, "Hand-painted watercolour and ink illustration of a dark forest edge with crooked bare brown trunks, olive canopy, black depth between the trees, a brown path winding out toward us at the bottom, ragged brush edges fading into white on every side, no people, no animals, "+PAPER, None, 58),
- 'musket': (1280,640, INK+"One long 18th century flintlock musket lying diagonally, brown walnut stock on the left, steel lock and iron barrel pointing to the lower right, whole weapon visible, "+PAPER, None, 59),
-  'eye': (1536,864, NIGHT+"Extreme close-up of one wide open eye of an old weathered man, filling the picture, dark blue-grey iris with a tiny black wolf silhouette with white eyes reflected in it, dusty red-pink skin with painted wrinkles, thick black upper lash line, brown-red lid lines, heavy grey eyebrow, thin teal rim light, no text", None, 61),
- 'ball': (640,640, INK+"One round grey lead musket ball beside three small heaps of black gunpowder, "+PAPER, None, 60),
+ 'musket': (1280,640, OBJ+"One very long, perfectly straight 18th century flintlock infantry musket, side view, lying horizontally across the whole picture, thin and elegant: walnut shoulder stock at the left end, small flintlock mechanism one third along, very long slim iron barrel with ramrod to the right end, "+PAPER, None, 159),
+ 'eye': (1536,864, NIGHT+"Extreme close-up of one single wide open eye of a 70-year-old weathered man, filling the picture from edge to edge, plain dark blue-grey iris with a large black pupil, short sparse lashes, no make-up, deep painted wrinkles and heavy eye bag, dusty red-pink skin, thick bushy grey eyebrow, cold teal rim light along the brow, no text", None, 161),
+ 'ball': (640,640, OBJ+"One round grey lead musket ball in the middle of a small heap of black gunpowder, "+PAPER, None, 160),
 }
 
 A={k:(int(w*.84)//16*16,int(h*.84)//16*16,*r) for k,(w,h,*r) in A.items()}

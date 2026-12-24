@@ -160,21 +160,36 @@ def B(c,f,S):
 
 # ---------------------------------------------------------------- C
 WIND=[(5480,470),(5800,330),(6080,300),(6330,450),(6560,560),(6720,420),(6620,300),(6480,400),(6640,590),(6960,560)]
+def troop():
+    """The gunmen, one by one, all aiming right, each with a long cast shadow."""
+    a=sil('gunmen',tint=(.16,.10,.18));m=cv2.dilate((a[...,3]>.4).astype(np.uint8),np.ones((7,7)));n,l,st,_=cv2.connectedComponentsWithStats(m);h,w=m.shape
+    P=[(*st[j,:4],l==j) for j in range(1,n) if st[j,4]>900];P.sort(key=lambda p:(round(p[1]/h*4),p[0]));o=np.zeros((700,1500,4),np.float32)
+    S=[(560,260,130),(765,185,120),(960,275,140),(1190,200,130),(370,500,205),(700,570,230),(1120,500,285)]
+    for (x,y,ww,hh,k),(X,Y,z) in zip(P,S):
+        b=a[y:y+hh,x:x+ww].copy();b[...,3]*=k[y:y+hh,x:x+ww];u=(b[...,3]*(np.arange(hh)[:,None]<hh*.45)).sum(0);c=(u*np.arange(ww)).sum()/max(u.sum(),1)
+        top=b[:max(3,int(hh*.5)),:,3];tip=np.nonzero(top.max(0)>.5)[0];f=np.nonzero(b[...,3].max(1)>.5)[0]
+        if x/w>.60 and (y/h<.25 or y/h>.6): b=b[:,::-1].copy()
+        q=z/hh;sh=b[::-1].copy();sh[...,:3]=np.array((.42,.30,.38));H2=int(hh*1.0);A=np.float32([[1,.9,0],[0,.55,0]]);sh[...,3]*=.55;sh=cv2.warpAffine(sh,A,(int(ww+hh*.95),H2));t=sh.shape[1]
+        ov(o,sh,X+(t-ww)*q/2,Y+H2*q/2-4,t*q);ov(o,b,X,Y-hh*q/2,ww*q)
+    return o
 def S_C():
     L=[];ad=L.append
     ad(Sprite('field',wash('field',fade=edge_fade(l=.03,r=.06,t=.05,b=.03,name='fi')),1020,600,2350,1010,1025,anchor=(.5,.5)))
-    red=stripe('red',[(120,250),(520,330),(900,560),(1300,760),(1800,840),(2500,800),(3200,870)],3300,1150,lambda u:26+60*np.sin(u*7)**2+290*np.clip((u-.34)/.5,0,1)**1.3,hexc('#DE2413'),0,.35)
-    r2=stripe('red2',[(980,260),(1020,420),(1130,640),(1250,740)],3300,1150,lambda u:30+50*u,hexc('#DE2413'),0,.4);al=np.maximum(red[...,3],r2[...,3]);red=np.dstack([np.where((r2[...,3]>red[...,3])[...,None],r2[...,:3],red[...,:3]),al])
+    red=stripe('red',[(120,250),(520,330),(900,560),(1300,760),(1800,840),(2500,800),(3200,870)],3300,1150,lambda u:4+22*min(1,u*9)+60*min(1,u*6)*np.sin(u*7)**2+290*np.clip((u-.34)/.5,0,1)**1.3,hexc('#DE2413'),0,.35)
+    r2=stripe('red2',[(980,260),(1020,420),(1130,640),(1250,740)],3300,1150,lambda u:4+90*u,hexc('#DE2413'),0,.4);al=np.maximum(red[...,3],r2[...,3]);red=np.dstack([np.where((r2[...,3]>red[...,3])[...,None],r2[...,:3],red[...,:3]),al])
+    red[...,3]*=edge_fade(r=.16,name='re')(*red.shape[:2])
     ad(Sprite('red',red,1800,560,3300,1050,1112,anchor=(.5,.5),bias=(3.2,0)))
     ad(Sprite('sh1',ink('shepherd'),830,690,430,1058,1078));ad(Sprite('sh2',flipx(ink('shepherd')),1300,480,300,1064,1084));ad(Sprite('hat',ink('hatcrook'),520,560,330,1054,1074));ad(Sprite('sh3',tint(ink('shepherd'),(.8,.95,.85)),1340,960,520,1070,1092))
     ad(Sprite('abbey',ink('abbey',fade=edge_fade(b=.08,l=.03,r=.03,name='ab')),2720,860,1150,1098,1132,late=((.5,.35,.22),)))
     ad(Sprite('vio',blob('vio',1500,820,hexc('#6E4F7C'),hexc('#A58AAE'),rough=.6),4320,640,1700,1156,1190,anchor=(.5,.5),bias=(.9,0)))
     ad(Sprite('point',ink('point',fade=edge_fade(b=.12,name='po')),3700,900,1050,1142,1172,late=((.42,.25,.2),),bias=(.3,-.6)))
     ad(Sprite('sand',blob('sand',1500,600,hexc('#F6DDA8'),hexc('#FBEBC6')),4060,1010,2100,1148,1172,anchor=(.5,.5)))
-    ad(Sprite('pines',sil('pines',tint=(.71,.88,.965)),4420,960,1550,1180,1204,bias=(0,-1.6)))
-    ad(Sprite('gunmen',sil('gunmen',tint=(.16,.10,.18)),4030,1130,1050,1160,1184))
-    ad(Sprite('forest',wash('forest',fade=edge_fade(l=.05,r=.05,t=.04,b=.05,name='fo')),6100,545,1500,1228,1262,anchor=(.5,.5),bias=(.5,0)))
-    ad(Sprite('seated',ink('seated'),5270,1050,760,1214,1250,twos=True,seeds=14,late=((.5,.15,.15),)))
+    p=sil('pines',tint=(.80,.93,.985));k=1550/p.shape[1];v=L[[q.name for q in L].index('vio')].then[0][1][0][...,3];q=1700/1500   # paper-coloured pines exist only inside the violet
+    p[...,3]*=cv2.warpAffine(v,np.array([[k/q,0,(4420-775-(4320-850))/q],[0,k/q,(960-p.shape[0]*k-(640-820*q/2))/q]]),(p.shape[1],p.shape[0]),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP)
+    ad(Sprite('pines',p,4420,960,1550,1180,1204,bias=(0,-1.6)))
+    ad(Sprite('gunmen',troop(),4420,1060,1450,1160,1184))
+    ad(Sprite('forest',wash('forest',soft=1.2,fade=edge_fade(l=.05,r=.05,t=.04,b=.05,name='fo')),6100,545,1500,1228,1262,anchor=(.5,.5),bias=(.5,0)))
+    ad(Sprite('seated',ink('seated2'),5270,1050,760,1214,1250,twos=True,seeds=14,late=((.5,.15,.15),)))
     w=[(x-5400,y-150) for x,y in WIND];ad(Sprite('wind',stripe('wind',w,1650,620,lambda u:12+58*np.sin(np.pi*min(1,u*1.2))**1.3 if u<.83 else 12+50*(1-u),(.70,.82,.84),3,.3,.93),5400,150,1650,1254,1286,anchor=(0,0),bias=(1.,0)))
     ad(Sprite('musket',ink('musket'),7300,480,1300,1305,1326,anchor=(.5,.5),bias=(.8,0)))
     ad(Sprite('ball',ink('ball'),7300,960,430,1329,1342))
@@ -190,7 +205,7 @@ def C(c,f,S):
             t=f-1184-i*2
             if t>0:
                 x,y=4500+r.uniform(-250,260)+t*2.2,300+r.uniform(-90,80)-t*.7;q=np.array([(x-17,y-9+5*np.sin(f/2.2+i)),(x-6,y-3),(x,y+3),(x+6,y-3),(x+17,y-9+5*np.sin(f/2.2+i))]);poly(c,(cam[:2,:2]@q.T).T+cam[:2,2],3.2,(.12,.09,.1),1)
-    ribbon(c,cam,f,'ABBEY OF CHAZES',2720,190,900,1134,1172,(52,191,244),(42,110,190))
+    ribbon(c,cam,f,'ABBEY OF CHAZES',2720,1000,860,1134,1172,(52,191,244),(42,110,190))
 P2=paper('p2',(.875,.965,.995))
 def S_E(): return cv2.resize(load('eye'),(2200,int(2200*load('eye').shape[0]/load('eye').shape[1])),interpolation=cv2.INTER_CUBIC)
 def E(c,f,S):
