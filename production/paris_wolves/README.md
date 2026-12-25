@@ -1,4 +1,4 @@
-# Paris Wolves – opening minute (0:00–1:01 of the voiceover)
+# Paris Wolves – opening minute (0:00–1:01.5 of the voiceover)
 
 - `art.py` picture list (prompt, size, seed, reference) · `art/` the painted pictures
 - `paris.py` the timeline: one painted world, camera keys, cues in frames at 24 fps

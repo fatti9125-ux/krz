@@ -1,11 +1,11 @@
-"""Paris Wolves, opening minute: 1476 frames (61.5 s) at 24 fps, cut to the original voiceover.
+"""Paris Wolves, opening minute: 1500 frames (62.5 s) at 24 fps, cut to the original voiceover.
 One persistent painted world, no hard cuts. Fifteen ideas, fifteen different places. Frame numbers follow vo/words.json."""
 import os,sys
 D=os.path.dirname(os.path.abspath(__file__));os.environ.setdefault('KRZ_RAW',f'{D}/art');sys.path.insert(1,f'{D}/../gevaudan_sample')
 from fx import *
 from film import ov,flipx,pm,tint
 import fx,film
-N=1476;Pp=paper('paris',(.885,.945,.975))
+N=1500;Pp=paper('paris',(.885,.945,.975))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
 mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
 def bump(f,a,b,c,d): return ramp(f,a,b)*(1-ramp(f,c,d))
@@ -132,7 +132,7 @@ def edged(k,e,g,a=None):
 K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8800,815,.92),(524,8800,815,.92),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(726,12500,690,1.12),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1184,RX,RY,.92),(1236,RX,RY,.92),(1284,RX,RY,1.02),(1318,TX,TY+100,.90),(1408,TX,TY+130,.97))
 CAM=Cam(*K)
 def stones(c,cam,f):
-    for t,x,y,vx,vy,s in((1078,20560,560,44,-13,34),(1086,21170,800,42,-16,26),(1092,20560,600,47,-8,30),(1098,21170,820,45,-12,22),(1106,20560,560,46,-15,36)):
+    for t,x,y,vx,vy,s in((1078,20470,370,46,-5,34),(1086,21170,800,42,-16,26),(1092,20470,385,48,-3,30),(1098,21170,820,45,-12,22),(1106,20470,370,47,-6,36)):
         a=f-t
         if 0<=a<34:
             X,Y=x+vx*a,y+vy*a+.75*a*a;r=rng(f'st{t}');q=np.linspace(0,2*np.pi,9)[:-1]+a*.35;P=np.stack([X+s*np.cos(q)*(1+.18*np.sin(q*2+t)),Y+s*.8*np.sin(q)],1);T=lambda P:(cam[:2,:2]@P.T).T+cam[:2,2]
