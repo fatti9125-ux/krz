@@ -6,7 +6,7 @@ import full
 from sfx import S
 R=48000;f=lambda n:n/24.
 OPEN=[('murmur',0.,.42,-.2),('steps',.6,.35,.3),('wind',3.6,.4),('swish',7.4,.5),('squeak',7.5,.35),('thud',8.35,.55),('heart',11.3,.5),('prowl',12.6,.5),('prowl',14.8,.6),('wind',16.8,.3),('prowl',19.3,.8),('prowl',21.0,.5),('swish',23.1,.3),
- ('whisper',26.2,.6),('boom',28.0,.55),('heart',28.9,.5),('wind',30.9,.45),('prowl',31.6,.6),('howl',33.0,.55,.5),('flame',35.9,.6)]
+ ('whisper',26.2,.6),('boom',28.0,.55),('heart',28.9,.5),('wind',30.9,.45),('prowl',31.6,.6),('wind',32.6,.4),('flame',35.9,.6)]
 OPEN+=[('snuff',f(884+k*4),.32,((k*7)%10-5)/9) for k in range(10)]
 OPEN+=[('bell',f(945)+.3125+1.25*k,g) for k,g in enumerate((1.7,1.5,1.0))]+[('bell',f(945)+.9375+1.25*k,g) for k,g in enumerate((.95,.7))]
 OPEN+=[('march',41.6,.55),('march',43.4,.5),('clang',43.2,.5,-.3),('shout',43.8,.4),('swish',f(1077),.55,-.5),('swish',f(1085),.5,.5),('crack',f(1096),.5,.4),('crack',f(1104),.5,-.4),('swish',f(1092),.4),('crack',f(1118),.4,.3),('snarl',47.3,.8,-.3),('bark',48.0,.7,.3),('snarl',48.6,.75),('runcrowd',48.6,.4),
