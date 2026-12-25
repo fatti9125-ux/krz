@@ -130,10 +130,15 @@ def near_guide(k,p):
     """Keep only what lies on the drawn pose: painted ground shadows and stray lines would flicker from step to step."""
     g=cv2.imread(f'{fx.RAW}/guide/{k}.png')
     if k[:2] not in('kg','ms','ww','lg','hg','kw','mc','ox') or g is None: return p
-    m=(g.min(2)<235).astype(np.uint8);r=13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]=0   # reaches less far below the feet
+    m=(cv2.medianBlur(g.min(2),5)<252).astype(np.uint8);r=13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]=0   # reaches less far below the feet
     if p.shape[:2]!=m.shape: m=cv2.resize(m,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_NEAREST)
     i=cv2.imread(f'{fx.RAW}/{k}.png').astype(np.float32)/255;s_=cv2.GaussianBlur(cv2.erode(m,np.ones((19,19))).astype(np.float32),(0,0),1.2)[...,None]   # white cloth is not paper
-    if i.shape[:2]==p.shape[:2]: p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_
+    if i.shape[:2]==p.shape[:2]:
+        p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_;n,l,st,_=cv2.connectedComponentsWithStats((p[...,3]<.6).astype(np.uint8),connectivity=4);h_=np.zeros(n,np.uint8);H_,W_=l.shape
+        for j in range(1,n):
+            x,y,w,h,q=st[j]
+            if x>0 and y>0 and x+w<W_ and y+h<H_ and (q<40 or m[l==j].mean()>.6): h_[j]=1
+        s_=cv2.GaussianBlur(cv2.dilate(h_[l],np.ones((5,5))).astype(np.float32),(0,0),.7)[...,None];p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_
     return p*cv2.GaussianBlur(cv2.dilate(m,K).astype(np.float32),(0,0),1.2)[...,None]
 @functools.lru_cache(16)
 def cycle(kind):
