@@ -188,7 +188,7 @@ def _(): return [BG('#4B3A4E','#9C829C',t=387.7),P('scribefear',0,540,900,388.0,
 @scene(391.6,[('quill',392.4,.4),('quill',395.2,.4),('snarl',399.2,.6),('sheep',401.4,.45)],cam=(0,0,1.0,0,0,1.05),go=(1,0))
 def _():
     c_=(.16,.12,.20);e=None
-    return [BG('#EADFC2','#F6F0DF',t=391.6,w=2500),MG(Text('"So eager for human flesh...',0,-330,92,F(393.6),col=c_,edge=e,per=1.6),Text('they attack the SHEPHERD',0,-190,92,F(399.0),col=RED,edge=e,per=1.),Text('and leave the animals alone."',0,-60,92,F(400.6),col=c_,edge=e,per=1.)),P('crook',-300,440,960,399.6,live=0),P('lamb',600,430,400,401.2)]
+    return [BG('#EADFC2','#F6F0DF',t=391.6,w=2500),MG(Text('"So eager for human flesh...',0,-330,92,F(393.6),col=c_,edge=e,per=1.6),Text('they attack the SHEPHERD',0,-190,92,F(399.0),col=RED,edge=e,per=1.),Text('and leave the animals alone."',0,-60,92,F(400.6),col=c_,edge=e,per=1.)),P('crook',-330,440,900,399.6,live=0),P('lamb',590,440,620,401.2)]
 @scene(403.2,[('tick',404.0+i*.28,.35) for i in range(7)]+[('stamp',409.9,.6)],cam=(0,0,1.0,0,0,1.05),go=(1,1))
 def _():
     L=[]
