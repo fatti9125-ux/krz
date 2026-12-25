@@ -86,7 +86,7 @@ def world():
     # 5 thin wolf
     S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C);S('thin',ink('thin'),7020,1500,1330,340,392,late=((.50,.45,.16),(.62,.45,.12)))
     # 6 Courtaud
-    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud'),8900,1370,1720,462,500,late=((.2,.25,.12),))
+    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud2'),8900,1370,1720,462,500,late=((.2,.25,.12),))
     # 7 gossip
     S('ros',blob('ros',1400,950,hexc('#E7A79B'),hexc('#F3D3C2'),rough=.6),10880,900,1500,606,630,**C);S('gossip',ink('gossip',fade=edge_fade(b=.10,name='go')),10880,1300,1180,612,640,late=((.35,.3,.15),(.6,.3,.15)))
     # 8 face out of the dark
@@ -188,18 +188,20 @@ def bubble(c,X,Y,s,a,col):
     for i in(-1,0,1): blobpoly(c,np.stack([X+i*s*.5+s*.13*np.cos(q),Y+s*.13*np.sin(q)],1),(1,1,1),a)
 WALLP=blob('wallp',1500,1000,hexc('#F2C14B'),hexc('#F7DD93'),rough=.55)
 def finale(c,f):
-    a,(x,y,w,h)=PH;u=ramp(f,1410,1446);z1=1.06;z0=.50+.02*ramp(f,1446,1476);z=np.exp(np.log(z1)*(1-u)+np.log(z0)*u);cx,cy=W/2,H/2+20*u
-    o=lay_paper(paper2(),np.eye(3)).copy();bl=pm(WALLP);k=2300/bl.shape[1]*(1.25-.25*u);put(o,bl,mv(W/2,H/2)@np.diag([k,k,1.])@mv(-bl.shape[1]/2,-bl.shape[0]/2))
-    s=z*max(1.,(h/w)/(H/W));sw,sh=W*z,H*z;M=np.array([[z,0,cx-W/2*z],[0,z,cy-H/2*z]]);v=cv2.warpAffine(np.dstack([c,np.ones((H,W),np.float32)]),M,(W,H),flags=cv2.INTER_AREA if z<.7 else cv2.INTER_LINEAR);o=o*(1-v[...,3:])+v[...,:3]
-    # player bar inside the screen
-    g=ramp(f,1424,1436)
+    """The painted world turns out to be a vertical clip on somebody's phone."""
+    a,(x,y,w,h)=PH;u=ramp(f,1409,1444);k=np.exp(np.log(2300/w)*(1-u)+np.log((900+16*ramp(f,1444,1476))/h)*u);z=1.0-.17*u;cx,cy=W/2,H/2-6*u
+    o=lay_paper(paper2(),np.eye(3)).copy();bl=pm(WALLP);q=2300/bl.shape[1]*(1.25-.25*u);put(o,bl,mv(W/2,H/2)@np.diag([q,q,1.])@mv(-bl.shape[1]/2,-bl.shape[0]/2))
+    sw,sh=w*k,h*k;v=cv2.warpAffine(c,np.array([[z,0,cx-W/2*z],[0,z,cy-H/2*z]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);m=np.zeros((H,W),np.float32)
+    m[max(0,int(cy-sh/2-4)):int(cy+sh/2+4),max(0,int(cx-sw/2-4)):int(cx+sw/2+4)]=1;o=o*(1-m[...,None])+v*m[...,None]
+    g=ramp(f,1426,1438)
     if g>0:
-        Y=cy+sh*.41;X0,X1=cx-sw*.42,cx+sw*.42;poly(o,[(X0,Y),(X1,Y)],7*z/.5,(.8,.8,.8),.55*g);m=X0+(X1-X0)*(.42+.05*(f-1424)/52);poly(o,[(X0,Y),(m,Y)],7*z/.5,(.16,.12,.88),g);q=np.linspace(0,6.28,20);blobpoly(o,np.stack([m+11*np.cos(q),Y+11*np.sin(q)],1),(.16,.12,.88),g)
-    kx=sw*1.012/w;ky=sh*1.02/h;put(o,a,np.array([[kx,0,cx-(x+w/2)*kx],[0,ky,cy-(y+h/2)*ky],[0,0,1.]]))
+        Y=cy+sh*.455;X0,X1=cx-sw*.44,cx+sw*.44;poly(o,[(X0,Y),(X1,Y)],6,(.85,.85,.85),.6*g);e=X0+(X1-X0)*(.36+.10*(f-1426)/50);poly(o,[(X0,Y),(e,Y)],6,(.16,.12,.88),g);t=np.linspace(0,6.28,20);blobpoly(o,np.stack([e+10*np.cos(t),Y+10*np.sin(t)],1),(.16,.12,.88),g)
+        heart(o,cx+sw*.38,cy+sh*.12,24*(1+.35*bump(f,1448,1451,1451,1456)),g,(.24,.18,.90) if f>=1449 else (.96,.96,.96));bubble(o,cx+sw*.38,cy+sh*.23,20,g,(.80,.55,.20))
+    put(o,a,np.array([[k,0,cx-(x+w/2)*k],[0,k,cy-(y+h/2)*k],[0,0,1.]]))
     r=rng('like')
-    for i in range(13):
-        t=1446+i*2.2;b=(f-t)/26;px,sd=cx+sw*(.12+.36*r.random()),r.random()
-        if b>0: (heart if i%3 else lambda *A:bubble(*A,col=(.78,.52,.16)))(o,px+22*np.sin(b*5+sd*6),cy-sh*.30-b*330,(26+16*sd)*min(1,b*6),float(np.clip(1.5-b*.9,0,1)))
+    for i in range(14):
+        t=1447+i*2.0;b=(f-t)/26;px,sd=cx+sw*.38+r.uniform(-30,330),r.random()
+        if b>0: (heart if i%3 else lambda *A:bubble(*A,col=(.78,.52,.16)))(o,px+26*np.sin(b*5+sd*6),cy+sh*.06-b*420,(24+18*sd)*min(1,b*6),float(np.clip(1.5-b*.9,0,1)))
     return o
 @functools.lru_cache(1)
 def paper2(): return paper('desk',(.90,.95,.985))
@@ -209,6 +211,6 @@ def frame(f):
     c=scene(f,c0)
     for i in range(1,n): c+=scene(f,c0+(c1-c0)*.5*i/(n-1))
     c=np.clip(c/n,0,1)
-    if f>=1410: c=finale(c,f)
+    if f>=1409: c=finale(c,f)
     return (np.clip(c,0,1)*255+.5).astype(np.uint8)
 if __name__=='__main__': film.frame=frame;film.main(sys.argv)
