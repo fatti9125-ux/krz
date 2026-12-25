@@ -155,6 +155,7 @@ def cycle(kind):
         if kind[1]=='m': L=[np.dstack([np.ones(p.shape[:2]+(3,),np.float32)*np.array((.09,.06,.07),np.float32)*p[...,3:],p[...,3]]) for p in L]
         return L,1300,1
     n=[f'{kind}{i}' for i in range(8)]
+    if kind=='cw': n=n[4:]*2                                                   # the four evenly toned steps serve both legs
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n) and os.path.exists(f'{fx.RAW}/guide/{n[0]}.png'): n=[f'guide/{k}' for k in n];MISSING.add(kind)
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
