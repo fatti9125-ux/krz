@@ -1,12 +1,19 @@
-# Paris Wolves – opening minute (0:00–1:01.5 of the voiceover)
+# Paris Wolves – the whole film (14:43)
 
-- `art.py` picture list (prompt, size, seed, reference) · `art/` the painted pictures
-- `paris.py` the timeline: one painted world, camera keys, cues in frames at 24 fps
-- `vo/` original voiceover for this minute, word times, full transcript
-- `render.sh OUT.mp4` renders and muxes · result: `../output/Paris_Wolves_opening_60s.mp4`
+Painted-history animation cut to the user's own voiceover, 1920x1080, 24 fps.
 
-Preview stills: `python3 paris.py still out.jpg 4 640 45 125 318`.
+- `art.py`, `art2.py` picture list (prompt, size, seed, reference) · `art/` the painted pictures
+- `paris.py` the opening minute · `scenes1.py` 1:01–7:38 · `scenes2.py` 7:39–14:43 · `full.py` joins them
+- `show.py` scene engine: ink reveals, camera, breathing, acting, walk and run cycles, labels, tilting scale
+- `blink.py` + `eyes.py` eyelids and eye positions · `cuts.json` see-through gaps in the cut-outs
+- `wolfrig.py`, `manrig.py` jointed guides for the walk/run drawings (`rg` gallop, `rw` walk, `mw` man walking, `mr` running)
+- `mg.py` motion graphics: maps, counters, grids, calendars, timeline, graphs, brush titles
+- `sfx.py` sound effects (made in code, plus three public-domain recordings) · `mix.py` places them under the voice
+- `vo/` voiceover, word times, transcript
+
+Render: `sh render_full.sh VO.wav OUT.mp4` (48 kHz mono WAV). It works in 24 resumable pieces, about 40 minutes on four cores.
+Stills: `python3 full.py still out.jpg 4 640 2500 9000` (frame numbers at 24 fps).
 New or changed pictures: `KRZ_ARTDIR=$PWD KRZ_RAW=$PWD/art python3 ../gevaudan_sample/gen.py encode`, then `paint [ids]`.
 The shared toolkit (engine, effects, picture generator) is in `../gevaudan_sample`.
 
-The voice is the user's own recording. No music or sound effects were added.
+`render.sh` renders only the opening minute, without sound effects. No music is used.
