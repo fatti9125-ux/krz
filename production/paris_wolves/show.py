@@ -20,6 +20,7 @@ def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None,box=False):
     fd=edge_fade(name=k,**dict(fade)) if fade else None
     if kind=='full': i=load(k);a=np.dstack([i,edge_fade(name=k,**(dict(fade) if fade else dict(l=.05,r=.05,t=.04,b=.05)))(*i.shape[:2])]).astype(np.float32);return a
     a=sil(k,tint=tint) if kind=='sil' else autocut(k,cut,fd)
+    if kind=='ink': n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(np.uint8));ok=st[:,4]>.012*st[1:,4].max();ok[0]=True;a=a.copy();a[...,3]*=ok[l]
     ys,xs=np.nonzero(a[...,3]>.4);p=6;y0,x0=max(ys.min()-p,0),max(xs.min()-p,0);return (x0,y0,a.shape[1]) if box else a[y0:ys.max()+p,x0:xs.max()+p]
 def autocut(k,cut=(),fade=None,small=.0012):
     """ink() plus removal of enclosed pure-paper windows (between limbs); given points are always cut, `cut=0` keeps all."""
@@ -53,6 +54,19 @@ class Pic(Sprite):
         if s.eyes and f>=s.t_on and not (s.end and f>=s.end) and not any(f>=k for k,_ in s.then[1:]):
             for j,(x,y,p) in enumerate(blink.patches(s.key)):
                 if blink.shut(s.bt+str(j),f): k=s.w/s.aw;A=cam@s.matrix(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]]);A=A@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(x-s.bx[0],y-s.bx[1]);put(c,p,A)
+def spot(k,x,y,w,u,v,flip=False,kind='ink'):
+    """Scene position of point (u,v) of the raw picture k when it is placed with P(k,x,y,w)."""
+    if STUB or not os.path.exists(f'{fx.RAW}/{k}.png'): return x,y-w/3
+    a=art(k,kind);x0,y0,W0=art(k,kind,box=True);i=load(k);h0,w0=i.shape[:2];q=w/a.shape[1];X=(u*w0-x0)*q
+    return x-w/2+(w-X if flip else X),y-a.shape[0]*q+(v*h0-y0)*q
+class Page:
+    """Draws a motion graphic made for a 1000x1000 square onto a tilted page: corners top-left, top-right, bottom-left."""
+    def __init__(s,it,tl,trr,bl): s.i=it;s.A=np.array([[ (trr[0]-tl[0])/1000,(bl[0]-tl[0])/1000,O[0]+tl[0]],[(trr[1]-tl[1])/1000,(bl[1]-tl[1])/1000,O[1]+tl[1]],[0,0,1.]]);s.sfx=[]
+    def draw(s,c,f,cam):
+        T=cam@s.A;z=np.sqrt(abs(np.linalg.det(T[:2,:2])));L=s.i.L;n=np.clip((f-s.i.on)/(s.i.end-s.i.on),0,1)*len(L)
+        for j,P_ in enumerate(L):
+            if j>=n: break
+            m=max(2,int(len(P_)*min(1,n-j)));poly(c,tr(T,P_[:m]),max(1.6,3.2*np.hypot(cam[0,0],cam[1,0])),s.i.col,.85)
 # actions (matrix as a function of frame)
 def swing(t,amp=.2,per=1.2,dy=-1.,decay=0.):              # hang from the top edge
     return lambda f,s:rot(amp*np.sin((f/24-t)*2*np.pi/per)*min(1,max(0,(f/24-t)*2))*np.exp(-decay*max(0,f/24-t)),s.x,s.y+dy)
@@ -93,6 +107,7 @@ class Tag:
     def __init__(s,text,x,y,w,t,col='blue'): s.v=(text,O[0]+x,O[1]+y,w,F(t),1e6,*dict(blue=((38,110,176),(20,66,118),(250,246,236)),gold=((240,168,24),(170,104,12),(24,14,20)),red=((192,36,44),(122,16,28),(252,244,232)),green=((58,124,78),(28,74,46),(250,246,236)),plum=((116,58,122),(70,28,78),(250,244,236)))[col]);s.sfx=[('swish',t-.35,.22),('pop',t-.05,.16)]
     def draw(s,c,f,cam): t,x,y,w,on,off,*k=s.v;ribbon(c,cam,f,t,x,y,w,on,off,*k)
 # ---------------------------------------------------------------- walk / run cycles
+def biggest(a): n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(np.uint8));a=a.copy();a[...,3]*=(l==1+np.argmax(st[1:,4]))|(l==0);return a
 @functools.lru_cache(16)
 def cycle(kind):
     if kind[0]=='s':
@@ -103,7 +118,7 @@ def cycle(kind):
     n=[f'{kind}{i}' for i in range(8)]
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
-    L=[pm(autocut(k,small=.0009)) for k in n];return L,(1300 if kind[0]in'rc' else 800),2
+    L=[pm(biggest(autocut(k,small=.0009))) for k in n];return L,(1300 if kind[0]in'rc' else 800),2
 class Cyc:
     """A wolf or person crossing on a real gait: ground speed is tied to the stride so feet do not skate.
     w = width of the whole drawing cell in world px; from x0 at t0; dir -1 = to the left; speed 0 = running on the spot while the world passes."""

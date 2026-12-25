@@ -6,9 +6,9 @@ def fr(*t): return [F(q) for q in t]
 # ---- the witness -------------------------------------------------------------------------------
 @scene(61.75,[('page',63,.3),('quill',65.2,.45),('fire',63,.10)],cam=(0,0,1.0,30,-20,1.06),go=(1,1))
 def _():
-    return [BG('#8A6A4E','#D9B98A',t=62.2),P('scribe',0,470,1080,62.6,act=nod(65,67.2,amp=.03)),MG(Glow(-250,-150,420,F(63.4),amp=.22))]
+    return [BG('#8A6A4E','#D9B98A',t=62.2),P('scribe',0,470,1080,62.6,act=nod(65,67.2,amp=.03)),MG(Flame(*spot('scribe',0,470,1080,.521,.606),58,F(63.3)))]
 @scene(68.0,[('quill',68.8,.5),('quill',71,.45)],cam=(0,30,1.0,40,10,1.12))
-def _(): return [BG('#5E7E86','#BFD0C8',t=68),P('diary',0,430,1500,68.2,live=0),MG(Script(-330,-60,480,8,46,F(69.0),F(72.6),skew=-.12),Script(330,-60,470,8,46,F(70.3),F(73.2),skew=.10))]
+def _(): return [BG('#5E7E86','#BFD0C8',t=68),P('diary',0,430,1150,68.2,live=0),*[Page(Script(500,150,760,9,86,F(a),F(b),amp=20),*[spot('diary',0,430,1150,*q) for q in Q]) for a,b,Q in((69.0,71.4,((.13,.34),(.37,.235),(.41,.79))),(71.3,73.4,((.395,.215),(.58,.095),(.66,.65))))]]
 @scene(75.6,[('stones',76.4,.5),('brush',78.0,.5),('brush',78.3,.5)])
 def _(): return [BG('#B9A58E','#E6DAC4',t=75.6),P('stonepile',0,330,1000,76.3,live=0),MG(*Cross(0,40,330,F(78.0),44)),Tag('NOTRE-DAME',0,-330,720,78.5,'plum')]
 @scene(79.6,[('stamp',79.95,.5),('brush',80.6,.5),('boom',82.9,.55)],go=(1,-1))
@@ -21,11 +21,11 @@ def fill_ink(c,f):
 @functools.lru_cache(1)
 def _inkn(): n=noise(H,W,520,rng('flood'),6);y=np.linspace(0,.55,H)[:,None];n=n*.8+y;return ((n-n.min())/(n.max()-n.min())).astype(np.float32)
 @scene(85.0,[('door',85.2,.55),('wind',85,.25),('prowl',86,.4)],cam=(0,20,1.0,0,0,1.10))
-def _(): return [Full('gateopen',85.0),Cyc('sc',-420,360,300,85.8,89.6,1,y1=460,w1=420),MG(Snow(-1200,1200,F(85),.35))]
+def _(): return [Full('gateopen',85.0),Cyc('sc',110,150,130,85.8,90,1,y1=470,w1=640,rate=.35,stay=True),Cyc('sc',-330,210,150,86.6,90,1,y1=520,w1=700,rate=.35,stay=True),MG(Snow(-1200,1200,F(85),.35))]
 @scene(89.3,[('creak',90.3,.45),('pop',91.3,.2)],go=(1,1))
 def _(): return [BG('#D98B5B','#F1CBA0',t=89.3),P('welcome',-260,450,860,89.7,act=nod(90.6,92.1,amp=.07,dur=.9)),Cyc('rw',-150,450,640,90.9,95.2,1,rate=.9)]
 @scene(94.4,[('bellfar',95.4,.35),('birds',95.4,.10)],cam=(0,60,.98,0,-10,1.18),go=(1,0))
-def _(): return [Full('cityview',94.5),MG(Fly(PERSON,G(24,0,300,54,12,70),70,F(97.4),1.5,frm=(0,120)))]
+def _(): return [Full('cityview',94.5),Tag('PARIS',0,-290,460,96.0,'red'),Tag('LARGEST CITY IN WESTERN EUROPE',0,380,1080,99.0,'blue')]
 @scene(101.3,[('rumble',103.4,.6),('wind',102,.3)])
 def _(): return [Full('smokecity',101.4),MG(Mist(-330,420,F(102.4),(.30,.27,.27),.85,2600,'smoke'),*Ring(0,70,520,360,F(104.6),16))]
 # ---- France torn ---------------------------------------------------------------------------------
@@ -51,7 +51,7 @@ def _():
                 poly(c,tr(cam,[p-d*110,p]),7*cam[0,0],INKC,1);e=np.array([-d[1],d[0]]);fill(c,tr(cam,[p+d*34,p+e*13,p-e*13]),INKC,1)
                 for s in(-1,1): fill(c,tr(cam,[p-d*110,p-d*140+e*15*s,p-d*108+e*15*s,p-d*78]),(.30,.28,.75),1)
         A.append(Fn(dr))
-    return [BG('#7FA06A','#D3DDB0',t=111.6),P('archers',-260,460,1060,112.2,act=nod(113.4,114.5,115.6,116.6,amp=-.025,dur=.25))]+A+[Tag("HUNDRED YEARS' WAR",330,-380,960,114.3,'green')]
+    return [BG('#7FA06A','#D3DDB0',t=111.6),P('archers',-260,460,1060,112.2,act=nod(113.4,114.5,115.6,116.6,amp=-.025,dur=.25))]+A+[Tag("HUNDRED YEARS' WAR",440,330,880,114.3,'green')]
 @scene(117.6,[('clang',125.9,.55),('clang',126.7,.6),('clang',127.5,.65)],cam=(0,0,1.0,0,0,1.10),go=(1,-1))
 def _(): return [BG('#4F6FA8','#A9BBDB',w=1300,x=-560,t=117.6),BG('#A03A3A','#DE8C74',w=1300,x=560,t=118.4),P('armagnac',-500,500,700,119.2,act=both(nod(121,125.9,amp=.05),lambda f,s:mv(150*ramp(f,F(125.6),F(125.95)),0))),P('burgund',500,500,700,120.2,act=both(nod(122,126.2,amp=-.05),lambda f,s:mv(-150*ramp(f,F(125.6),F(125.95)),0))),Tag('ARMAGNACS',-520,400,620,123.1,'blue'),Tag('BURGUNDIANS',520,400,680,124.5,'red'),Lines(0,-100,125.9),Lines(0,-100,126.7),Lines(0,-100,127.5)]
 @scene(129.0,[('creak',129.9,.5),('thud',130.4,.6)])

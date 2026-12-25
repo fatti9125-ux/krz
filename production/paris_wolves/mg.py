@@ -109,7 +109,7 @@ class Glow:
     def draw(s,c,f,cam,O):
         g=s.amp*ramp(f,s.on,s.on+8)*(1 if not s.off else 1-ramp(f,s.off,s.off+6))*(1+s.fl*(.10*np.sin(f*.9)+.07*np.sin(f*2.3)));
         if g<=0: return
-        X,Y=tr(cam,[(O[0]+s.x,O[1]+s.y)])[0];Rr=s.r*cam[0,0];x0,y0,x1,y1=max(int(X-Rr*2),0),max(int(Y-Rr*2),0),min(int(X+Rr*2),W),min(int(Y+Rr*2),H)
+        X,Y=tr(cam,[(O[0]+s.x,O[1]+s.y)])[0];Rr=s.r*cam[0,0];x0,y0,x1,y1=max(int(X-Rr*2.6),0),max(int(Y-Rr*2.6),0),min(int(X+Rr*2.6),W),min(int(Y+Rr*2.6),H)
         if x1<=x0 or y1<=y0: return
         yy,xx=np.mgrid[y0:y1,x0:x1].astype(np.float32);m=np.exp(-((xx-X)**2+(yy-Y)**2)/(2*(Rr*.62)**2))[...,None]*g;Q=c[y0:y1,x0:x1];Q+=m*np.array(s.col,np.float32)*(1-Q*.45)
 class Flame:
