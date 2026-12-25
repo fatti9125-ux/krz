@@ -34,6 +34,7 @@ def patches(k):
         for u,v,r in face:
             ex=r<0;r=abs(r)*w;x,y=(u*w,v*h) if ex else snap(i,u*w,v*h,r);yy,xx=np.mgrid[y0:y1,x0:x1];c=i[y0:y1,x0:x1];e=np.hypot(xx-x,(yy-y)*1.35)/r;ring=(e>.95)&(e<1.75)&(yy>y-r*.2)
             s=c[ring];l=s.mean(1);s=s[(l>np.quantile(l,.45))&(l<=np.quantile(l,.92))];col=np.median(s,0) if len(s) else np.array((.6,.75,.9))
+            if k in('wolfreal','thinface','pups','starvewolf','demonwolf','courtfront'): col=np.array((.52,.51,.50),np.float32)
             q=np.linspace(0,2*np.pi,30);T=lambda X,Y:np.round(np.stack([X-x0,Y-y0],1)*16).astype(np.int32)
             m=np.zeros(p.shape[:2],np.uint8);cv2.fillPoly(m,[T(x+r*1.0*np.cos(q),y+r*.74*np.sin(q))],255,cv2.LINE_AA,4);m=cv2.GaussianBlur(m,(0,0),max(.7,r*.06)).astype(np.float32)[...,None]/255
             sh=1-.10*np.clip((yy-y)/(r*.74),0,1)[...,None];p[...,:3]=p[...,:3]*(1-m)+col*sh*m;p[...,3:]=np.maximum(p[...,3:],m)
