@@ -86,15 +86,15 @@ class Door:
     @functools.lru_cache(1)
     def parts():
         i=load('doorfront');b,g,r=i[...,0],i[...,1],i[...,2];m=np.clip((g-np.maximum(r,b)-.10)*7,0,1).astype(np.float32);n,l,st,_=cv2.connectedComponentsWithStats((m>.5).astype(np.uint8));j=1+np.argmax(st[1:,4]);x,y,ww,hh,_a=st[j];q=cv2.dilate((l==j).astype(np.uint8),np.ones((7,7)));m=np.maximum(m*q,cv2.GaussianBlur((cv2.dilate((l==j).astype(np.uint8),np.ones((5,5)))).astype(np.float32),(0,0),1.));i=i.copy();i[...,1]=np.minimum(i[...,1],np.maximum(r,b)+.03);e=edge_fade(name='doorf',l=.05,r=.05,t=.04,b=.05)(*m.shape)
-        lf=ink('doorleaf');ys,xs=np.nonzero(lf[...,3]>.5);lf=pm(lf[ys.min():ys.max()+1,xs.min():xs.max()+1]);hl=load('hallin');hl=pm(np.dstack([hl,edge_fade(name='hl',l=.05,r=.05,t=.05,b=.05)(*hl.shape[:2])]).astype(np.float32));return pm(np.dstack([i,e*(1-m)]).astype(np.float32)),(x,y,ww,hh),lf,hl
+        lf=ink('doorleaf');ys,xs=np.nonzero(lf[...,3]>.5);lf=pm(lf[ys.min():ys.max()+1,xs.min():xs.max()+1]);hl=load('hallin');hl=pm(np.dstack([hl,edge_fade(name='hl2',l=.05,r=.05,t=.002,b=.05)(*hl.shape[:2])]).astype(np.float32));return pm(np.dstack([i,e*(1-m)]).astype(np.float32)),(x,y,ww,hh),lf,hl
     def draw(s,c,f,cam):
         if f<s.t-20: return
         P,(hx,hy,hw,hh),lf,hl=s.parts();g=ramp(f,s.t-18,s.t+6);k=s.w/P.shape[1];w0,h0=P.shape[1],P.shape[0];ox,oy=s.o[0]-s.w/2,s.o[1]+s.y-h0*k/2;cx,by,ty=ox+(hx+hw/2)*k,oy+(hy+hh)*k,oy+hy*k;HW,HH_=hw*k/2,hh*k;out=ramp(f,s.b,s.b+10)
-        z=cam[0,0];iz=z**-.42;vx,vy=cx,by-HH_*.42;wi=HW*2*3.4*iz;ki=wi/hl.shape[1]           # the street lies further away, so it grows more slowly
+        z=cam[0,0];iz=z**-.42;vx,vy=cx,by-HH_*.42;wi=HW*2*3.6*iz;ki=wi/hl.shape[1]           # the street lies further away, so it grows more slowly
         o_=1. if f>s.a-6 else 0.
-        if o_: put(c,hl,cam@np.array([[ki,0,vx-wi/2],[0,ki,vy-hl.shape[0]*ki*.50],[0,0,1.]]),g)
+        if o_: put(c,hl,cam@np.array([[ki,0,vx-wi/2],[0,ki,vy-hl.shape[0]*ki*.52],[0,0,1.]]),g)
         s.inner=(vx,vy,HW,HH_,by)
-        for I in getattr(s,'inside',()): I(c,f,cam,s.inner)
+        for I in getattr(s,'inside',()): I(c,f,cam@np.array([[iz,0,vx*(1-iz)],[0,iz,vy*(1-iz)],[0,0,1.]]),s.inner)   # they stand in the street, so they grow with it
         u=np.clip((f-s.a)/(1.55*24),0,1);u=u*u*(3-2*u);q=u*1.42+.05*np.sin(u*9)*u*(1-u)
         if out<1:
             if f<s.a+2: pass

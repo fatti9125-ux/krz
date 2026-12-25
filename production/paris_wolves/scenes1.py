@@ -30,7 +30,7 @@ def _():
     D=Door(85.0,89.95,93.75);ox,oy=O
     def folk(c,f,cam,I):
         vx,vy,hw,hh,by=I;y=by-oy
-        if not hasattr(D,'L'): O[0],O[1]=ox,oy;D.L=[Cyc('ww',250,y-hh*.13,190,89.9,95,-1,rate=.8),Cyc('mw',-330,y-hh*.10,205,90.2,95,1,rate=.8),Cyc('mw',330,y-hh*.06,230,91.6,95,-1,rate=.75,hue=(.85,1.05,.85))]
+        if not hasattr(D,'L'): O[0],O[1]=ox,oy;D.L=[Cyc('ww',250,y-hh*.17,185,89.9,95,-1,rate=.8),Cyc('mw',-330,y-hh*.145,200,90.2,95,1,rate=.8),Cyc('mw',330,y-hh*.11,225,91.6,95,-1,rate=.75,hue=(.85,1.05,.85))]
         for q in D.L: q.draw(c,f,cam)
     D.inside=[folk];y=150
     return [D,Cyc('rw',-1010,455,470,85.4,89.1,1,rate=.95),Cyc('rw',1080,490,560,85.9,90.0,-1,phase=.4,rate=.9),Cyc('rw',-560,440,430,89.7,94.4,1,y1=300,w1=150,rate=1.1),Cyc('rw',620,470,480,90.2,94.6,-1,y1=310,w1=170,phase=.3,rate=1.),Cyc('rw',-700,500,520,91.0,94.8,1,y1=330,w1=190,phase=.6,rate=1.1),MG(Snow(-1200,1200,F(85),.4))]
