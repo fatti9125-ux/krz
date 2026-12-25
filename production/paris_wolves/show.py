@@ -139,6 +139,9 @@ def near_guide(k,p):
             x,y,w,h,q=st[j]
             if x>0 and y>0 and x+w<W_ and y+h<H_ and (q<40 or m[l==j].mean()>.6): h_[j]=1
         s_=cv2.GaussianBlur(cv2.dilate(h_[l],np.ones((5,5))).astype(np.float32),(0,0),.7)[...,None];p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_
+    if i.shape[:2]==p.shape[:2]:                                                # paper seen through a gap (between legs, face and spear) goes
+        n,l,st,_=cv2.connectedComponentsWithStats((i.min(2)>.93).astype(np.uint8),connectivity=4);cov=np.bincount(l.ravel(),m.ravel().astype(float),n)/np.maximum(st[:,4],1);g_=((cov<.5)&(st[:,4]>12));g_[0]=False
+        o_=cv2.dilate(g_[l].astype(np.uint8),np.ones((3,3)));lum=np.clip((i.min(2)-.45)/.4,0,1);p=p*(1-cv2.GaussianBlur(o_.astype(np.float32),(0,0),.6)*np.maximum(lum,g_[l]))[...,None]
     return p*cv2.GaussianBlur(cv2.dilate(m,K).astype(np.float32),(0,0),1.2)[...,None]
 @functools.lru_cache(16)
 def cycle(kind):
