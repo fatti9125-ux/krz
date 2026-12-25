@@ -27,7 +27,7 @@ def caught(c,f,cam,o):
 @scene(484.7,[('gasp',487.8,.5),('murmur',486,.3)],cam=(0,0,1.0,0,0,1.10),go=(1,0))
 def _(): return [BG('#5F7F6E','#B9D0BC',t=484.7),P('fearface',0,560,940,485.6,act=shiver(1.5)),MG(Text('HOW TERRIFIED?',0,-420,110,F(487.6)))]
 @scene(490.7,[('brush',493.9,.5),('squeak',496.0,.55),('cart',499.6,.5),('drum',502.4,.55),('murmur',501,.3)],cam=(-120,0,1.0,180,0,1.03),go=(1,1))
-def _(): return [BG('#C59A4C','#EFDDA8',t=490.7,w=2600),MG(Text('A DITCH?',-300,-160,130,F(493.2),F(495.0)),*[Stroke(s.P-0,F(493.9)+i*6,6,26,RED,off=F(495.0)) for i,s in enumerate(Cross(-300,-160,240,0,26))]),P('barrow',-320,450,1300,495.2,act=stepw(496.4,504.4,460,8,.55,.010)),MG(Text('LIKE A CAPTURED GENERAL',60,-400,96,F(502.0)))]
+def _(): return [BG('#C59A4C','#EFDDA8',t=490.7,w=2600),MG(Text('A DITCH?',-300,-160,130,F(493.2),F(495.0)),Stroke([(-610,-140),(-300,-168),(20,-148)],F(493.9),7,26,RED,off=F(495.0))),P('barrow',-320,450,1300,495.2,act=stepw(496.4,504.4,460,8,.55,.010)),MG(Text('LIKE A CAPTURED GENERAL',60,-400,96,F(502.0)))]
 @scene(505.0,[('cheer',505.6,.4),('runcrowd',509.6,.6),('clang',510.4,.4),('runcrowd',512.4,.6)],cam=(-60,0,1.0,120,0,1.04),go=(1,0))
 def _(): return [BG('#87A7C0','#DCE8EE',t=505.0,w=2600),P('tools',250,440,900,509.9,live=0)]+[Cyc('mr',-1100-i*330,300+(i%3)*70,470+(i%3)*50,506.0+(i%2)*.1,515.4,1,phase=i*.29,rate=1+.05*(i%3),hue=[None,(1.25,.75,.9),(.8,.95,1.3),(1.1,1.1,.8),(1.3,1.,.7)][i%5]) for i in range(9)]+[P('runners',-1500,430,1100,511.0,quiet=True,move=((511.6,515.4,2900,0),),act=lambda f,s:mv(0,-14*abs(np.sin(f*.4)))@rot(.02*np.sin(f*.4),s.x,s.y))]
 @scene(515.2,[('growl',517.2,.5),('gasp',518.7,.5),('boom',519.5,.4)],cam=(0,0,1.0,0,0,1.14),go=(1,-1))

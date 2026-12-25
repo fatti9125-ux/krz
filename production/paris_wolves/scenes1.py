@@ -198,8 +198,8 @@ def _():
             a=f-F(404.0+i*.28)
             if a>0: put(c,p,cam@M(o[0]-780+i*260,o[1]-300,max(.05,back(min(1,a/8))))@M(-115,-125))
     return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),Cyc('sc',-1100,330,560,404.6,409.4,1,rate=2.1),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
-@scene(413.0,[('swish',414.6,.3),('pop',416,.35),('pop',418,.35),('howl',418.8,.3)],cam=(-80,-40,.98,150,60,1.10),go=(1,0))
-def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(412.7),F(413.3)))),MG(Stroke([PM(900,300),PM(1250,330),PM(1600,430),PM(1800,640),PM(1800,850)],F(415.6),58,13,RED,dash=38,head=True),*Ring(*PM(900,300),120,86,F(416.0),10),*Ring(*PM(1790,870),62,52,F(418.0),10)),Tag('MONTMARTRE',-320,-560,560,416.1,'plum'),Tag('PORTE SAINT-ANTOINE',560,260,760,418.1,'red')]
+@scene(413.0,[('swish',414.6,.3),('pop',416,.35),('pop',418,.35),('howl',418.8,.3)],cam=(-80,-40,.98,110,-50,1.05),go=(1,0))
+def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(412.7),F(413.3)))),MG(Stroke([PM(900,300),PM(1250,330),PM(1600,430),PM(1800,640),PM(1800,850)],F(415.6),58,13,RED,dash=38,head=True),*Ring(*PM(900,300),120,86,F(416.0),10),*Ring(*PM(1790,870),62,52,F(418.0),10)),Tag('MONTMARTRE',-300,-262,520,416.1,'plum'),Tag('PORTE SAINT-ANTOINE',560,260,760,418.1,'red')]
 # ---- Courtaud -----------------------------------------------------------------------------------------
 @scene(421.6,[('howl',422.4,.55),('prowl',426.6,.5)],cam=(-50,0,1.0,60,-10,1.10),go=(1,-1))
 def _():
@@ -215,7 +215,7 @@ def _():
         for x,L,t in((-520,cycle('sw')[0],430.8),(470,ctcycle(),431.1)):
             a=f-F(t)
             if a>0: p=L[int((a/36)%1*len(L))];h,w=p.shape[:2];k=900/w;put(c,p,cam@np.array([[k,0,o[0]+x-450],[0,k,o[1]+320-h*k*.9],[0,0,1.]]),min(1,a/7))
-    return [BG('#7C9CAE','#D2E0E2',t=430.5,w=2600),Fn(two),MG(Stroke([(300+0*i,0) for i in range(0)] or [(165+95*np.cos(q),75+85*np.sin(q)) for q in np.linspace(-2.2,4.4,22)],F(431.6),13,14,RED),Text('any wolf',-520,-330,100,F(431.0)),Text('no tail!',470,-330,120,F(431.8),col=RED))]
+    return [BG('#7C9CAE','#D2E0E2',t=430.5,w=2600),Fn(two),MG(*[Stroke([(-815,30),(-880,75),(-925,150),(-945,225)][:n],F(430.8),4,w,(.035,.03,.04)) for n,w in((2,46),(3,40),(4,26))]),MG(Stroke([(300+0*i,0) for i in range(0)] or [(165+95*np.cos(q),75+85*np.sin(q)) for q in np.linspace(-2.2,4.4,22)],F(431.6),13,14,RED),Text('any wolf',-520,-330,100,F(431.0)),Text('no tail!',470,-330,120,F(431.8),col=RED))]
 @scene(435.3,[('growl',436.4,.5),('stamp',436.5,.4),('stamp',437.7,.35)],cam=(0,0,1.0,0,0,1.12),go=(1,0))
 def _(): return [BG('#5B4A5E','#A893A8',t=435.3),P('courtfront',0,470,860,435.7),Tag('COURTAUD',-600,-330,560,436.5,'gold'),Tag('"bobtail"',620,-330,440,437.7,'red')]
 @scene(439.2,[('creak',440.6,.45),('growl',441,.6),('heart',442.4,.4)],cam=(0,0,1.0,0,40,1.10),go=(1,0))

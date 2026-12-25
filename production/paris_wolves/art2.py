@@ -64,7 +64,7 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     o('sheepalert',"Five medieval white sheep pressed together, all heads up, ears pricked, eyes wide, looking to the left, frightened",1040,720)
     t('hear',"Close portrait of a frightened hooded shepherd turning his head and listening, eyes sideways, one hand cupped at his ear, chest-up")
     n('grass',"Dusk, ground level view through tall dark grass blades in the foreground, teal mist behind, empty, no animals, no people")
-    o('crook',"A tall wooden shepherd's crook and a grey felt hat lying in trampled grass, small wooden flute beside them",1000,560)
+    o('crook',"A long wooden shepherd's staff with a curved hook at the top lying on the ground in trampled grass, beside it a brown woollen medieval hood and one small brass sheep bell, nobody there, objects only, side view, wide low composition",1000,560)
     t('scribefear',"The gaunt medieval clergyman in a black robe and black cap, holding a goose quill in the air, staring at us in horror, mouth slightly open, chest-up")
     # courtaud
     n('ridge',"Dusk, bare black rocky ridge across the lower third, enormous deep red sun disc behind it, dusty orange and maroon sky, no animals, no people")
@@ -76,7 +76,7 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     n('marsh',"Foggy dawn marsh, reeds and still grey green water with ripples, bare willow, pale yellow sky, no animals, no people")
     m('barrow',"Two medieval men pushing a big wooden one-wheeled wheelbarrow to the right, a huge dead grey wolf lies in it with its jaws propped wide open by a stick, tongue out, no blood, full body, side view",1240,864)
     m('runners',"Six medieval townspeople running to the right in excitement, a baker with floury apron, a smith, a woman holding up her skirt, a boy, mouths open, full body, side view",1240,832)
-    o('tools',"A dropped smith's hammer, a baker's wooden peel with a loaf, an overturned bucket and a broom lying on the ground",960,640)
+    o('tools',"Medieval craftsman things dropped on the ground: a blacksmith's hammer lying flat, separate from it a wooden baker's paddle with a round loaf, separate from it a wicker basket tipped over with apples rolling out, three separate objects in a row, no people",960,640)
     w('courthead',"Head of a huge dead old grey wolf in three-quarter view, mouth wedged wide open with a wooden stick, teeth showing, eyes closed, no blood",880,768)
     o('scales',"One big old wooden balance scale with two empty hanging pans, perfectly level, front view",960,832)
     m('showman',"A grinning medieval man with missing teeth holding out his felt hat full of coins, other arm pointing proudly behind him, waist-up",880,832)
