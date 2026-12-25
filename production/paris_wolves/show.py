@@ -6,21 +6,21 @@ from fx import *
 from mg import *
 from film import flipx,pm
 import wolfrig,manrig
-try: from eyes import EYES
-except ImportError: EYES={}
+import blink
 WORDS=json.load(open(f'{D}/vo/words.json'))
 F=lambda t:int(round(t*24))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
 mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
 O=[0.,0.]                                                   # origin of the scene being built
-MISSING=set()
+MISSING=set();STUB=False                                    # STUB: tiny placeholder art, used when only the sound cues are wanted
 @functools.lru_cache(60)
-def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None):
+def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None,box=False):
+    if STUB: a=np.ones((40,50,4),np.float32);return (0,0,50) if box else a
     if not os.path.exists(f'{fx.RAW}/{k}.png'): MISSING.add(k);a=np.zeros((400,500,4),np.float32);a[20:380,20:480]=(.7,.6,.75,1);return a
     fd=edge_fade(name=k,**dict(fade)) if fade else None
     if kind=='full': i=load(k);a=np.dstack([i,edge_fade(name=k,**(dict(fade) if fade else dict(l=.05,r=.05,t=.04,b=.05)))(*i.shape[:2])]).astype(np.float32);return a
     a=sil(k,tint=tint) if kind=='sil' else autocut(k,cut,fd)
-    ys,xs=np.nonzero(a[...,3]>.4);p=6;return a[max(ys.min()-p,0):ys.max()+p,max(xs.min()-p,0):xs.max()+p]
+    ys,xs=np.nonzero(a[...,3]>.4);p=6;y0,x0=max(ys.min()-p,0),max(xs.min()-p,0);return (x0,y0,a.shape[1]) if box else a[y0:ys.max()+p,x0:xs.max()+p]
 def autocut(k,cut=(),fade=None,small=.0012):
     """ink() plus removal of enclosed pure-paper windows (between limbs); given points are always cut, `cut=0` keeps all."""
     if cut==0: return ink(k,fade=fade)
@@ -32,23 +32,14 @@ def autocut(k,cut=(),fade=None,small=.0012):
             if v.std()<.0075: ys,xs=np.nonzero(l==j);m=len(ys)//2;pts.append(((xs[m]+.5)/w,(ys[m]+.5)/h))
     return ink(k,cut=tuple(pts),fade=fade)
 # ---------------------------------------------------------------- living pictures
-def lids(k,a):
-    """Copy of a trimmed picture with every annotated eye closed: lid in the local skin tone, lash line below."""
-    b=a.copy();h,w=a.shape[:2]
-    for u,v,r in EYES[k]:
-        x,y,R_=u*w,v*h,r*w;q=np.linspace(0,2*np.pi,28);ys,xs=np.mgrid[0:h,0:w];ring=(np.hypot(xs-x,(ys-y+R_*1.0)*1.6)<R_*1.0)&(a[...,3]>.9);s=a[ring][:,:3];s=s[s.mean(1)>np.quantile(s.mean(1),.45)] if len(s)>8 else s;col=np.median(s,0) if len(s) else np.array((.6,.75,.9))
-        m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(np.stack([x+R_*1.05*np.cos(q),y+R_*.72*np.sin(q)],1)*16).astype(np.int32)],255,cv2.LINE_AA,4);m=cv2.GaussianBlur(m.astype(np.float32)/255,(0,0),.7)[...,None]*(a[...,3:]>.5);b[...,:3]=b[...,:3]*(1-m)+col*.97*m
-        t=np.linspace(-.05,np.pi+.05,18);l=np.zeros((h,w),np.uint8);cv2.polylines(l,[np.round(np.stack([x+R_*1.02*np.cos(t),y+R_*.12+R_*.46*np.sin(t)],1)*16).astype(np.int32)],False,255,max(2,int(R_*.24)),cv2.LINE_AA,4);l=(l.astype(np.float32)/255)[...,None];b[...,:3]=b[...,:3]*(1-l)+np.array((.10,.09,.11),np.float32)*l
-    return b
 class Pic(Sprite):
     """A drawing that is painted in, then lives: breathing, small sway from the feet, blinking on its own clock, optional travel and action."""
-    def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink=True,anchor=(.5,1.),then=(),quiet=False,op=1.,**kw):
+    def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,**kw):
         a=art(k,kind,cut,tint,fade);f0=F(t)-7;s.key=k;s.live=live;s.act=act;s.move=[(F(a_),F(b_),dx,dy) for a_,b_,dx,dy in move];s.quiet=quiet;r=rng(k+str(t));s.ph=r.random()*6
         fl=(lambda q:q[:,::-1]) if flip else (lambda q:q)
         kw.setdefault('seeds',4);super().__init__(k+str(t),fl(a),O[0]+x,O[1]+y,w,f0,f0+int(dur*24)+4,anchor=anchor,end=F(until) if until else None,then=[(F(tt),fl(art(kk,kind,cut,tint,fade))) for tt,kk in then],**kw)
-        s.sfx=[] if quiet else [('brush',t-.12,.10)];s.fl=flip;s.lid=s.prep(fl(lids(k,a))) if blink and k in EYES else None;s.bl=[];b=f0+int(dur*24)+r.integers(14,34)
-        for _ in range(60): s.bl.append(b);b+=int(r.integers(38,88)) if r.random()>.18 else 9
-        s.base=s.then
+        s.sfx=[] if quiet else [('brush',t-.12,.10)];s.fl=flip;s.eyes=blink_on and kind=='ink' and k in blink.EYES and os.path.exists(f'{fx.RAW}/{k}.png');s.bt=k+str(t);s.t_on=f0+int(dur*24)+4
+        if s.eyes: s.bx=art(k,kind,cut,tint,fade,box=True);s.aw=a.shape[1];s.ah=a.shape[0]
     def matrix(s,f):
         A=np.eye(3)
         if s.live:
@@ -58,9 +49,10 @@ class Pic(Sprite):
         return A
     def draw(s,c,f,cam):
         s.fx=s.matrix
-        if s.lid is not None:
-            n=[b for b in s.bl if b<=f<b+4];s.then=[(0,s.lid)] if n else s.base
         super().draw(c,f,cam)
+        if s.eyes and f>=s.t_on and not (s.end and f>=s.end) and not any(f>=k for k,_ in s.then[1:]):
+            for j,(x,y,p) in enumerate(blink.patches(s.key)):
+                if blink.shut(s.bt+str(j),f): k=s.w/s.aw;A=cam@s.matrix(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]]);A=A@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(x-s.bx[0],y-s.bx[1]);put(c,p,A)
 # actions (matrix as a function of frame)
 def swing(t,amp=.2,per=1.2,dy=-1.,decay=0.):              # hang from the top edge
     return lambda f,s:rot(amp*np.sin((f/24-t)*2*np.pi/per)*min(1,max(0,(f/24-t)*2))*np.exp(-decay*max(0,f/24-t)),s.x,s.y+dy)
@@ -87,7 +79,7 @@ class BG:
     def __init__(s,c1,c2,w=2250,x=0,y=0,t=0,h=1200,rough=.55): BG.n+=1;s.a=(f'bg{c1}{c2}{w}{x}',h,c1,c2,rough,x,y,w,O[0],O[1]);f0=F(t);s.sp=Sprite('bg'+str(t)+str(x),blobc(f'{c1}{c2}{int(x)}',h,c1,c2,rough),O[0]+x,O[1]+y,w,f0-20,f0+10,anchor=(.5,.5));s.sfx=[]
     def draw(s,c,f,cam): s.sp.draw(c,f,cam)
 @functools.lru_cache(12)
-def blobc(n,h,c1,c2,rough): return blob(n,900,int(900*h/2000)+120,hexc(c1),hexc(c2),rough=rough)
+def blobc(n,h,c1,c2,rough): return np.ones((40,50,4),np.float32) if STUB else blob(n,900,int(900*h/2000)+120,hexc(c1),hexc(c2),rough=rough)
 class Full:
     """Painted place, larger than the view."""
     def __init__(s,k,t,w=2700,y=0,x=0,rec=None,img=None): f0=F(t);s.sp=Sprite('full'+str(k)+str(t),art(k,'full') if img is None else img,O[0]+x,O[1]+y,w,f0-22,f0+12,anchor=(.5,.5),seeds=7);s.sfx=[]

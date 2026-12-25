@@ -4,7 +4,8 @@ import os,sys
 D=os.path.dirname(os.path.abspath(__file__));os.environ.setdefault('KRZ_RAW',f'{D}/art');sys.path.insert(1,f'{D}/../gevaudan_sample')
 from fx import *
 from film import ov,flipx,pm,tint
-import fx,film
+import fx,film,blink,wolfrig
+import mg
 N=1500;Pp=paper('paris',(.885,.945,.975))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
 mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
@@ -21,6 +22,25 @@ def moon(ph,s=300):
     """Painted moon; ph 0 full .. 1 thin crescent."""
     yy,xx=np.mgrid[0:s,0:s].astype(np.float32);u,v=(xx/s-.5)*2.3,(yy/s-.5)*2.3;n=noise(s,s,60,rng(f'm{ph}'),4)-.5;R=np.hypot(u,v)
     a=np.clip((1-R+n*.02)/.03,0,1);b=np.clip((np.hypot(u+ph*1.0 if ph else 9,v)-(1.0-.0*ph)+n*.04)/.05,0,1);a=a*(b if ph else 1);c=np.ones((s,s,3),np.float32)*np.array((.80,.93,.97),np.float32)*(1+n[...,None]*.25);return np.dstack([np.clip(c,0,1),a]).astype(np.float32)
+# ---------------------------------------------------------------- living figures: breath, sway, blinking
+def alive(s,key=None,amp=1.):
+    old=s.fx;ph=rng('al'+s.name).random()*6;y0=s.y
+    def m(f):
+        g=ramp(f,s.t1,s.t1+16);u=f/24;sh=.010*amp*g*np.sin(u*1.15+ph);by=1+.007*amp*g*np.sin(u*2.0+ph*1.7);A=np.array([[1,-sh,sh*y0],[0,by,y0*(1-by)],[0,0,1.]]);return A if old is None else old(f)@A
+    s.fx=m
+    if key:
+        d=s.draw;w=load(key).shape[1];h=load(key).shape[0]
+        def draw(c,f,cam):
+            d(c,f,cam)
+            if f<s.t1+3: return
+            for j,(x,y,p) in enumerate(blink.patches(key)):
+                if blink.shut(s.name+str(j),f): k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w+x*k],[0,k,s.y-s.anchor[1]*h*k+y*k],[0,0,1.]]))
+        s.draw=draw
+@functools.lru_cache(4)
+def gait(kind):
+    from show import cycle
+    return cycle(kind)[0]
+LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.6),thin=('thin',1.2),court=('courtaud2',.9),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),spears=(None,.6),ringL=(None,1.),ringR=(None,1.))
 # ---------------------------------------------------------------- forty candles
 CN=[(x,y,s) for r,(y,s) in enumerate(((330,.62),(500,.76),(700,.92),(930,1.10))) for x in [ (i-4.5)*150*s+(18 if r%2 else -18) for i in range(10)]]
 assert len(CN)==40
@@ -58,23 +78,33 @@ class Ring:
     """What the wolf sees from the ground: faces, spears and stones leaning in on every side against a cold sky."""
     name='ring'
     def __init__(s):
-        s.p=[s.prep(k) for k in('topA','topB','topC','topD','topE')];s.w=s.prep('topwolf');r=rng('ring');s.n=15
+        s.p=[s.prep(k) for k in('topA','topB','topC','topD','topE')];s.b=[s.prep(k,True) for k in('topA','topB','topC','topD','topE')];r=rng('ring');s.n=15;s.snow=pm(blob('trample',1200,380,hexc('#EDF2F5'),hexc('#C9D6E0'),rough=.45))
         s.j=[(r.uniform(-.07,.07),r.uniform(-20,50),r.uniform(-.12,.12),r.uniform(.92,1.12)) for _ in range(s.n)]
-    def prep(s,k):
-        a=ink(k,gap=5,cut={'topC':((.44,.26),(.61,.25)),'topD':((.41,.24),(.61,.24))}.get(k,()));ys,xs=np.nonzero(a[...,3]>.5);return pm(a[ys.min():ys.max()+1,xs.min():xs.max()+1])
+    def prep(s,k,shut=False):
+        a=ink(k,gap=5,cut={'topC':((.44,.26),(.61,.25)),'topD':((.41,.24),(.61,.24))}.get(k,()));ys,xs=np.nonzero(a[...,3]>.5)
+        if shut:
+            a=a.copy()
+            for x,y,p in blink.patches(k): h,w=p.shape[:2];R=a[y:y+h,x:x+w];R[...,:3]=R[...,:3]*(1-p[...,3:])+p[...,:3]
+        return pm(a[ys.min():ys.max()+1,xs.min():xs.max()+1])
     def draw(s,c,f,cam):
         if f<1160: return
         T=lambda x,y,q,k,h,w,ay=.5:cam@mv(RX+x,RY+y)@rot(q,0,0)@np.diag([k,k,1.])@mv(-w/2,-h*ay)
-        if 1188<=f<1240:                                     # one wolf jumps for the gap, meets the spears and drops back
-            a=(f-1188)/26.;h,w=s.w.shape[:2]
-            if a<1: x,y,q=-640+960*a,420-900*a+560*a*a,-.55+.75*a
-            else: b=(f-1214)/26.;x,y,q=320-360*b,80-160*b+900*b*b,.2-1.5*b
-            put(c,s.w,T(x,y,q,620/w,h,w))
+        g=ramp(f,1166,1180)
+        if g>0:                                              # trampled snow, and one wolf racing round inside the ring, looking for a way out
+            put(c,s.snow,cam@mv(RX,RY+95)@mv(-600,-190),g)
+            L=gait('rg')
+            for t0,t1,x0,d,y,w in((1176,1201,-330,1,170,600),(1201,1229,330,-1,235,660),(1229,1254,-330,1,180,620),(1254,1284,300,-1,215,600)):
+                if t0<=f<t1:
+                    u=(f-t0)/(t1-t0);p=L[int(((f-1176)/16*len(L))%len(L))];h,q=p.shape[:2];k=w/q;x=RX+x0+d*(x0*-d*2)*u*1.0;tk=max(0,1-(f-t0)/4)*.5+max(0,1-(t1-1-f)/4)*.5;kx=max(.25,1-tk);A=cam@np.array([[k*d*kx,0,x-d*kx*w/2],[0,k,RY+y-h*k*.9],[0,0,1.]]);put(c,p,A,g)
+            r=rng('kick')
+            for i in range(46):
+                t=1178+i*2.2;a=f-t;e=(t-1176)%26/26
+                if 0<=a<13: d=1 if int((t-1176)//26)%2==0 else -1;X=RX+d*(-330+660*e)-d*a*5+r.uniform(-30,30);P=(cam@np.array([X,RY+165-a*7+.7*a*a+r.uniform(-14,14),1.]))[:2];q=np.linspace(0,6.28,8)[:-1];z=(4+i%6)*(1-a/16);blobpoly(c,np.stack([P[0]+z*np.cos(q),P[1]+z*np.sin(q)],1),(1,.99,.97),1-a/13)
         close=ramp(f,1240,1286)
         for n in sorted(range(s.n),key=lambda n:(n*7)%s.n):
             dq,dr,tq,z=s.j[n];on=1162+((n*7)%s.n)*1.5;e=ramp(f,on,on+12)
             if e<=0: continue
-            q=2*np.pi*n/s.n+dq;a=s.p[(n*2+n//5)%5];h,w=a.shape[:2];k=(560 if h>w*.9 else 520)*z/max(h,w);jab=34*max(0,np.sin(f*.42+n*2.1))**3*(f>1180)
+            q=2*np.pi*n/s.n+dq;a=(s.b if blink.shut(f'ring{n}',f) else s.p)[(n*2+n//5)%5];h,w=a.shape[:2];k=(560 if h>w*.9 else 520)*z/max(h,w);jab=34*max(0,np.sin(f*.42+n*2.1))**3*(f>1180)
             R=1.0-.20*close;X,Y=(760*R+dr-jab+260*(1-e))*np.cos(q),(500*R+dr*.6-jab+240*(1-e))*np.sin(q);put(c,a,T(X,Y,np.arctan2(-Y/500,-X/760)+np.pi/2+tq,k,h,w,.36),min(1,e*3))
 # ---------------------------------------------------------------- the world
 def world():
@@ -139,14 +169,13 @@ def stones(c,cam,f):
             for k in range(3): poly(c,T(np.array([[X-vx*(.7+k*.5),Y-(vy+1.5*a)*(.7+k*.5)+(k-1)*12],[X-vx*(1.5+k*.6),Y-(vy+1.5*a)*(1.5+k*.6)+(k-1)*12]])),3,(.25,.28,.28),.5)
             blobpoly(c,T(P),(.12,.11,.12),1);blobpoly(c,T((P-(X,Y))*.80+(X-2,Y-2)),(.52,.56,.60),1)
 def prowl(c,cam,f):
-    """Wolves slip out through the breach one after another; two drawn steps, new step every 5 frames."""
-    if not 756<=f<900: return
+    """Wolves walk out through the breach one after another on a true four-beat gait."""
+    if not 752<=f<900: return
+    L=gait('sw')
     for i,(t,dx,dy,s) in enumerate(PROWL):
-        a=(f-t)/62
+        a=f-t
         if a<=0: continue
-        e=a if a<1 else 1+(a-1)*.9;x=GAP[0]+dx*e;y=GAP[1]+dy*min(e*1.7,1);k=(120+s*min(e,1.5))/SL[0].shape[1];p=SL[((f-t)//5)%2]
-        if dx<0: p=p[:,::-1]
-        h,w=p.shape[:2];put(c,p,cam@mv(x-w*k/2,y-h*k)@np.diag([k,k,1.]),min(1,a*5))
+        d=1 if dx>0 else -1;w=190+s*.55+a*1.6;x=GAP[0]+d*a*w*.0155+dx*.06;y=GAP[1]+dy*min(a/40,1.);p=L[int((a/22+i*.3)%1*len(L))];h,q=p.shape[:2];k=w/q;put(c,p,cam@np.array([[k*d,0,x-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,a/6))
 GAP=(14240,905);PROWL=[(756,560,165,300),(772,-600,150,280),(790,330,205,380),(806,-300,215,400),(822,660,135,260)]
 def spray(c,cam,f):
     """Snow kicked up by the twisting wolves."""
@@ -179,13 +208,17 @@ def scene(f,cam):
         if s.name=='fall4': flakes(c,cam,f,TX-1200,TX+1300,'tw',.35)
         if s.name=='boy': stones(c,cam,f)
         if s.name=='snap': spray(c,cam,f)
+    if 868<f<950: FORTY.draw(c,f,cam,(0.,0.))
     ribbon(c,cam,f,'1450',2700,60,430,112,1e6,(38,110,176),(20,66,118),(250,246,236))
     ribbon(c,cam,f,'COURTAUD',12500,1050,700,704,1e6,(240,168,24),(170,104,12))
     return c
+FORTY=mg.Count(0,40,CX,CY+178,190,872,894,col=(.86,.94,.98),edge=(.06,.05,.07))
 WORLD=RING=SL=CB=PH=None
 def setup():
     global WORLD,RING,SL,CB,PH
     CB=candles();RING=Ring();SL=[pm(sil(k,tint=(.05,.03,.03))) for k in('slinkA','slinkC')];WORLD=world();PH=phone()
+    for s in WORLD:
+        if s.name in LIVE: alive(s,*LIVE[s.name])
 # ---------------------------------------------------------------- 17 the phone
 def phone():
     a=ink('phone',gap=5);h,w=a.shape[:2];i=load('phone');m=(i.min(2)>.90).astype(np.uint8);n,l,st,ce=cv2.connectedComponentsWithStats(m,connectivity=4)

@@ -50,7 +50,7 @@ def _():
             if 0<=a<17: put(c,COIN,cam@M(o[0]-330+r.uniform(-90,90),o[1]-560+2.3*a*a,.5,a*.4+i)@M(-80,-30))
     return [BG('#5B8C86','#BFDDD0',t=526.7),Fn(rain_),P('showman',0,520,1000,527.4,act=nod(530.3,532.6,amp=.04))]
 @scene(535.2,[('coin',537.6+i*.14,.4) for i in range(11)],go=(1,1))
-def _(): return [BG('#93622F','#DDB06A',t=535.2),MG(Grid(COIN,[(0,390-i*46) for i in range(11)],130,F(537.5),3.4),Text('10+',-520,-60,280,F(538.3),col=(.92,.97,.99),edge=INKC),Text('FRANCS',-520,170,130,F(538.9),col=(.92,.97,.99),edge=INKC)),P('courthead',560,330,560,535.7,live=0,quiet=True)]
+def _(): return [BG('#93622F','#DDB06A',t=535.2),MG(Grid(COIN,[(0,390-i*46) for i in range(11)],130,F(537.5),3.4),Text('10+',-520,-60,280,F(538.3),col=(.92,.97,.99),edge=INKC),Text('FRANCS',-520,170,130,F(538.9),col=(.92,.97,.99),edge=INKC))]
 @scene(541.4,[('pipe',541.6,.45),('cheer',542,.45),('fire',541.6,.4)],cam=(0,0,1.0,0,0,1.06),go=(1,-1))
 def _(): return [BG('#33305A','#7D6FA6',t=541.4,w=2500),P('dance',0,470,1350,541.8,act=lambda f,s:mv(12*np.sin(f*.21),-13*abs(np.sin(f*.21)))),MG(Glow(0,140,460,F(541.8),amp=.42),Dust(0,120,F(542),F(546.2),70,(.25,.65,1.),(-5,5),(-20,-8),-.1,(3,8),30,160)),MG(Text('THE MONSTER IS DEAD',0,-420,100,F(543.2),col=(.92,.97,.99),edge=INKC))]
 @scene(546.4,[('snuff',546.8,.5),('growl',547.6,.8),('heart',547.2,.5)],go=(1,0))
@@ -75,8 +75,14 @@ def _(): return [BG('#C4B39A','#EDE4D2',t=561.2,w=2500),Cyc('rg',-1150,-60,620,5
 def _(): return [BG('#9AB0C4','#E3EBF0',t=571.4),P('barrowempty',0,390,1080,571.7,live=0),MG(Snow(-1300,1300,F(571.4),.9,'bw'))]
 @scene(575.6,[('riser',579.6,.3),('growl',582.4,.45)],cam=(0,0,1.0,0,20,1.14),go=(1,0))
 def _(): return [Full('handshadow',575.7),MG(Glow(0,480,520,F(575.8),amp=.22))]
+@functools.lru_cache(1)
+def _poster():
+    a=card(560,700,(.10,.10,.12),(('WANTED',60,72,(1,1,1)),('COURTAUD',600,84,RED)));q=ctrun('walk')[2];q=cv2.resize(q,(520,320),interpolation=cv2.INTER_AREA);R=a[190:510,20:540];R*=1-q[...,3:];R+=q;return a
+def poster(c,f,cam,o):
+    u=ramp(f,F(585.0),F(585.5));q=.05*np.sin((f-F(585.3))/26.)*np.exp(-max(0,f-F(585.3))/160)+.02
+    if u>0: put(c,_poster(),cam@mv(o[0]-450,o[1]-400-500*(1-u))@rot(q,0,0)@mv(-280,0),1)
 @scene(584.7,[('page',585.6,.4),('stamp',586.4,.4),('stamp',587.2,.4),('stamp',588.2,.4)],go=(1,-1))
-def _(): return [BG('#C66B45','#EFB588',t=584.7),P('maskoff',-430,430,640,585.3,anchor=(.5,.5),act=swing(585.4,.09,2.2,-400)) if 0 else P('maskoff',-430,420,640,585.3,act=swing(585.4,.07,2.2,-800)),MG(Text('A VILLAIN',430,-230,120,F(586.0)),Text('WITH A NAME',430,-70,110,F(586.8)),Text('AND NO TAIL',430,90,110,F(587.9)),Text('= easy to understand',430,290,86,F(589.8),col=RED))]
+def _(): return [BG('#C66B45','#EFB588',t=584.7),Fn(poster),MG(Text('A VILLAIN',430,-230,120,F(586.0)),Text('WITH A NAME',430,-70,110,F(586.8)),Text('AND NO TAIL',430,90,110,F(587.9)),Text('= easy to understand',430,290,86,F(589.8),col=RED))]
 @scene(594.0,[('rally',595.6,.4),('pop',597.4,.3),('pop',597.9,.3),('pop',598.4,.3),('pop',598.9,.3)],cam=(0,0,1.0,0,0,.94),go=(1,1))
 def _():
     s=cycle('sw')[0][5];pts=[PM(x,y) for x,y in((560,520),(640,820),(700,1230),(980,380),(1010,1370),(1400,260),(1500,1380),(1880,560),(1960,840),(1860,1230),(380,980),(2100,1100),(1660,320),(420,620))]
@@ -110,7 +116,7 @@ def _(): return [BG('#86B7C9','#DDEEF0',t=654.3),P('builders',0,470,1060,654.6,a
 @scene(656.3,[('bellfar',656.8,.6)],go=(1,0))
 def _(): return [BG('#B9A7CC','#EAE2F0',t=656.3),P('burial',0,460,1200,656.7,act=nod(658,amp=.012,dur=1.4))]
 @scene(660.0,[('prowl',661,.4),('birds',662,.3)],cam=(-40,0,1.0,60,0,1.04),go=(1,1))
-def _(): return [BG('#9CC27A','#E4F0C4',t=660.0,w=2500),P('farmer',-620,460,430,660.6,quiet=True),P('washer',-280,460,430,661.6,quiet=True),P('vintner',60,460,430,662.4,quiet=True),Cyc('rw',300,460,600,662.8,667.4,1,rate=1.1)]
+def _(): return [BG('#9CC27A','#E4F0C4',t=660.0,w=2500),P('villagers',-420,460,1000,660.6,act=stepw(661,663,60,7,.5)),Cyc('rw',300,460,600,662.8,667.4,1,rate=1.1)]
 @scene(666.6,[('drum',670.6,.5),('horn',673,.4),('stamp',673.2,.4)],go=(1,0))
 def _(): return [BG('#2F4C8C','#8FA8D6',t=666.6),P('louis',0,540,860,669.6,act=nod(672,674,amp=.02)),MG(Text('THE KINGS STRIKE BACK',0,-430,104,F(667.4))),Tag('LOUIS XI',-560,300,480,670.8,'gold'),Tag('1461',560,300,380,673.1,'red')]
 @scene(674.3,[('horn',674.5,.6),('horses',674.8,.8),('dogs',675.6,.6)],cam=(-60,0,1.0,60,0,1.05),go=(1,-1))
@@ -128,7 +134,7 @@ def _(): return [BG('#E7C9B0','#F7E8DA',t=698.1),MG(Text('1450 ?',-480,-240,200,
 @scene(709.6,[('swish',711.6,.3),('page',712.8,.4)],go=(1,0))
 def _():
     T=lambda f:(-520+1000*ramp(f,F(711.0),F(713.2))-760*ramp(f,F(713.6),F(715.8)),60*np.sin(f*.05))
-    return [BG('#6E8FA0','#C9DADF',t=709.6),P('diary',0,430,1500,709.9,live=0,flip=True),MG(Script(-330,-60,480,8,46,F(710.0),F(710.8),skew=-.12),Script(330,-60,470,8,46,F(710.2),F(711.0),skew=.10)),P('magnifier',0,250,520,710.8,live=0,act=lambda f,s:mv(*T(f))),MG(Text('NO TRACE',0,-420,140,F(713.2),col=RED))]
+    return [BG('#6E8FA0','#C9DADF',t=709.6),P('blankpage',0,470,1400,709.9,live=0),MG(Script(0,-20,960,10,56,F(710.0),F(711.2))),P('magnifier',0,250,520,710.8,live=0,act=lambda f,s:mv(*T(f))),MG(Text('NO TRACE',0,-420,140,F(713.2),col=RED))]
 @scene(717.0,[('wind',717.4,.25),('creak',720.4,.35)],go=(1,-1))
 def _(): return [BG('#8C8478','#CFC8BA',t=717.0),P('emptydesk',0,450,1080,717.6,live=0),Tag('1450',-560,-380,380,717.5,'red'),MG(Dust(200,-100,F(718),F(722.4),40,(.85,.90,.92),(-2,2),(-1.5,1.5),0,(2,5),60,1300))]
 @scene(722.7,[('murmur',723.4,.35),('fire',723,.2),('gasp',726.8,.4)],go=(1,0))
@@ -147,18 +153,18 @@ def _():
     r=rng('win');pts=[(-760,-180),(-430,-260),(-90,-280),(270,-270),(610,-240),(880,-120),(-860,60),(820,130),(-620,270),(650,340),(-900,330),(930,370)]
     return [BG('#4E7FB8','#BAD3EC',t=754.8,w=2500),P('laptop',0,520,1000,755.2),MG(Fly(pm(w),pts,185,F(756.6),7.,frm=(0,100)))]
 @scene(763.1,[('tick',764.0+i*.1,.4) for i in range(8)]+[('count',765.2,.4),('whoosh',771.4,.5),('stones',773,.5)],cam=(0,0,1.0,0,0,1.04),go=(1,1))
-def _(): return [BG('#D7D2C2','#F3F0E6',t=763.1,w=2600),MG(Count(1439,1450,-480,-300,220,F(763.6),F(764.8),fmt='{}',col=INKC),Count(14,40,480,-300,220,F(765.2),F(766.4)),Text('victims',480,-150,84,F(765.3))),P('barrowempty',-520,430,560,769.4,live=0,quiet=True),MG(Stroke([(-190,230),(20,150),(210,220)],F(770.6),14,20,RED,head=True)),P('pack',560,430,700,771.7,quiet=True),MG(Text('?!',0,390,150,F(773.8),col=RED))]
+def _(): return [BG('#D7D2C2','#F3F0E6',t=763.1,w=2600),MG(Count(1439,1450,-480,-300,220,F(763.6),F(764.8),fmt='{}',col=INKC),Count(14,40,480,-300,220,F(765.2),F(766.4)),Text('victims',480,-150,84,F(765.3))),P('barrow',-520,430,560,769.4,kind='sil',live=0,quiet=True),MG(Stroke([(-190,230),(20,150),(210,220)],F(770.6),14,20,RED,head=True)),MG(Grid(cycle('sw')[0][5],[(330,330),(520,290),(710,340),(880,300),(610,420)],230,F(771.7),3.)),MG(Text('?!',0,390,150,F(773.8),col=RED))]
 @scene(778.2,[('cheer',779.2,.4),('swish',783.4,.5),('swish',784.0,.5),('swish',784.6,.5)],cam=(0,0,1.0,0,0,1.08),go=(1,-1))
 def _():
     def erase(c,f,cam,o):
         for i,t in enumerate((783.4,784.0,784.6,785.2)):
             u=ramp(f,F(t),F(t)+11)
             if u>0: y=-330+i*220;n=np.linspace(-1150,-1150+2300*u,40);poly(c,tr(cam,np.stack([o[0]+n,o[1]+y+26*np.sin(n/70.)],1)),250*cam[0,0],(.90,.96,.985),1)
-    return [Full('stage',778.3),P('pack',0,330,560,779.2,quiet=True),Fn(erase)]
+    return [Full('stage',778.3),P('cutouts',0,330,900,779.2,act=nod(780.3,781.4,782.4,amp=.02)),Fn(erase)]
 @scene(787.5,[('growl',788.4,.3),('gasp',790.6,.4)],cam=(0,0,1.0,0,0,1.08),go=(1,0))
-def _(): return [BG('#4F6B7C','#A9C0C8',w=1500,x=-520,t=787.5),BG('#9C5B4C','#DDA78E',w=1500,x=520,t=789.6),P('wolfreal',-500,490,820,787.8),P('hear',500,500,640,790.0),Tag('REAL',-500,430,360,789.0,'gold'),Tag('REAL',500,430,360,791.0,'gold')]
+def _(): return [BG('#4F6B7C','#A9C0C8',w=1500,x=-520,t=787.5),BG('#9C5B4C','#DDA78E',w=1500,x=520,t=789.6),P('wolfreal',-500,490,820,787.8),P('barricade',500,500,860,790.0,act=shake(790.8,791.6,5)),Tag('REAL',-500,430,360,789.0,'gold'),Tag('REAL',500,430,360,791.0,'gold')]
 @scene(792.0,[('tick',792.4+i*.05,.3) for i in range(14)]+[('stamp',797.4,.5),('stamp',800,.5),('wind',803,.4)],cam=(0,0,1.0,0,0,1.05),go=(1,1))
-def _(): return [BG('#3A4256','#75809A',t=792.0,w=2600),MG(Grid(person_tint((.80,.86,.90)),[(-880+(i%7)*92,-60+(i//7)*210) for i in range(14)],180,F(792.3),1.5),Text('14',-600,-330,170,F(792.4),col=(.35,.80,.97),edge=INKC),Text('4',90,-330,170,F(800.0),col=(.35,.80,.97),edge=INKC),Text('1',680,-330,170,F(803.2),col=(.35,.80,.97),edge=INKC)),P('veils',90,190,620,799.7,quiet=True),P('toy',690,190,560,803.2,live=0,quiet=True)]
+def _(): return [BG('#3A4256','#75809A',t=792.0,w=2600),MG(Grid(person_tint((.80,.86,.90)),[(-880+(i%7)*92,-60+(i//7)*210) for i in range(14)],180,F(792.3),1.5),Text('14',-600,-330,170,F(792.4),col=(.35,.80,.97),edge=INKC),Text('4',90,-330,170,F(800.0),col=(.35,.80,.97),edge=INKC),Text('1',680,-330,170,F(803.2),col=(.35,.80,.97),edge=INKC)),MG(Grid(person_tint((.80,.86,.90)),[(-50+i*92,150) for i in range(4)],180,F(800.0),4.)),MG(Grid(person_tint((.80,.86,.90)),[(680,150)],120,F(803.3),4.))]
 @scene(808.0,[('crack',812.2,.6),('thud',812.7,.5)],cam=(0,0,1.0,0,0,1.08),go=(1,0))
 def _(): return [BG('#8FA58C','#D9E4D0',t=808.0),P('thinface',0,480,900,808.2),P('maskoff',0,470,760,808.4,quiet=True,act=both(lambda f,s:mv(0,2.2*max(0,f-F(812.1))**2),fall(812.1,-.8,.9)),until=813.4),MG(Text('NOT MONSTERS',0,-430,110,F(811.2)))]
 @scene(813.8,[('prowl',814,.4),('crack',817.9,.7)],go=(1,-1))
@@ -166,11 +172,11 @@ def _(): return [BG('#C2904E','#EBCB95',t=813.8),P('brokenglobe',0,450,860,815.9
 @scene(819.4,[('collapse',821,.5),('crow',822.2,.4),('bellfar',824.2,.5),('thud',826.3,.4)],cam=(0,0,1.0,0,0,.94),go=(1,0))
 def _():
     r=rng('cr2');p=sorted([(x+r.uniform(-16,16),y+r.uniform(-10,10)) for y in(150,260,380,490) for x in range(-1080,1090,105)],key=lambda q:-q[0]*.3+q[1])
-    return [BG('#7A5A62','#C4A5A2',t=819.4,w=2700),P('ruinfarm',-420,120,820,820.7,live=0),P('gravedigger',560,120,330,826.4,quiet=True),MG(Grid(CROSSI,p,120,F(823.2),1.1))]
+    return [Full('deadvillage',819.5,w=2300,y=-60),MG(Grid(CROSSI,p,120,F(823.2),1.1))]
 @scene(829.3,[('riser',831,.35),('snarl',833.6,.5),('gasp',835.6,.6)],cam=(0,0,1.0,0,0,1.10),go=(1,1))
 def _(): return [BG('#5E4B7A','#B6A4CC',t=829.3),P('mirror',0,480,1040,829.9,act=nod(835.6,amp=-.04))]
 @scene(837.8,[('brush',840.4,.4),('brush',843.0,.5)],go=(1,0))
-def _(): return [BG('#D9B04A','#F5E3A6',t=837.8),P('courtaud2',0,350,860,839.0,flip=True),MG(*Cross(0,40,430,F(843.0),44),Text('ONE EVIL WOLF',0,-400,130,F(840.0)))]
+def _(): return [BG('#D9B04A','#F5E3A6',t=837.8),P('demonwolf',0,400,820,839.0),MG(*Cross(0,40,430,F(843.0),44),Text('ONE EVIL WOLF',0,-400,130,F(840.0)))]
 # ---- today ----------------------------------------------------------------------------------------------------
 @scene(845.0,[('birds',845.2,.5),('wind',846,.25)],cam=(-40,10,1.0,50,-20,1.08),go=(1,-1))
 def _(): return [Full('alps',845.1),Cyc('rw',-880,440,460,846.0,850.2,1),Tag('TODAY',0,-380,440,845.4,'green')]
@@ -184,11 +190,11 @@ def _(): return [BG('#37424F','#7D8C9A',t=854.0),P('curtain',0,530,960,854.6,act
 @scene(858.0,[('prowl',858.2,.6),('growl',859.5,.4),('wind',858,.4)],cam=(0,0,1.0,0,10,1.12),go=(1,0))
 def _(): return [Full('doorsnow',858.1),MG(Text('WILL THEY COME FOR US AGAIN?',0,-400,94,F(858.4),col=(.92,.97,.99),edge=INKC))]
 @scene(860.5,[('page',860.9,.5),('page',861.8,.4)],go=(1,-1))
-def _(): return [BG('#B08A5A','#E9D3AA',t=860.5),P('closedbook',0,430,560,860.9,live=0),MG(*Ring(0,60,430,420,F(862.4),16))]
+def _(): return [BG('#B08A5A','#E9D3AA',t=860.5),P('books',0,430,620,860.9,live=0),MG(*Ring(0,60,430,420,F(862.4),16))]
 @scene(864.0,[('birds',864.2,.4),('prowl',865,.4)],cam=(0,0,1.0,0,0,1.05),go=(1,0))
 def _(): return [BG('#9CC7A4','#E6F3DC',t=864.0,w=2500),P('hiker',-520,470,460,864.3),Cyc('rw',120,460,620,864.5,869,1,rate=.95),MG(Stroke([(-300,-200),(0,-240),(320,-200)],F(865.4),16,12,INKC,dash=26),Text('ALMOST NEVER',0,-400,110,F(864.5)))]
 @scene(867.0,[('rumble',868.4,.5),('growl',870.8,.5),('heart',869.6,.4)],cam=(0,0,1.0,0,0,1.14),go=(1,1))
-def _(): return [BG('#6A2F2C','#B8654C',t=867.0),P('thinface',0,520,940,867.6),MG(Text('UNLESS...',0,-430,130,F(867.2),col=(.92,.97,.99),edge=INKC))]
+def _(): return [BG('#6A2F2C','#B8654C',t=867.0),P('starvewolf',0,450,980,867.6),MG(Text('UNLESS...',0,-430,130,F(867.2),col=(.92,.97,.99),edge=INKC))]
 # ---- goodbye ----------------------------------------------------------------------------------------------------
 @scene(872.6,[('bellfar',874.6,.4)],go=(1,0))
 def _(): return [BG('#5B7BA0','#B9CCE0',t=872.6),P('gateguard',0,520,980,873.0,act=nod(874.6,876.0,amp=.03)),MG(Glow(-260,60,360,F(873.4),amp=.3))]

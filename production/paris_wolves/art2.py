@@ -119,4 +119,18 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     d('hiker',"A modern hiker in a red jacket with backpack standing still, side view facing right, looking ahead calmly, full body",720,960)
     m('gateguard',"An old medieval gatekeeper with a lantern raising one hand in farewell and warning, looking at us, waist-up",880,880)
     n('lastworld',"Vast burnt winter plain at dusk with ruined villages, crows, broken carts and rows of tiny crosses, one dark hill in the foreground on the left, sky glowing crimson and gold, no people, no wolves")
+    # second visits to an idea get their own picture
+    n('smokecity',"Dusk, crooked medieval rooftops and chimneys seen from close above, thick dark smoke rising behind them and red glow on the horizon, crows circling, no people")
+    m('barricade',"A frightened medieval family, father mother and teenage daughter, pushing a heavy table and chairs against a wooden door from inside, backs against the furniture, eyes wide")
+    n('deadvillage',"Overgrown abandoned medieval village square under a pale grey sky: old stone well with broken rope, tall weeds, open empty doorways, a tipped cart wheel, no people, no animals")
+    w('starvewolf',"One starving skinny brown wolf standing on cracked dry barren earth beside a dead stump, head raised, howling with closed eyes, full body side view facing left")
+    o('books',"A tall leaning stack of old leather-bound medieval books and rolled parchments, one lit candle on top")
+    o('blankpage',"One single big sheet of old yellowed parchment with curled torn edges lying flat, completely blank, seen from directly above")
+    w('demonwolf',"One monstrous evil storybook wolf rearing up like a demon, burning red eyes, huge claws, black shaggy fur, three-quarter view")
+    w('courtfront',"One huge old grey wolf walking straight toward us, front view, head low, scarred muzzle, torn ear, cold amber eyes, tail not visible")
+    n('vineflock',"Evening, a small flock of white sheep seen from behind grazing between rows of low medieval vineyard stakes on a hillside, far walled city with church towers below, no people")
+    w('flockbaffled',"One fat white sheep, not a wolf, standing and looking sideways at us with a baffled face, chewing a stalk of grass, full body")
+    w('lamb',"One small white lamb, not a wolf, sitting calmly alone, looking up, full body")
+    m('villagers',"Five happy medieval villagers, men and women, walking out together with hoe, basket, bucket, ladder and a dog-sized piglet, full body, side view facing right",1200,800)
+    o('cutouts',"Five flat cardboard stage-prop wolves cut from painted wood, each nailed to a wooden stick, in a row",1000,640)
     return A
