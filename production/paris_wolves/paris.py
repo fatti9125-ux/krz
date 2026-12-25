@@ -12,6 +12,11 @@ def bump(f,a,b,c,d): return ramp(f,a,b)*(1-ramp(f,c,d))
 def key(k):
     """Cut a subject off the flat green board."""
     i=load(k);b,g,r=i[...,0],i[...,1],i[...,2];d=g-np.maximum(r,b);a=1-np.clip((d-.06)/max(.35*np.median(d[:30]),.05),0,1);a=np.clip((cv2.GaussianBlur(a,(0,0),.8)-.25)/.6,0,1);i=i.copy();i[...,1]=np.minimum(i[...,1],np.maximum(r,b)+.02);return np.dstack([i,a.astype(np.float32)])
+def nostone(a,u,v,q):
+    """Same drawing after the throw: the stone has left the hand."""
+    b=a.copy();h,w=a.shape[:2];yy,xx=np.mgrid[0:h,0:w];g=a[...,:3];gray=(g.max(2)-g.min(2)<.10);d=np.hypot(xx-u*w,yy-v*h)<q*w;b[...,3]*=1-(d&(gray|(np.hypot(xx-u*w,yy-v*h)<q*w*.8)));return b
+def sit(a):
+    ys=np.nonzero(a[...,3].max(1)>.5)[0];return a[:ys[-1]+2]
 def moon(ph,s=300):
     """Painted moon; ph 0 full .. 1 thin crescent."""
     yy,xx=np.mgrid[0:s,0:s].astype(np.float32);u,v=(xx/s-.5)*2.3,(yy/s-.5)*2.3;n=noise(s,s,60,rng(f'm{ph}'),4)-.5;R=np.hypot(u,v)
@@ -50,25 +55,27 @@ def blobpoly(c,P,col,a):
 # ---------------------------------------------------------------- crowd ring from above
 RX,RY=23420,1060
 class Ring:
+    """What the wolf sees from the ground: faces, spears and stones leaning in on every side against a cold sky."""
     name='ring'
     def __init__(s):
-        s.p=[s.prep(k) for k in('topA','topB')];s.w=s.prep('topwolf');r=rng('ring');s.n=22;s.j=[(r.uniform(-.06,.06),r.uniform(-26,40),r.uniform(-.10,.10),int(r.integers(0,3)),r.uniform(.92,1.12),r.uniform(.72,1.05)) for _ in range(s.n)]
+        s.p=[s.prep(k) for k in('topA','topB','topC','topD','topE')];s.w=s.prep('topwolf');r=rng('ring');s.n=15
+        s.j=[(r.uniform(-.07,.07),r.uniform(-20,50),r.uniform(-.12,.12),r.uniform(.92,1.12)) for _ in range(s.n)]
     def prep(s,k):
         a=ink(k,gap=5);ys,xs=np.nonzero(a[...,3]>.5);return pm(a[ys.min():ys.max()+1,xs.min():xs.max()+1])
     def draw(s,c,f,cam):
-        if f<1168: return
-        R=690-150*ramp(f,1238,1290)                          # the ring closes on "nowhere to run"
-        # wolf: dash right (1186-1206), turned back, dash left-down (1216-1236), turned back to the middle
-        K=[(1160,-60,0,0),(1184,-60,0,0),(1203,300,-40,-.1),(1212,250,-30,-1.6),(1216,220,0,-2.9),(1234,-290,60,-3.05),(1243,-240,50,-4.5),(1248,-200,30,-6.1),(1264,20,0,-6.28),(1400,20,0,-6.28)]
-        i=max(j for j in range(len(K)-1) if K[j][0]<=f);a,b=K[i],K[i+1];u=ramp(f,a[0],b[0]);x,y,q=[a[m]+(b[m]-a[m])*u for m in(1,2,3)]
-        if f>=1264: q+=.35*np.sin((f-1264)/9)*(1-ramp(f,1290,1300))
-        o=ramp(f,1172,1184);k=430/s.w.shape[1];h,w=s.w.shape[:2];T=lambda x,y,q,k,h,w:cam@mv(RX+x,RY+y)@rot(q,0,0)@np.diag([k,k,1.])@mv(-w/2,-h/2)
-        sh=s.w.copy();sh[...,:3]=0;put(c,sh,T(x+16,y+20,q,k,h,w),.28*o);put(c,s.w,T(x,y,q,k,h,w),o)
-        for n,(dq,dr,tq,kind,z,g) in enumerate(s.j):
-            on=1166+(n*7%s.n)*1.1;e=ramp(f,on,on+10)
+        if f<1160: return
+        T=lambda x,y,q,k,h,w,ay=.5:cam@mv(RX+x,RY+y)@rot(q,0,0)@np.diag([k,k,1.])@mv(-w/2,-h*ay)
+        if 1188<=f<1240:                                     # one wolf jumps for the gap, meets the spears and drops back
+            a=(f-1188)/26.;h,w=s.w.shape[:2]
+            if a<1: x,y,q=-640+960*a,420-900*a+560*a*a,-.55+.75*a
+            else: b=(f-1214)/26.;x,y,q=320-360*b,80-160*b+900*b*b,.2-1.5*b
+            put(c,s.w,T(x,y,q,620/w,h,w))
+        close=ramp(f,1240,1286)
+        for n in sorted(range(s.n),key=lambda n:(n*7)%s.n):
+            dq,dr,tq,z=s.j[n];on=1162+((n*7)%s.n)*1.5;e=ramp(f,on,on+12)
             if e<=0: continue
-            q=2*np.pi*n/s.n+dq;st=1.0+.03*np.sin(f*.55+n*1.7)*(R<690);r=(R+dr+90*(1-e))*st;a=s.p[0 if kind else 1];h,w=a.shape[:2];k=(330 if kind else 250)*z/max(h,w)*1.15
-            X,Y=r*1.28*np.cos(q),r*.80*np.sin(q);aim=np.arctan2(-Y,-X)+np.pi/2+tq;b=a.copy();b[...,:3]*=np.array([(1,1,1),(.85,.95,.8),(.8,.85,1.05)][n%3],np.float32)*g;put(c,np.clip(b,0,1),T(X,Y,aim,k,h,w),e)
+            q=2*np.pi*n/s.n+dq;a=s.p[(n*2+n//5)%5];h,w=a.shape[:2];k=(560 if h>w*.9 else 520)*z/max(h,w);jab=34*max(0,np.sin(f*.42+n*2.1))**3*(f>1180)
+            R=1.0-.20*close;X,Y=(760*R+dr-jab+260*(1-e))*np.cos(q),(500*R+dr*.6-jab+240*(1-e))*np.sin(q);put(c,a,T(X,Y,np.arctan2(-Y/500,-X/760)+np.pi/2+tq,k,h,w,.36),min(1,e*3))
 # ---------------------------------------------------------------- the world
 def world():
     L=[];ad=L.append;S=lambda *a,**k:ad(Sprite(*a,**k))
@@ -97,32 +104,32 @@ def world():
     S('wall',edged('wall',dict(l=.06,r=.05,b=.05,t=.0),1.),14240,590,2380,716,752,bias=(1.2,0),**C)
     for i,p in enumerate((0,1.25,.80,.45)): S(f'moon{i}',moon(p),13560+i*350,170+(30,-15,0,45)[i],170,738+i*13,752+i*13,**C)
     # 10 candles
-    S('hall',blob('hall',1800,1300,(.07,.045,.05),(.12,.075,.10),rough=.42),CX,620,3000,832,858,bias=(1.,0),**C);S('cand',CB[0],CX,CY+1100,1800,844,866)
+    S('hall',blob('hall',1800,1300,(.07,.045,.05),(.12,.075,.10),rough=.32),CX,620,3300,830,858,bias=(1.,0),**C);S('cand',CB[0],CX,CY+1100,1800,844,866)
     # 11 bell
-    S('red',blob('red',1700,1200,hexc('#C62A1E'),hexc('#EE7A3A'),rough=.5),17560,40,2750,918,946,bias=(1.,0),**C)
-    S('bell',ink('bell'),17560,-330,640,926,948,anchor=(.5,.0),fx=lambda f:rot(.30*np.sin((f-945)/24*2*np.pi/1.25)*ramp(f,945,956)*(1-.5*ramp(f,985,1010)),17560,-330));S('belfry',edged(None,dict(l=.05,r=.05,t=.02,b=.05),1.,sil('belfry',tint=(.08,.05,.09))),17560,40,2150,930,952,bias=(0,-1.4),**C)
+    S('red',blob('red',1700,1200,hexc('#C62A1E'),hexc('#EE7A3A'),rough=.36),17560,40,2900,918,946,bias=(1.,0),**C)
+    S('bell',ink('bell',cut=((.48,.26),(.42,.30),(.55,.30))),17560,-330,640,926,948,anchor=(.5,.0),fx=lambda f:rot(.30*np.sin((f-945)/24*2*np.pi/1.25)*ramp(f,945,956)*(1-.5*ramp(f,985,1010)),17560,-330));S('belfry',edged(None,dict(l=.05,r=.05,t=.02,b=.05),1.,sil('belfry',tint=(.08,.05,.09))),17560,40,2150,930,952,bias=(0,-1.4),**C)
     # 12 spears
     step=lambda f:mv(70*ramp(f,1024,1032)+45*ramp(f,1044,1051),-10*bump(f,1024,1028,1028,1032)-8*bump(f,1044,1047,1048,1051))
-    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);S('spears',ink('spears'),19060,1240,1350,1000,1026,fx=step,late=((.8,.4,.2),))
+    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);S('spears',ink('spears2'),19060,1240,1350,1000,1026,fx=step,late=((.8,.4,.2),))
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
-    S('woman',ink('woman'),20420,1270,760,1052,1072,fx=lambda f:rot(.13*ramp(f,1076,1080)-.06*ramp(f,1090,1104),20420,1270));S('boy',ink('boy'),21020,1290,520,1060,1078,fx=lambda f:rot(.16*ramp(f,1084,1088)-.08*ramp(f,1098,1110),21020,1290))
+    wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),),fx=lambda f:rot(.13*ramp(f,1076,1080)-.06*ramp(f,1090,1104),20420,1270));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),),fx=lambda f:rot(.16*ramp(f,1084,1088)-.08*ramp(f,1098,1110),21020,1290))
     # 14 snap
-    S('ult',blob('ult',1500,1050,hexc('#2B3FB0'),hexc('#6C8BE0'),rough=.65),22180,860,1500,1108,1130,**C);sn=ink('snap')
+    S('ult',blob('ult',1500,1050,hexc('#2B3FB0'),hexc('#6C8BE0'),rough=.65),22180,860,1500,1108,1130,**C);sn=ink('snap',cut=((.29,.58),(.46,.43),(.35,.52)))
     S('snap',sn,22180,1290,1000,1114,1134,then=((1152,flipx(sn)),(1168,sn)),fx=lambda f:rot(.07*np.sin(f*.9)*bump(f,1134,1138,1170,1180),22180,1200))
     # 15 ring from above
-    S('dirt',blob('dirt',1800,1200,hexc('#B98B63'),hexc('#E0C39C'),rough=.45),RX,RY,2150,1158,1184,**C);ad(RING)
+    S('coldsky',blob('coldsky',1800,1200,hexc('#9FB6C6'),hexc('#D9E3E6'),rough=.4),RX,RY,2900,1152,1178,**C);ad(RING)
     # 16 under the towers
     S('tow',edged('towers',dict(l=.06,r=.0,t=.0,b=.0),1.),TX,TY,2500,1282,1314,bias=(1.2,0),**C)
-    st,li=sil('stand',tint=(.10,.05,.10)),sil('lie',tint=(.10,.05,.10))
+    st,li=sit(sil('stand',tint=(.10,.05,.10))),sit(sil('lie',tint=(.10,.05,.10)))
     for i,(x,y,w,t,fl) in enumerate(FALL): S(f'fall{i}',flipx(st) if fl else st,TX+x,TY+y,w,1296,1306,then=((t,flipx(li) if fl else li),))
     return L
 FEYE=((.391,.425),(.613,.423));TX,TY=25450,640
-FALL=[(-560,455,230,1312,0),(520,430,210,1326,1),(-230,470,250,1340,0),(230,490,260,1354,1),(0,540,330,1370,0)]
+FALL=[(-640,575,270,1312,0),(560,550,240,1326,1),(-300,590,300,1340,0),(270,600,310,1354,1),(-10,655,400,1370,0)]
 def edged(k,e,g,a=None):
     if a is None: i=load(k);a=np.dstack([i**g,np.ones(i.shape[:2],np.float32)])
     a=a.copy();a[...,3]*=edge_fade(name=str(k),**e)(*a.shape[:2]);return a.astype(np.float32)
-K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8560,890,1.0),(524,8560,890,1.0),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(726,12500,690,1.12),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1186,RX,RY,.80),(1236,RX,RY,.80),(1282,RX,RY,1.02),(1318,TX,TY,.90),(1408,TX,TY+20,.98))
+K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8560,890,1.0),(524,8560,890,1.0),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(726,12500,690,1.12),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1184,RX,RY,.92),(1236,RX,RY,.92),(1284,RX,RY,1.02),(1318,TX,TY+100,.90),(1408,TX,TY+130,.97))
 CAM=Cam(*K)
 def stones(c,cam,f):
     for t,x,y,vx,vy,s in((1078,20560,560,44,-13,34),(1086,21170,800,42,-16,26),(1092,20560,600,47,-8,30),(1098,21170,820,45,-12,22),(1106,20560,560,46,-15,36)):
@@ -169,6 +176,7 @@ def scene(f,cam):
         if s.name=='moon3': prowl(c,cam,f)
         if s.name=='cand': flames(c,cam,f,CB[1])
         if s.name=='court': mark(c,cam,f)
+        if s.name=='fall4': flakes(c,cam,f,TX-1200,TX+1300,'tw',.35)
         if s.name=='boy': stones(c,cam,f)
         if s.name=='snap': spray(c,cam,f)
     ribbon(c,cam,f,'1450',2700,60,430,112,1e6,(38,110,176),(20,66,118),(250,246,236))
