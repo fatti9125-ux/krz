@@ -116,7 +116,7 @@ def biggest(a): n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(
 @functools.lru_cache(16)
 def cycle(kind):
     if kind[0]=='s':
-        if kind=='smw' or kind=='smr': L=[manrig.man(i/12,kind=='smr') for i in range(12)];wolfrig.S=4.4;o=[]
+        if kind=='smw' or kind=='smr': wolfrig.S=3.55;L=[manrig.man(i/12,kind=='smr') for i in range(12)];wolfrig.S=4.4;o=[]
         else: L=[wolfrig.wolf(i/16,dict(sg='gallop',sw='walk',st='trot',sc='creep')[kind],'sil') for i in range(16)]
         if kind[1]=='m': L=[np.dstack([np.ones(p.shape[:2]+(3,),np.float32)*np.array((.09,.06,.07),np.float32)*p[...,3:],p[...,3]]) for p in L]
         return L,1300,1

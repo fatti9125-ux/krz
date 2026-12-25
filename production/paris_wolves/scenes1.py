@@ -212,10 +212,10 @@ def ctcycle(): return [wolfrig.wolf(i/16,'walk','sil',tail=0.) for i in range(16
 @scene(430.5,[('swish',431.4,.35),('stamp',431.7,.45)],go=(1,1))
 def _():
     def two(c,f,cam,o):
-        for x,L,t in((-520,cycle('sw')[0],430.8),(470,ctcycle(),431.1)):
+        for x,L,t in((-480,cycle('sw')[0],430.8),(470,ctcycle(),431.1)):
             a=f-F(t)
             if a>0: p=L[int((a/36)%1*len(L))];h,w=p.shape[:2];k=900/w;put(c,p,cam@np.array([[k,0,o[0]+x-450],[0,k,o[1]+320-h*k*.9],[0,0,1.]]),min(1,a/7))
-    return [BG('#7C9CAE','#D2E0E2',t=430.5,w=2600),Fn(two),MG(*[Stroke([(-815,30),(-880,75),(-925,150),(-945,225)][:n],F(430.8),4,w,(.035,.03,.04)) for n,w in((2,46),(3,40),(4,26))]),MG(Stroke([(300+0*i,0) for i in range(0)] or [(165+95*np.cos(q),75+85*np.sin(q)) for q in np.linspace(-2.2,4.4,22)],F(431.6),13,14,RED),Text('any wolf',-520,-330,100,F(431.0)),Text('no tail!',470,-330,120,F(431.8),col=RED))]
+    return [BG('#7C9CAE','#D2E0E2',t=430.5,w=2600),Fn(two),MG(Stroke([(300+0*i,0) for i in range(0)] or [(165+95*np.cos(q),75+85*np.sin(q)) for q in np.linspace(-2.2,4.4,22)],F(431.6),13,14,RED),Text('any wolf',-520,-330,100,F(431.0)),Text('no tail!',470,-330,120,F(431.8),col=RED))]
 @scene(435.3,[('growl',436.4,.5),('stamp',436.5,.4),('stamp',437.7,.35)],cam=(0,0,1.0,0,0,1.12),go=(1,0))
 def _(): return [BG('#5B4A5E','#A893A8',t=435.3),P('courtfront',0,470,860,435.7),Tag('COURTAUD',-600,-330,560,436.5,'gold'),Tag('"bobtail"',620,-330,440,437.7,'red')]
 @scene(439.2,[('creak',440.6,.45),('growl',441,.6),('heart',442.4,.4)],cam=(0,0,1.0,0,40,1.10),go=(1,0))
