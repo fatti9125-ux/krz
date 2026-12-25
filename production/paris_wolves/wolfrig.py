@@ -60,7 +60,7 @@ def pose(ph,gait='gallop',jaw=0.,tail=1.):
         else:
             t=.42+.75*min(q,1.25);up=np.array([-np.sin(t),-np.cos(t)]);hk=toe+up*27;a=j+Fh@np.array([2.,4.]);kn,hk=ik(a,hk,36,37,-1);toe=hk-up*27
             legs.append((far,fr,limb([j+Fh@np.array([-1.,-3.]),a+(kn-a)*.45,kn,(kn+hk)/2,hk,(hk+toe)/2,toe+np.array([0,-3])],[13,19,13.5,7.4,5.2,4.6,4.6]),paw(toe,min(q,1.2)*.9)))
-    r=hip+Fh@np.array([-12.,-6.]);sw=np.sin(w*(ph-.2));a0=(rad(172) if gl else rad(128))+rad(9)*sw;T=[r]
+    r=hip+Fh@np.array([-12.,-6.]);sw=np.sin(w*(ph-.2));a0=rad(172 if gl else 163 if tail>1.5 else 128)+rad(9)*sw;T=[r]
     for i in range(4): T.append(T[-1]+15*np.array([np.cos(a0),np.sin(a0)]));a0+=rad(-7 if gl else -9)+rad(8)*np.sin(w*(ph-.2)-i*.7)
     tl=limb(T,[5,8.5,10,7.5,1.2]) if tail>.5 else limb([r,r+(T[1]-r)*.75],[6,4])
     jw=H[[8,9,10]] ;hd=lambda P:hp+(np.asarray(P,float)@Fd.T)
