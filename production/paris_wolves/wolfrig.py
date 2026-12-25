@@ -1,6 +1,7 @@
 """Jointed wolf, side view facing right: real footfall gaits solved with inverse kinematics, drawn as ink + wash or as silhouette.
 wolf(phase 0..1, gait, style) -> premultiplied BGRA picture; ground line and body centre are fixed (see ORG)."""
-import cv2,numpy as np,functools
+import cv2,numpy as np,functools,os,sys
+sys.path.append(os.path.dirname(os.path.abspath(__file__))+"/../gevaudan_sample")
 from engine import rng,noise
 S=4.4;WW,HH=1300,800;ORG=(600,720)                          # px per unit, picture size, (body centre x, ground y)
 GAITS={ # footfalls (near hind, far hind, near fore, far fore), duty = share of stride on the ground, reach/back per end, lift, body height, bounce, pitch deg, flex, neck deg, head deg

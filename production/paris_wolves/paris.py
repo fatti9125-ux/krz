@@ -40,7 +40,7 @@ def alive(s,key=None,amp=1.):
 def gait(kind):
     from show import cycle
     return cycle(kind)[0]
-LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.6),thin=('thin',1.2),court=('courtaud2',.9),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),spears=(None,.6),ringL=(None,1.),ringR=(None,1.))
+LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.6),thin=('thin',1.2),court=('courtaud2',.9),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),ringL=(None,1.),ringR=(None,1.))
 # ---------------------------------------------------------------- forty candles
 CN=[(x,y,s) for r,(y,s) in enumerate(((330,.62),(500,.76),(700,.92),(930,1.10))) for x in [ (i-4.5)*150*s+(18 if r%2 else -18) for i in range(10)]]
 assert len(CN)==40
@@ -124,7 +124,7 @@ def world():
     # 5 thin wolf
     S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C);S('thin',ink('thin',cut=((.52,.80),(.36,.85),(.42,.88))),7020,1500,1330,340,392,late=((.50,.45,.16),(.62,.45,.12)))
     # 6 Courtaud
-    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud2'),8900,1370,1720,462,500,late=((.2,.25,.12),))
+    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud2'),8900,1370,1720,540,549,late=((.2,.25,.12),))
     # 7 gossip
     S('ros',blob('ros',1400,950,hexc('#E7A79B'),hexc('#F3D3C2'),rough=.6),10880,900,1500,606,630,**C);S('gossip',ink('gossip',fade=edge_fade(b=.10,name='go')),10880,1300,1180,612,640,late=((.35,.3,.15),(.6,.3,.15)))
     # 8 face out of the dark
@@ -140,7 +140,7 @@ def world():
     S('bell',ink('bell',cut=((.48,.26),(.42,.30),(.55,.30))),17560,-330,640,926,948,anchor=(.5,.0),fx=lambda f:rot(.30*np.sin((f-945)/24*2*np.pi/1.25)*ramp(f,945,956)*(1-.5*ramp(f,985,1010)),17560,-330));S('belfry',edged(None,dict(l=.05,r=.05,t=.02,b=.05),1.,sil('belfry',tint=(.08,.05,.09))),17560,40,2150,930,952,bias=(0,-1.4),**C)
     # 12 spears
     step=lambda f:mv(70*ramp(f,1024,1032)+45*ramp(f,1044,1051),-10*bump(f,1024,1028,1028,1032)-8*bump(f,1044,1047,1048,1051))
-    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);S('spears',ink('spears2',cut=((.27,.67),(.475,.70),(.25,.62),(.46,.62))),19060,1240,1350,1000,1026,fx=step,late=((.8,.4,.2),))
+    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
     wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),),fx=lambda f:rot(.13*ramp(f,1076,1080)-.06*ramp(f,1090,1104),20420,1270));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),),fx=lambda f:rot(.16*ramp(f,1084,1088)-.08*ramp(f,1098,1110),21020,1290))
@@ -183,6 +183,21 @@ def spray(c,cam,f):
     for i in range(60):
         t=1132+r.integers(0,42);a=f-t;x,vx,vy,s=22180+r.uniform(-420,420),r.uniform(-14,14),r.uniform(-24,-9),r.uniform(4,15)
         if 0<=a<24: P=(cam@np.array([x+vx*a,1250+vy*a+.95*a*a,1.]))[:2];q=np.linspace(0,6.28,8)[:-1];blobpoly(c,np.stack([P[0]+s*np.cos(q),P[1]+s*.8*np.sin(q)],1),(1,.98,.95),1-a/24)
+def walker(c,cam,f,kind,x,y,w,t0,t1,d=1,ph=0.,rate=1.,hue=None,tm=None):
+    """Somebody crossing on the painted walk cycle; at x on frame tm (default t0)."""
+    if not t0<=f<t1: return
+    import show
+    L=show.cycle(kind)[0];st,per=dict(mw=(.445,24),ww=(.445,25),mr=(.96,15),cw=(.30,28),rg=(1.32,16),rw=(.30,26))[kind];u=(f-t0)/per*rate;p=L[int((u+ph)%1*len(L))];p=p if hue is None else show.retint(kind,int(id(p)),p,hue);h,q=p.shape[:2];k=w/q;X=x+d*(f-(t0 if tm is None else tm))/per*rate*st*w
+    put(c,p,cam@np.array([[k*d,0,X-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,(f-t0+1)/5,(t1-f)/5))
+def square(c,cam,f):
+    for a in(('ww',560,962,270,20,125,1,.2,.9),('mw',1300,972,280,14,125,-1,.6,.9,(.85,1.05,.85)),('mw',330,985,300,34,125,1,.1,1.),('ww',1500,990,300,40,125,-1,.5,.95),('mr',150,1000,310,60,125,1,.0,1.,(1.25,.75,.9))): walker(c,cam,f,*a)
+def cobble(c,cam,f):
+    for a in(('mw',2950,1560,430,142,250,1,.3,1.,(.9,.9,1.1)),('ww',4420,1570,430,146,250,-1,.0,1.)): walker(c,cam,f,*a)
+def advance(c,cam,f):
+    """Spearmen tramp in from the left on real steps and keep pressing forward."""
+    if not 996<=f<1130: return
+    import walkers as wk
+    L,u,*_=wk.group('spears2');k=1350/wk.art('spears2').shape[1];v=100*u*k/24;x=19130-v*max(0,1050-f)+2.2*max(0,f-1050);r_=(f-996)/24 if f<1050 else 54/24+(f-1050)/52;p=L[int(r_%1*len(L))];h,w=p.shape[:2];put(c,p,cam@np.array([[k,0,x-w*k/2],[0,k,1240-(h-int(.06*752))*k],[0,0,1.]]),min(1,(f-995)/5))
 def flakes(c,cam,f,x0,x1,seed='fk',amt=.6):
     """Light snow that belongs to one region of the world."""
     a=(cam@np.array([x0,0,1.]))[0];b=(cam@np.array([x1,0,1.]))[0]
@@ -201,6 +216,10 @@ def scene(f,cam):
             x=cam[0,0]*s.x+cam[0,2]
             if abs(x-W/2)>W/2+s.w*cam[0,0]*1.1+200: continue
         s.draw(c,f,cam)
+        if s.name=='nd': square(c,cam,f)
+        if s.name=='cobbles': cobble(c,cam,f)
+        if s.name=='grn': walker(c,cam,f,'cw',8560,1375,1830,456,548,-1,tm=544,rate=1.1)
+        if s.name=='blu': advance(c,cam,f)
         if s.name=='seine': flakes(c,cam,f,1650,3500)
         if s.name=='moon3': prowl(c,cam,f)
         if s.name=='cand': flames(c,cam,f,CB[1])

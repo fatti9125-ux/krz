@@ -1,4 +1,4 @@
-"""Sound effects. Three public-domain field recordings (sfx/: wolf howls, pack rallying - US Fish & Wildlife / PD-user; sheep - PD), everything else generated here.
+"""Sound effects. Every voice, crowd, dog, wolf, sheep and horse is a public-domain recording from sfx/ (see sfx/SOURCES.md); objects, bells and weather are generated here.
 S['name'](seed) -> mono float array at 48 kHz, peak about 1."""
 import numpy as np,os,functools,subprocess
 from scipy.signal import butter,sosfilt,fftconvolve,resample_poly
@@ -24,6 +24,9 @@ def sfx(f): S[f.__name__]=lambda seed=0:nrm(f(np.random.default_rng(1000+seed)))
 @functools.lru_cache(None)
 def rec(n):
     x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'{D}/sfx/{n}.ogg','-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True).stdout,np.float32).astype(float);return hp(x,90)
+def cut(n,a,d,fi=.03,fo=.2,rate=1.):
+    """Piece of a recording from second a, d seconds long, optionally played faster or slower."""
+    x=rec(n)[N(a):N(a+d*rate)];x=x if rate==1. else np.interp(np.arange(int(len(x)/rate))*rate,np.arange(len(x)),x);return fade(x.copy(),fi,min(fo,len(x)/R*.4))
 # --- bell: partials of a real minor-third church bell (hum, prime, tierce, quint, nominal ...), each split into a slow beating pair
 def _bell(f0,d,g,bright=1.):
     t=t_(d);x=0
@@ -44,16 +47,13 @@ def rally(g): return fade(rec('Rallying')[:N(9)],.1,1.5)
 def sheep(g): x=rec('Sheep_bleating');return fade(x[:N(3.6)] if g.random()<.5 else x[N(3.8):],.02,.4)
 def fade(x,a,b): x=x.copy();n,m=N(a),N(b);x[:n]*=np.linspace(0,1,n);x[-m:]*=np.linspace(1,0,m);return x
 @sfx
-def growl(g):
-    d=2.2;n=N(d);f=62+22*slow(n,g,6);ph=np.cumsum(f)/R;pul=np.exp(-((ph%1))*9)*(.7+.6*slow(n,g,55));x=pul*(1+.5*g.standard_normal(n));y=bp(x,120,420)+.7*bp(x,500,1100)+.25*bp(x,1500,3200);return y*np.sin(np.pi*np.minimum(t_(d)/d,1))**.6
+def growl(g): return cut('angry_dog',float(g.choice([0.,2.2,3.6])),2.2,.08,.5)
 @sfx
-def snarl(g):
-    d=.55;n=N(d);f=np.linspace(130,85,n)*(1+.15*slow(n,g,30));x=np.exp(-(np.cumsum(f)/R%1)*6)+.5*g.standard_normal(n)*slow(n,g,40);return (bp(x,300,900)+bp(x,1100,2600)*.8)*ad(d,.03,5)
+def snarl(g): return cut('dog_snarl',.05,.65,.02,.25,float(g.uniform(.72,.86)))
 @sfx
-def bark(g):
-    d=.28;t=t_(d);f=np.interp(t,[0,.05,d],[420,640,300]);x=np.tanh(3*np.sin(2*np.pi*np.cumsum(f)/R))+.6*nz(d,g);return bp(x,400,2400)*ad(d,.012,16)
+def bark(g): return cut('dog_snarl',.05,.5,.01,.2,float(g.uniform(.9,1.05)))
 @sfx
-def dogs(g): return room(mix(3,*[(a+g.uniform(0,.06),S['bark'](int(g.integers(99)))*(.6+.4*g.random()),1) for a in(0,.33,.9,1.2,1.62,2.3)]),1,.2)
+def dogs(g): return cut('barking',0,4.,.05,.8)
 # --- feet
 @sfx
 def snowstep(g): d=.26;x=bp(nz(d,g),350,3800)*(slow(N(d),g,160)**3)*ad(d,.03,11);return x+.35*lp(nz(d,g),200)*ad(d,.01,30)
@@ -73,11 +73,11 @@ def stonestep(g): d=.14;return bp(nz(d,g),700,2600)*ad(d,.002,55)+.8*np.sin(2*np
 @sfx
 def march(g): return sum(np.roll(_run(g,3.,.95,(0,.5),'stonestep'),int(g.uniform(0,.05)*R)) for _ in range(5))
 @sfx
-def runcrowd(g): return sum(np.roll(_run(g,3.,.62*g.uniform(.92,1.1),(0,.5),'stonestep'),int(g.uniform(0,.5)*R)) for _ in range(7))
+def runcrowd(g): return (lambda L:sum(l[:min(map(len,L))] for l in L))([cut('running_steps',a,4.2,.15,.8,r_) for a,r_ in((0.,1.),(1.3,1.08),(2.7,.93),(4.1,1.13))])
 @sfx
 def hoof(g): d=.12;return (np.sin(2*np.pi*g.uniform(280,380)*t_(d))+.7*bp(nz(d,g),500,1800))*ad(d,.002,48)+.6*lp(nz(d,g),160)*ad(d,.003,30)
 @sfx
-def horses(g): return room(sum(np.roll(_run(g,3.6,.5*k,(0,.17,.34),'hoof'),N(o)) for k,o in((1,0),(1.05,.12),(.95,.3))),.8,.2)
+def horses(g): x=cut('horse_hooves',0,4.6,.2,.9,1.75);y=cut('horse_hooves',2.,4.6,.2,.9,1.9);z=cut('horse_gallop',0,4.4,.2,.9);n=min(len(x),len(y),len(z));return x[:n]/np.abs(x).max()+.8*y[:n]/np.abs(y).max()+.7*z[:n]/np.abs(z).max()
 # --- people
 def _voice(g,d,f0,vow,jit=1.):
     n=N(d);f=f0*(1+.10*(slow(n,g,3)-.5)*2*jit);x=np.exp(-(np.cumsum(f)/R%1)*7)+.06*g.standard_normal(n);return sum(a*bp(x,c*.9,c*1.12) for c,a in vow)
@@ -88,15 +88,15 @@ def _crowd(g,d,n,hi,rate):
         at=g.uniform(0,d-.25);l=g.uniform(*rate);v=_voice(g,l,g.choice([115,135,150,210,240,270])*hi,VOW[g.integers(4)])*np.sin(np.pi*np.linspace(0,1,N(l)))**.7;o+=mix(d,(at,v/max(np.abs(v).max(),1e-6),g.uniform(.3,1)))
     return o
 @sfx
-def murmur(g): d=5.;return fade(room(lp(_crowd(g,d,170,1.,(.09,.28)),2600),1.,.5),.5,1.2)
+def murmur(g): return cut('crowd',float(g.uniform(0,3)),6.5,.9,1.6)
 @sfx
-def cheer(g): d=3.4;x=room(_crowd(g,d,150,1.35,(.3,.9)),1.,.4);return fade(x+.12*np.abs(x).max()*bp(nz(len(x)/R,g)[:len(x)],900,4000)*slow(len(x),g,12),.15,1.4)
+def cheer(g): return cut('cheering',float(g.uniform(0,6)),4.2,.2,1.6)
 @sfx
-def gasp(g): d=.7;return fade(bp(nz(d,g),900,3800)*np.linspace(.1,1,N(d))**1.5*(.7+.5*slow(N(d),g,20)),.03,.08)
+def gasp(g): return cut('crowd_gasp',0,2.4,.02,.6)
 @sfx
 def whisper(g): d=2.2;n=N(d);return fade(bp(nz(d,g),1400,5500)*np.clip(slow(n,g,9)*1.7-.45,0,1)**1.3,.05,.3)
 @sfx
-def shout(g): d=.75;return room(_voice(g,d,185,VOW[0])*ad(d,.05,3.2),1.,.4)
+def shout(g): return cut('cheering',float(g.uniform(0,9)),1.3,.12,.7,.92)
 # --- air, fire, water
 @sfx
 def wind(g): d=7.;n=N(d);w=nz(d,g);s=slow(n,g,.9);return fade(bp(w,180,520)*(.3+s)+bp(w,600,1100)*s**3*1.2,1.2,1.8)
@@ -209,3 +209,10 @@ if __name__=='__main__':
     o=[];n=[]
     for k in(sys.argv[2:] or list(S)): q=time.time();x=S[k](0);n.append((k,round(len(x)/R,1),round(float(np.sqrt((x**2).mean())),2),round(time.time()-q,1)));o+=[x*.7,np.zeros(R//2)]
     print(n);sf.write(sys.argv[1],np.concatenate(o),R)
+
+@sfx
+def horsewalk(g): return cut('horse_walk',0,5.6,.1,.8)
+@sfx
+def whinny(g): return cut('whinny',0,2.4,.03,.6)
+@sfx
+def bigdoor(g): return mix(4.6,(0,S['creak'](4),.45),(.9,S['creak'](7),.4),(0,cut('wood_door',0,1.4,.02,.4)*3,.9),(2.6,lp(nz(1.6,g),300)*ad(1.6,.3,3.),.35))

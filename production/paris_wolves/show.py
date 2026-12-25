@@ -134,9 +134,10 @@ def cycle(kind):
         if kind[1]=='m': L=[np.dstack([np.ones(p.shape[:2]+(3,),np.float32)*np.array((.09,.06,.07),np.float32)*p[...,3:],p[...,3]]) for p in L]
         return L,1300,1
     n=[f'{kind}{i}' for i in range(8)]
+    if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n) and os.path.exists(f'{fx.RAW}/guide/{n[0]}.png'): n=[f'guide/{k}' for k in n];MISSING.add(kind)
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
-    L=[pm(biggest(autocut(k,small=.0009))) for k in n];return L,(1300 if kind[0]in'rc' else 800),2
+    L=[pm(biggest(autocut(k,small=.0009))) for k in n];return L,(800 if kind in('mw','mr','ms','mc','ww','lg') else 1300),2
 _RT={}
 def retint(kind,key,p,hue):
     """Another colour for the tunic only; faces, hoods and legs keep theirs."""
@@ -150,7 +151,7 @@ class Cyc:
     STR=dict(g=(1.32,16),w=(.30,26),t=(.50,15),c=(.30,30))
     def __init__(s,kind,x0,y,w,t0,t1,dir=1,phase=0.,y1=None,w1=None,tint=None,rate=1.,stay=False,op=1.,hue=None):
         s.k=kind;s.x,s.y,s.w=O[0]+x0,O[1]+y,w;s.t0,s.t1=F(t0),F(t1);s.d=dir;s.ph=phase;s.y1=None if y1 is None else O[1]+y1;s.w1=w1 or w;s.r=rate;s.stay=stay;s.op=op;s.hue=hue;g=kind[-1]
-        s.str=(.445,24) if kind in('mw','smw') else (.96,15) if kind in('mr','smr') else s.STR['g' if kind=='cg' else g];s.sfx=[]
+        s.str=dict(mw=(.445,24),smw=(.445,24),ms=(.445,22),ww=(.445,25),mr=(.96,15),smr=(.96,15),mc=(.96,15),kg=(1.27,14),hg=(1.27,14),kw=(.274,28),ox=(.31,32),hd=(1.32,14),cw=(.30,28),cg=(1.32,16)).get(kind) or s.STR[g];s.sfx=[]
     def draw(s,c,f,cam):
         if not s.t0<=f<s.t1: return
         L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d*a/per*s.str[0]*(s.w+s.w1)/2);y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
