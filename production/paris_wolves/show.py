@@ -124,6 +124,13 @@ def cycle(kind):
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
     L=[pm(biggest(autocut(k,small=.0009))) for k in n];return L,(1300 if kind[0]in'rc' else 800),2
+_RT={}
+def retint(kind,key,p,hue):
+    """Another colour for the tunic only; faces, hoods and legs keep theirs."""
+    if (key,hue) not in _RT:
+        b,g,r=p[...,0],p[...,1],p[...,2];m=np.clip((g-np.maximum(r,b))*22-.35,0,1) if kind[-1]=='r' else np.clip((r-b)*9-1.15,0,1)*np.clip((g-r*.74)*20,0,1)*(r>.3)
+        m=cv2.GaussianBlur(cv2.morphologyEx(m.astype(np.float32),cv2.MORPH_CLOSE,np.ones((3,3))),(0,0),.8)[...,None];q=p.copy();q[...,:3]=np.clip(p[...,:3]*(1-m)+p[...,:3]*np.array(hue,np.float32)*m,0,p[...,3:]);_RT[key,hue]=q
+    return _RT[key,hue]
 class Cyc:
     """A wolf or person crossing on a real gait: ground speed is tied to the stride so feet do not skate.
     w = width of the whole drawing cell in world px; from x0 at t0; dir -1 = to the left; speed 0 = running on the spot while the world passes."""
@@ -135,7 +142,7 @@ class Cyc:
         if not s.t0<=f<s.t1: return
         L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d*a/per*s.str[0]*(s.w+s.w1)/2);y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
         k=W_/w;gy=(.9 if cw==1300 or h!=w else .9);A=cam@np.array([[k*s.d,0,x-s.d*W_/2],[0,k,y-h*k*gy],[0,0,1.]])
-        if s.hue is not None: p=p.copy();p[...,:3]=np.clip(p[...,:3]*np.array(s.hue,np.float32),0,p[...,3:])
+        if s.hue is not None: p=retint(s.k,int(id(p)),p,s.hue)
         put(c,p,A,s.op*min(1,(a+1)/5,(s.t1-f)/5))
 class Track:
     """Things rushing past while the camera runs alongside: tufts, stones, trunks as ink silhouettes on two depths."""
