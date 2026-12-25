@@ -1,0 +1,225 @@
+"""1:01 - 7:18. Times are seconds in the voiceover."""
+from show import *
+P=Pic
+def G(n,x,y,w,cols,dy): return [(x+(i%cols-(min(cols,n)-1)/2)*w,y+(i//cols)*dy) for i in range(n)]
+def fr(*t): return [F(q) for q in t]
+# ---- the witness -------------------------------------------------------------------------------
+@scene(61.75,[('page',63,.3),('quill',65.2,.45),('fire',63,.10)],cam=(0,0,1.0,30,-20,1.06),go=(1,1))
+def _():
+    return [BG('#8A6A4E','#D9B98A',t=62.2),P('scribe',0,470,1080,62.6,act=nod(65,67.2,amp=.03)),MG(Glow(-250,-150,420,F(63.4),amp=.22))]
+@scene(68.0,[('quill',68.8,.5),('quill',71,.45)],cam=(0,30,1.0,40,10,1.12))
+def _(): return [BG('#5E7E86','#BFD0C8',t=68),P('diary',0,430,1500,68.2,live=0),MG(Script(-330,-60,480,8,46,F(69.0),F(72.6),skew=-.12),Script(330,-60,470,8,46,F(70.3),F(73.2),skew=.10))]
+@scene(75.6,[('stones',76.4,.5),('brush',78.0,.5),('brush',78.3,.5)])
+def _(): return [BG('#B9A58E','#E6DAC4',t=75.6),P('stonepile',0,330,1000,76.3,live=0),MG(*Cross(0,40,330,F(78.0),44)),Tag('NOTRE-DAME',0,-330,720,78.5,'plum')]
+@scene(79.6,[('stamp',79.95,.5),('brush',80.6,.5),('boom',82.9,.55)],go=(1,-1))
+def _(): return [BG('#E0C26E','#F2E4B4',t=79.6),MG(Text('1450',0,-20,430,F(79.9)),*Cross(0,0,420,F(80.6),40)),Fn(lambda c,f,cam,o:fill_ink(c,f))]
+def fill_ink(c,f):
+    """Black ink runs over the page on 'far darker' and drains as the camera leaves."""
+    u=ramp(f,F(82.1),F(83.5))*(1-ramp(f,F(84.6),F(85.1)))
+    if u<=0: return
+    n=_inkn();m=np.clip((u*1.35-n)/.10,0,1)[...,None];c*=1-m;c+=m*np.array((.09,.06,.06),np.float32)
+@functools.lru_cache(1)
+def _inkn(): n=noise(H,W,520,rng('flood'),6);y=np.linspace(0,.55,H)[:,None];n=n*.8+y;return ((n-n.min())/(n.max()-n.min())).astype(np.float32)
+@scene(85.0,[('door',85.2,.55),('wind',85,.25),('prowl',86,.4)],cam=(0,20,1.0,0,0,1.10))
+def _(): return [Full('gateopen',85.0),Cyc('sc',-420,360,300,85.8,89.6,1,y1=460,w1=420),MG(Snow(-1200,1200,F(85),.35))]
+@scene(89.3,[('creak',90.3,.45),('pop',91.3,.2)],go=(1,1))
+def _(): return [BG('#D98B5B','#F1CBA0',t=89.3),P('welcome',-260,450,860,89.7,act=nod(90.6,92.1,amp=.07,dur=.9)),Cyc('rw',-150,450,640,90.9,95.2,1,rate=.9)]
+@scene(94.4,[('bellfar',95.4,.35),('birds',95.4,.10)],cam=(0,60,.98,0,-10,1.18),go=(1,0))
+def _(): return [Full('cityview',94.5),MG(Fly(PERSON,G(24,0,300,54,12,70),70,F(97.4),1.5,frm=(0,120)))]
+@scene(101.3,[('rumble',103.4,.6),('wind',102,.3)])
+def _(): return [BG('#6D7F9C','#C6CFDB',t=101.3),P('citytoy',0,400,980,101.5,act=shake(103.9,105.3,5)),MG(Mist(-330,420,F(102.4),(.30,.27,.27),.85,2600,'smoke'),*Ring(0,70,520,360,F(104.6),16))]
+# ---- France torn ---------------------------------------------------------------------------------
+def half(side):
+    a=landmap().copy();h,w=a.shape[:2];r=rng('tear');y=np.arange(h);z=1180+np.cumsum(r.normal(0,5,h))*.6+22*np.sin(y/37.)+9*np.sin(y/11.);x=np.arange(w)[None];m=np.clip((x-z[:,None])*(1 if side else -1),0,1);b=a.copy();b[...,3]*=m;e=np.clip(1-abs(x-z[:,None])/7,0,1)*m;b[...,:3]=b[...,:3]*(1-e[...,None])+np.array((.93,.96,.98))*e[...,None];return b.astype(np.float32)
+@scene(106.0,[('drum',107.2,.4),('tear',109.5,.85)],cam=(-60,60,.92,0,0,.98),go=(1,1))
+def _():
+    T=F(109.6);L=[]
+    for k in(0,1):
+        def dr(c,f,cam,o,p=pm(half(k)),s=(1 if k else -1)):
+            u=ramp(f,T,T+22);q=ramp(f,F(106.0)-10,F(106.6))
+            if q>0: put(c,p,cam@M(o[0]+s*105*u,o[1]+60+abs(s)*20*u,1.,s*.05*u)@M(-1200,-900),q)
+        L.append(Fn(dr))
+    return L+[Tag('EARLY 1400s',-560,-360,560,107.1,'red'),MG(Text('FRANCE',-60,60,150,F(108.7),T+4))]
+@scene(111.6,[('arrow',113.4,.55),('arrow',114.5,.55),('arrow',115.6,.5),('arrow',116.6,.45)])
+def _():
+    A=[]
+    for i,t in enumerate((113.4,114.5,115.6,116.6)):
+        def dr(c,f,cam,o,t0=F(t),y=-170+i*30):
+            a=f-t0
+            if 0<=a<26:
+                x=100+48*a;yy=y-14*a+.42*a*a;q=np.arctan2(-14+.84*a,48);d=np.array([np.cos(q),np.sin(q)]);p=np.array([x,yy])+o
+                poly(c,tr(cam,[p-d*110,p]),7*cam[0,0],INKC,1);e=np.array([-d[1],d[0]]);fill(c,tr(cam,[p+d*34,p+e*13,p-e*13]),INKC,1)
+                for s in(-1,1): fill(c,tr(cam,[p-d*110,p-d*140+e*15*s,p-d*108+e*15*s,p-d*78]),(.30,.28,.75),1)
+        A.append(Fn(dr))
+    return [BG('#7FA06A','#D3DDB0',t=111.6),P('archers',-260,460,1060,112.2,act=nod(113.4,114.5,115.6,116.6,amp=-.025,dur=.25))]+A+[Tag("HUNDRED YEARS' WAR",330,-380,960,114.3,'green')]
+@scene(117.6,[('clang',125.9,.55),('clang',126.7,.6),('clang',127.5,.65)],cam=(0,0,1.0,0,0,1.10),go=(1,-1))
+def _(): return [BG('#4F6FA8','#A9BBDB',w=1300,x=-560,t=117.6),BG('#A03A3A','#DE8C74',w=1300,x=560,t=118.4),P('armagnac',-500,500,700,119.2,act=both(nod(121,125.9,amp=.05),lambda f,s:mv(150*ramp(f,F(125.6),F(125.95)),0))),P('burgund',500,500,700,120.2,act=both(nod(122,126.2,amp=-.05),lambda f,s:mv(-150*ramp(f,F(125.6),F(125.95)),0))),Tag('ARMAGNACS',-520,400,620,123.1,'blue'),Tag('BURGUNDIANS',520,400,680,124.5,'red'),Lines(0,-100,125.9),Lines(0,-100,126.7),Lines(0,-100,127.5)]
+@scene(129.0,[('creak',129.9,.5),('thud',130.4,.6)])
+def _(): return [BG('#C8B26A','#EADFAE',t=129.0),P('citytoy',0,330,620,129.2,quiet=True,act=lambda f,s:rot(0,0,0)@grow(130.1,130.9,.86)(f,s)),P('gauntlet',-900,330,900,129.6,move=((130.0,130.8,230,0),)),P('gauntlet',900,330,900,129.6,flip=True,move=((130.0,130.8,-230,0),)),Tag('PARIS',0,-360,440,129.4,'gold')]
+@scene(131.5,[('fire',133,.3),('march',133.8,.4),('creak',135.0,.35)],go=(1,1))
+def _(): return [BG('#28324E','#5B6A8E',t=131.5,w=2500),P('torchmen',-160,460,1350,133.5,act=stepw(134.2,137.3,190,8,.55)),Tag('1418',0,-400,460,131.9,'red'),MG(Glow(-260,-250,330,F(133.8),amp=.35),Glow(260,-250,330,F(133.8),amp=.35))]
+@scene(137.5,[('alarm',137.7,.55),('shout',138.3,.3),('shout',139.2,.25),('collapse',139.4,.35)],cam=(0,0,1.0,0,-20,1.12))
+def _(): return [Full('shutters',137.5),MG(Flash(F(138.9),(.10,.05,.55),.45,30,6))]
+@scene(140.4,[('count',140.9,.4),('count',142.2,.4),('boom',143.1,.5)],cam=(0,0,1.0,0,0,1.04))
+def _():
+    p=[(-860+(i%50)*35.,60+(i//50)*60) for i in range(400)]
+    return [BG('#8D2F2C','#C9695A',t=140.4,w=2600),MG(Grid(person_tint((.09,.06,.10)),p,54,F(140.7),.16),Count(1000,2000,0,-190,300,F(140.9),F(143.0),col=(.90,.96,.98),edge=(.12,.08,.10)))]
+@scene(146.0,[('march',147,.35),('thud',148.7,.6),('whoosh',149.1,.4)],go=(1,0))
+def _():
+    m=[(1420,'1420',-75),(1436,'1436',-75)]
+    return [BG('#6C93B8','#CBDCE6',t=146.0),P('banner',0,300,900,147.6,act=nod(148.7,149.8,amp=.03)),MG(Timeline(0,410,1500,1420,1436,F(149.7),F(151.4),m,1)),MG(Text('16 YEARS',620,-300,130,F(150.9),col=RED),sfx=[('stamp',150.95,.4)])]
+# ---- horsemen --------------------------------------------------------------------------------------
+@scene(152.7,[('horses',152.7,.7),('riser',152.6,.3)],cam=(-60,0,1.0,60,0,1.05),go=(1,1))
+def _(): return [BG('#E08A2E','#F4C770',t=152.7,w=2500),P('horsemen',0,300,1350,153.1,kind='sil',act=lambda f,s:mv(6*np.sin(f*.5),-16*abs(np.sin(f*.42)))@rot(.018*np.sin(f*.42),s.x,s.y)),Track(152.7,155.2,400,34,'grass',14,(.10,.07,.12)),MG(Dust(-300,330,F(153),F(155.4),60,(.25,.45,.70),(-34,-12),(-10,-1),.3,(8,30),20,900))]
+@scene(155.1,[('riser',156.4,.35),('coins',157.2,.3)])
+def _(): return [BG('#E9D7A0','#F6ECCB',t=155.1),P('hungry',-480,450,850,155.3),MG(Graph(420,300,800,520,[.08,.12,.10,.17,.2,.32,.55,.98],F(156.4),F(157.9)),Text('BREAD',420,380,80,F(156.7)))]
+@scene(158.6,[('knock',158.9,.6),('knock',159.7,.6),('knock',160.4,.6),('bellfar',159,.4)],go=(1,-1))
+def _(): return [BG('#77835A','#C4C99A',t=158.6)]+[P('plaguedoor',x,430,520,t,live=0,quiet=i>0) for i,(x,t) in enumerate(((-600,158.8),(0,159.6),(600,160.3)))]
+@scene(161.2,[('wind',161.2,.7)])
+def _(): return [BG('#A7C6DA','#E4EFF2',t=161.2),P('freeze',0,430,860,161.6,act=shiver(3.2)),MG(Snow(-1300,1300,F(161.2),1.,'cold'))]
+@scene(163.7,[('cart',164.3,.5),('steps',164.6,.35)],cam=(-150,0,1.0,220,0,1.04),go=(1,1))
+def _(): return [BG('#C58F56','#EBD0A2',t=163.7),P('refugees',-240,430,1300,164.2,act=stepw(164.4,166.6,330,8,.5,.012)),Cyc('mw',-1150,440,560,164.0,167,1),Cyc('mw',-1420,440,520,164.0,167,1,phase=.4,hue=(.9,.9,1.05))]
+@scene(166.4,[('door',166.7,.4),('wind',166.5,.4),('creak',168,.3)],cam=(-60,0,1.02,60,0,1.10))
+def _(): return [Full('emptystreet',166.4),MG(Dust(-300,320,F(166.6),F(169.3),26,(.35,.55,.62),(10,24),(-6,2),.12,(6,14),36,1600))]
+@scene(169.3,[('crow',170.2,.45),('wind',170,.45)],go=(1,0))
+def _(): return [BG('#A9A08E','#DCD3BF',t=169.3),P('ruinfarm',0,400,1450,169.8,live=0),MG(Mist(180,300,F(170),(.75,.80,.82),.5,2600,'m1'))]
+@scene(175.0,[('dig',175.3,.6),('thud',176.1,.4)],cam=(0,0,1.02,0,0,.92),go=(1,1))
+def _():
+    r=rng('cr');p=sorted([(x+r.uniform(-14,14),y+r.uniform(-12,12)) for y in(-60,60,190,330) for x in range(-1020,1030,120) if abs(x+20)>260 or y<0],key=lambda q:abs(q[0])+q[1]*.2)
+    return [BG('#93805F','#D8C9A2',t=175.0,w=2700),MG(Grid(CROSSI,p,120,F(175.9),.55)),P('gravedigger',0,470,600,175.3,act=nod(176.6,177.5,amp=.03))]
+@scene(178.7,[('quill',179.4,.6),('quill',181.6,.6)],go=(1,0))
+def _(): return [BG('#EFE3C4','#F7EFD9',t=178.7),MG(Script(-60,-110,1100,5,92,F(179.3),F(182.4),amp=24)),P('quillhand',430,470,900,179.2,act=lambda f,s:mv(-420+560*((f/24-179.3)*.75%1),14*np.sin(f*1.3)) if 179.3<f/24<182.6 else np.eye(3))]
+@scene(183.0,[('count',183.4,.4),('page',184.3,.4),('page',186.9,.35)],go=(1,-1))
+def _():
+    C=[card(400,460,(.55,.36,.18),((str(y),285,150,INKC),('ANNO',52,56,(1,1,1)))) for y in(1405,1412,1419,1426,1433,1441,1449)];return [BG('#6F9A93','#CADFD4',t=183.0),MG(Leaves(C,-380,-10,470,fr(183.3,183.9,184.4,184.9,185.5,186.1,186.9)),Count(1,40,380,-120,330,F(183.5),F(184.6),col=RED),Text('YEARS',380,110,130,F(184.5)),Text('+',690,-150,220,F(184.8),col=RED))]
+@scene(189.0,[('pop',190.0,.3),('pop',191.0,.3),('pop',192.4,.3),('coins',190,.2),('whisper',193.9,.6)])
+def _(): return [BG('#D9A7A0','#F3DCD0',t=189.0),P('loaf',-640,20,500,189.9),P('procession',-20,60,620,190.8,act=stepw(191.1,194.6,130,6,.5)),P('gallows',620,90,420,192.2,live=0),P('twowhisper',0,500,560,193.7),MG(Text('PRICES',-640,110,62,F(190.2)),Text('PROCESSIONS',40,-420,58,F(191.3)),Text('EXECUTIONS',640,160,62,F(192.6)),Text('GOSSIP',-440,330,66,F(194.0)))]
+@scene(195.3,[('thud',196.6,.5),('page',197.3,.3)],go=(1,1))
+def _(): return [BG('#48362E','#8C6A50',t=195.3),P('closedbook',0,440,700,195.9,live=0),MG(Text('JOURNAL',0,-190,104,F(197.0),col=(.45,.80,.93),edge=(.12,.10,.25)),Text('of a',0,-75,64,F(197.7),col=(.45,.80,.93),edge=(.12,.10,.25)),Text('BOURGEOIS',0,40,96,F(198.2),col=(.45,.80,.93),edge=(.12,.10,.25)),Text('of PARIS',0,160,84,F(198.7),col=(.45,.80,.93),edge=(.12,.10,.25)))]
+@scene(199.7,[('bellfar',200.6,.35)])
+def _(): return [BG('#7D6FA3','#CBC2DE',t=199.7),P('churchman',0,520,800,200.3,act=nod(201.7,amp=.025)),MG(Text('?',480,-190,330,F(201.4),col=RED))]
+@scene(203.6,[('creak',203.9,.3),('heart',204.6,.35)],cam=(0,0,1.0,0,0,1.28),go=(1,0))
+def _(): return [Full('keyhole',203.6)]
+# ---- the wolves learn ------------------------------------------------------------------------------
+@scene(206.8,[('birds',207,.35),('prowl',213.2,.5),('growl',214.6,.35)],cam=(-60,0,1.0,70,0,1.08),go=(1,1))
+def _(): return [Full('forest',206.9),Tag('JULY 1421',0,-370,560,208.0,'green')]+[Cyc('rw',x,y,w,t,217.9,1,phase=p,rate=.95) for x,y,w,t,p in((-1000,330,470,212.9,0),(-1250,380,560,213.2,.35),(-1000,450,680,214.0,.7))]
+@scene(217.5,[('sheep',217.7,.55)])
+def _(): return [BG('#A8C878','#E0EBB9',t=217.5),P('sheepcalm',120,380,1150,217.7,act=nod(218.3,amp=.012)),Cyc('rw',-1050,470,620,217.6,220.2,1,rate=1.5)]
+@scene(219.3,[('dig',219.6,.8),('dig',222,.7),('growl',222.6,.4)],go=(1,-1))
+def _(): return [BG('#7C6A8E','#C9B9CF',t=219.3),P('digwolf',0,420,1150,219.6,act=lambda f,s:rot(.022*np.sin(f*1.15),s.x,s.y)@mv(7*np.sin(f*1.15),0)),MG(Dust(80,330,F(219.9),F(225.2),170,(.16,.27,.40),(-30,-10),(-26,-10),1.5,(6,20),24,90))]
+@scene(225.7,[('heart',226,.5),('heart',228.4,.6),('boom',229.7,.5)],cam=(0,0,1.0,0,0,1.55))
+def _(): return [Full('eyebig',225.7),MG(Text('HUMANS = FOOD',0,250,130,F(228.8),col=(.35,.80,.97),edge=(.06,.05,.05)))]
+@scene(231.0,[('shout',234.9,.55),('shout',236.4,.5),('gallop',236.6,.7),('fire',234,.25)],cam=(0,0,1.0,30,0,1.04),go=(1,1))
+def _(): return [BG('#D8A24A','#F3DDA2',t=231.0),Cyc('rw',-300,440,520,231.6,234.6,1,rate=.8),P('loudman',-520,500,760,234.0,act=shake(234.9,236.9,5)),Lines(-520,-330,234.9,12,220,420),Lines(-520,-330,236.4,12,220,420),Cyc('rg',150,440,640,235.9,240,1),MG(Text('TALL',380,-370,100,F(234.9)),Text('LOUD',380,-250,120,F(235.8)),Text('DANGEROUS',380,-120,120,F(236.5),col=RED))]
+@scene(240.7,[('thud',242,.4),('growl',243.6,.55)])
+def _(): return [BG('#54607A','#A9B4C6',t=240.7),MG(Text('NORMAL TIMES',0,-300,130,F(241.0)),*Cross(0,-300,300,F(242.0),24),Text('NORMAL WOLVES',0,-120,130,F(243.4)),*Cross(0,-120,320,F(244.3),24)),Cyc('rw',-700,470,700,241.0,246.5,1,rate=.8)]
+@scene(245.6,[('pop',246.6,.3),('whoosh',248.1,.35),('whoosh',248.7,.35),('whoosh',249.2,.35)],go=(1,0))
+def _():
+    def van(k,x,y,w,t,o,fl=False): return P(k,x,y,w,t,flip=fl,then=(),until=o+.5,act=lambda f,s:mv(0,-60*ramp(f,F(o),F(o+.45)))@grow(o,o+.45,.55)(f,s))
+    return [BG('#B7BF6A','#E9E6B0',t=245.6),van('deer',-620,360,480,246.0,248.2),van('cow',20,360,640,246.4,248.9),van('goat',640,360,440,246.8,249.3),MG(Dust(-620,150,F(248.4),F(248.8),22,(.5,.6,.65),(-10,10),(-12,-2),.4,(8,26),20,200),Dust(20,150,F(249.1),F(249.5),22,(.5,.6,.65),(-10,10),(-12,-2),.4,(8,26),20,200),Dust(640,150,F(249.5),F(249.9),22,(.5,.6,.65),(-10,10),(-12,-2),.4,(8,26),20,200))]
+@scene(250.5,[('clang',250.8,.45),('knock',251.2,.4),('thud',251.8,.5),('crow',253.2,.4)],go=(1,1))
+def _(): return [BG('#A5655A','#E1B6A2',t=250.5),P('helmet',-620,250,520,250.75,live=0),P('bowl',0,250,500,251.05,live=0),P('coffin',620,250,620,251.7,live=0),MG(Text('BATTLES',-620,350,84,F(250.8)),Text('FAMINE',0,350,84,F(251.1)),Text('PLAGUE',620,350,84,F(251.8)))]
+@scene(255.4,[('growl',257,.35)])
+def _(): return [BG('#5F8A78','#BBD6C2',t=255.4),P('teachers',0,430,1150,255.8,act=nod(256.7,257.6,amp=.012))]
+@scene(258.2,[('riser',263.4,.35),('whoosh',266.3,.5)],cam=(0,0,1.0,0,0,1.06),go=(1,-1))
+def _():
+    def blur(c,f,cam,o):
+        X=tr(cam,[(o[0],o[1])])[0,0];w=int(330*ramp(f,F(265.8),F(266.8)));a,b=max(int(X-w),0),min(int(X+w),W)
+        if w>8 and b-a>8: Q=c[:,a:b].copy();B=cv2.GaussianBlur(Q,(0,0),32);m=np.clip((1-abs(np.linspace(-1,1,b-a)))*3,0,1)[None,:,None].astype(np.float32);c[:,a:b]=Q*(1-m)+B*m
+    return [BG('#C7B9A0','#EDE4D0',w=1500,x=-600,t=258.2),BG('#A8322F','#D9715C',w=1500,x=600,t=262.8),Cyc('rw',-1000,330,560,259,262.6,1,rate=.7),MG(Stroke([(0,-440),(14,-100),(-10,180),(4,460)],F(263.0),14,16,INKC)),MG(Text('SCAVENGING',-500,-290,110,F(263.9)),Text('HUNTING',500,-290,130,F(265.2),col=(.92,.97,.99),edge=INKC)),Cyc('rw',-880,400,620,262.6,268,1,rate=.75),Fn(blur)]
+# ---- into Paris --------------------------------------------------------------------------------------
+@scene(267.6,[('pack',271.8,.7),('howl',269.2,.35),('wind',268,.25)],cam=(0,20,1.0,0,-10,1.08),go=(1,0))
+def _(): return [Full('nightroofs',267.7),Tag('1423',0,-360,440,267.95,'red')]+[Cyc('sg',x,y,w,t,275.4,d,phase=p) for x,y,w,t,d,p in((-900,330,420,271.7,1,0),(-1000,400,560,272.3,1,.3),(-1150,470,760,273.1,1,.6))]
+@scene(275.0,[('whoosh',275.7,.5),('snarl',276.3,.6),('snarl',277.4,.6),('shout',276.9,.3)])
+def _(): return [BG('#31405F','#7C8DB0',t=275.0),P('netmen',0,460,1250,275.4,act=shake(275.8,278.8,7)),MG(Glow(-380,-220,330,F(275.6),amp=.35))]
+@scene(279.7,[('steps',280.4,.35),('murmur',283.5,.4),('steps',283.4,.35)],cam=(-60,0,1.0,140,0,1.03),go=(1,1))
+def _(): return [BG('#CDA25A','#F0DCA8',t=279.7),P('polecarry',-150,450,1200,280.2,act=stepw(280.8,285.4,260,9,.55,.014))]
+@scene(285.6,[('coins',287.4,.6),('coin',288.3,.4),('cheer',291.0,.5)])
+def _():
+    C=[]
+    for i,t in enumerate((287.0,287.4,287.8,288.3,288.7)):
+        def dr(c,f,cam,o,t0=F(t),x=-420+rng(f'c{i}').uniform(-50,50)):
+            a=f-t0
+            if 0<=a<15: put(c,COIN,cam@M(o[0]+x,o[1]-560+2.6*a*a,.62,a*.5)@M(-80,-30))
+        C.append(Fn(dr))
+    return [BG('#7DAA9C','#D3E6D8',t=285.6),P('cheer',320,500,1150,289.9,act=lambda f,s:mv(0,-10*abs(np.sin(f*.32)))),P('coinhand',-420,500,620,286.0),*C]
+@scene(292.8,[('boom',293.3,.5)],go=(1,-1))
+def _(): return [BG('#1E1C26','#3A3645',t=292.8,w=2600),MG(Text('then it stopped.',0,0,130,F(293.4),col=(.80,.86,.90),edge=(.10,.08,.09)))]
+# ---- December 1438 -----------------------------------------------------------------------------------
+@scene(295.5,[('wind',295.5,.6),('water',300.5,.4),('prowl',300.7,.5)],cam=(0,0,1.0,60,20,1.08),go=(1,0))
+def _(): return [Full('quay',295.6),Tag('DECEMBER 1438',0,-380,760,296.5,'blue'),MG(Snow(-1300,1300,F(295.6),.6,'q'))]+[Cyc('sc',-1000-i*260,390+i*24,430+i*40,300.2,304.7,1,phase=i*.27,rate=1.5) for i in range(4)]
+@scene(304.2,[('prowl',304.4,.6)],cam=(0,30,1.0,0,-20,1.08),go=(0,1))
+def _(): return [Full('alley',304.3),Cyc('sc',-60,250,190,304.5,309,1,y1=470,w1=560,rate=.7)]
+@scene(306.6,[('pop',308.7,.35),('swish',307.4,.3)],cam=(0,0,.95,60,30,1.25),go=(1,0))
+def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(306.3),F(306.9)))),MG(Stroke([PM(620,1090),PM(850,960),PM(1050,860),PM(1190,770)],F(307.0),36,11,RED,dash=34),*Ring(*PM(1200,745),58,42,F(308.6),9)),Tag('PLACE AUX CHATS',20,-150,620,308.8,'red')]
+@scene(310.0,[('bellfar',310.6,.45),('wind',311,.4),('crow',314,.4)],cam=(-50,0,1.0,60,0,1.09),go=(1,1))
+def _(): return [Full('cemetery',310.1),Tag('HOLY INNOCENTS',0,-400,720,312.2,'plum'),MG(Grid(CROSSI,[(-880+i*98+(i%3)*14,430+(i%2)*60) for i in range(19)],150,F(316.6),2.2),Mist(220,420,F(318.4),(.45,.75,.62),.75,2700,'stench'),Mist(60,360,F(319.4),(.40,.70,.58),.6,2700,'st2'))]
+@scene(323.0,[('wind',323,.5),('heart',324.4,.55),('boom',326.3,.45)],cam=(0,0,1.0,0,0,1.10),go=(1,0))
+def _(): return [BG('#5C7690','#C5D3DE',t=323.0),P('toy',0,360,1250,324.3,live=0),MG(Snow(-1300,1300,F(323),.8,'toy'))]
+@scene(327.6,[('growl',328.2,.6),('howl',329.4,.5)],cam=(-40,0,1.0,40,0,1.05),go=(1,-1))
+def _():
+    def shadow(c,f,cam,o):
+        L,_,_2=cycle('sw');a=f-F(327.9)
+        if a>=0: p=L[int((a/34)%1*len(L))].copy();p*=.62;h,w=p.shape[:2];k=1500/w;put(c,p,cam@np.array([[k,0,o[0]-1350+9.*a],[0,k*1.05,o[1]+330-h*k*1.0],[0,0,1.]]),min(1,a/8))
+    return [Full('shadowwall',327.7),Fn(shadow)]
+@scene(332.0,[('page',332.8,.4),('page',333.3,.4),('boom',333.8,.6)],go=(1,0))
+def _(): return [BG('#B5463C','#E39A7C',t=332.0),MG(Leaves([card(460,520,(.10,.08,.09),((str(y),310,190,RED if y==1439 else INKC),('ANNO',58,62,(1,1,1)))) for y in(1436,1437,1438,1439)],0,-20,560,fr(332.3,332.8,333.3,333.8)),Text('THE WORST YET',0,420,120,F(335.6),col=(.92,.97,.99),edge=INKC))]
+@scene(337.6,[('gallop',341,.0),('creak',338.6,.4),('steps',341.6,.4)],go=(1,1))
+def _(): return [BG('#9FB36A','#E2E7B8',t=337.6),MG(Stroke([(-120,-420),(-110,-100),(-122,180),(-115,470)],F(338.2),12,60,(.52,.56,.60)),Text('INSIDE',-560,-340,100,F(338.6)),Text('OUTSIDE',430,-340,110,F(342.3),col=RED)),Cyc('mw',-900,440,560,338.2,344.8,1),Cyc('mw',-1180,440,560,338.2,344.8,1,phase=.5,hue=(.85,1.05,.85)),Cyc('mw',-1500,440,560,338.2,344.8,1,phase=.2,hue=(1.15,.95,.85))]
+@scene(344.1,[('pop',344.4,.3),('pop',345.5,.3),('pop',347,.3),('sheep',349.3,.4)],cam=(0,0,1.0,0,0,1.03),go=(1,0))
+def _(): return [BG('#DDB36B','#F5E2B4',t=344.1,w=2500),P('farmer',-690,450,480,344.2),P('vintner',-230,450,480,345.3),P('washer',230,450,480,346.8),P('shepherd',690,450,480,348.6,act=hop(349.3,26)),MG(*Ring(690,60,250,430,F(349.4),14))]
+@scene(350.8,[('wind',351,.25)],cam=(0,0,1.0,0,0,1.07),go=(1,-1))
+def _(): return [BG('#8FA0B8','#D9E0E6',t=350.8),P('shepboy',-360,480,640,351.9),P('shepold',360,480,640,355.4),Tag('12?',-360,-420,300,354.6,'gold'),Tag('60?',360,-420,300,356.0,'gold'),MG(Text('_ _ _ _ _ _ _',0,420,130,F(357.9),col=RED))]
+# ---- the shepherd -------------------------------------------------------------------------------------
+@scene(359.4,[('sheep',360.5,.5),('birds',361,.2),('bellfar',363,.25)],cam=(0,30,1.0,0,-30,1.08),go=(1,0))
+def _(): return [Full('montmartre',359.5),P('shepherd',-560,470,330,360.0,quiet=True),P('sheepcalm',-60,480,560,360.6,quiet=True),Tag('MONTMARTRE',330,-370,660,362.8,'plum'),MG(Mist(330,420,F(368.4),(.88,.90,.88),.85,2800,'marsh'),Mist(420,330,F(369.4),(.90,.90,.86),.9,2800,'marsh2'))]
+@scene(371.7,[('sheep',372.5,.7),('heart',373,.4)],go=(1,1))
+def _(): return [BG('#7F9A92','#CEDDD2',t=371.7),P('sheepalert',0,410,1200,372.1,act=both(hop(372.9,34,.3),shiver(1.6)))]
+@scene(374.6,[('prowl',376.6,.8),('heart',375.4,.45)],cam=(0,0,1.0,0,0,1.12),go=(1,0))
+def _(): return [BG('#3F5561','#8FA7AC',t=374.6),P('hear',0,540,860,374.9,act=nod(375.6,376.9,amp=-.045,dur=1.1))]
+@scene(377.3,[('prowl',377.3,.9),('growl',379.4,.5)],cam=(-60,0,1.05,60,0,1.10),go=(1,1))
+def _(): return [Full('grass',377.4),Cyc('sc',-900,520,900,377.5,381.6,1),Cyc('sc',-1500,450,700,378.6,381.6,1,phase=.4,rate=1.5),Cyc('sc',1300,480,760,378.9,381.6,-1,phase=.2,rate=1.3),Track(377.4,381.6,560,3.2,'grass',34,(.10,.13,.10),3000,(150,330))]
+@scene(381.3,[('sheep',382.8,.5),('pack',384.6,.8),('snarl',385.4,.4)],cam=(0,0,1.0,0,0,1.02),go=(1,0))
+def _(): return [BG('#BFA0B8','#EADAE4',t=381.3,w=2500),P('sheepalert',330,300,860,381.7,quiet=True,act=shiver(1.6)),MG(Stroke([(-700,150),(-400,20),(-140,80)],F(382.6),14,18,INKC,head=True),*Cross(-420,60,120,F(384.0),22))]+[Cyc('rg',x,y,w,t,388.4,1,phase=p) for x,y,w,t,p in((-1150,400,700,384.5,0),(-1350,470,800,385.1,.35),(-1250,430,740,386.2,.7))]
+@scene(387.7,[('quill',388.6,.35),('gasp',389.8,.6)],go=(1,-1))
+def _(): return [BG('#4B3A4E','#9C829C',t=387.7),P('scribefear',0,540,900,388.0,act=nod(389.8,amp=-.04)),MG(Glow(-420,120,420,F(388.2),amp=.25))]
+@scene(391.6,[('quill',392.4,.4),('quill',395.2,.4),('snarl',399.2,.6),('sheep',401.4,.45)],cam=(0,0,1.0,0,0,1.05),go=(1,0))
+def _():
+    c_=(.16,.12,.20);e=None
+    return [BG('#EADFC2','#F6F0DF',t=391.6,w=2500),MG(Text('"So eager for human flesh...',0,-330,92,F(393.6),col=c_,edge=e,per=1.6),Text('they attack the SHEPHERD',0,-190,92,F(399.0),col=RED,edge=e,per=1.),Text('and leave the animals alone."',0,-60,92,F(400.6),col=c_,edge=e,per=1.)),P('crook',-300,440,960,399.6,live=0),P('goat',560,430,380,401.2,quiet=True)]
+@scene(403.2,[('tick',404.0+i*.28,.35) for i in range(7)]+[('stamp',409.9,.6)],cam=(0,0,1.0,0,0,1.05),go=(1,1))
+def _():
+    L=[]
+    for i,d in enumerate(range(24,31)): L.append(card(230,250,RED,((str(d),160,110,INKC),('SEPT',28,32,(1,1,1)))))
+    def dr(c,f,cam,o):
+        for i,p in enumerate(L):
+            a=f-F(404.0+i*.28)
+            if a>0: put(c,p,cam@M(o[0]-780+i*260,o[1]-300,max(.05,back(min(1,a/8))))@M(-115,-125))
+    return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
+@scene(413.0,[('swish',414.6,.3),('pop',416,.35),('pop',418,.35),('howl',418.8,.3)],cam=(-80,-40,.98,150,60,1.10),go=(1,0))
+def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(412.7),F(413.3)))),MG(Stroke([PM(900,300),PM(1250,330),PM(1600,430),PM(1800,640),PM(1800,850)],F(415.6),58,13,RED,dash=38,head=True),*Ring(*PM(900,300),120,86,F(416.0),10),*Ring(*PM(1790,870),62,52,F(418.0),10)),Tag('MONTMARTRE',-320,-560,560,416.1,'plum'),Tag('PORTE SAINT-ANTOINE',560,260,760,418.1,'red')]
+# ---- Courtaud -----------------------------------------------------------------------------------------
+@scene(421.6,[('howl',422.4,.55),('prowl',426.6,.5)],cam=(-50,0,1.0,60,-10,1.10),go=(1,-1))
+def _():
+    def big(c,f,cam,o):
+        L=ctcycle();a=f-F(421.9)
+        if a>=0: p=L[int((a/38)%1*len(L))];h,w=p.shape[:2];k=1000/w;put(c,p,cam@np.array([[k,0,o[0]-900+3.2*a],[0,k,o[1]+215-h*k*.9],[0,0,1.]]),min(1,a/8))
+    return [Full('ridge',421.7),Fn(big),MG(Text('BIG',-560,-400,96,F(426.8),col=(.90,.96,.98),edge=INKC),Text('BOLD',-80,-400,96,F(427.6),col=(.90,.96,.98),edge=INKC),Text('CUNNING',480,-400,96,F(429.4),col=(.90,.96,.98),edge=INKC))]
+@functools.lru_cache(1)
+def ctcycle(): return [wolfrig.wolf(i/16,'walk','sil',tail=0.) for i in range(16)]
+@scene(430.5,[('swish',431.4,.35),('stamp',431.7,.45),('pop',436.5,.3),('pop',437.7,.3)],go=(1,1))
+def _(): return [BG('#7C9CAE','#D2E0E2',t=430.5),P('courtaud2',0,420,1250,430.8,flip=False),MG(Stroke([(505,-60),(620,40),(650,190),(600,300)],F(431.4),20,16,RED,dash=30),Text('no tail',690,-90,96,F(431.7),col=RED),Text('COURTAUD = "bobtail"',0,-430,110,F(436.5)))]
+@scene(439.2,[('creak',440.6,.45),('growl',441,.6),('heart',442.4,.4)],cam=(0,0,1.0,0,40,1.10),go=(1,0))
+def _():
+    def eyes(c,f,cam,o):
+        a=f-F(441.0)
+        if a<0: return
+        g=min(1,a/8)*(0 if (a%52) in range(38,43) else 1);q=np.linspace(0,6.28,20)
+        for x in(-60,60): fill(c,tr(cam,np.stack([o[0]+x+34*np.cos(q),o[1]+318+15*np.sin(q)-np.sign(x)*4*np.cos(q)],1)),(.12,.70,.98),g);fill(c,tr(cam,np.stack([o[0]+x+7*np.cos(q),o[1]+318+13*np.sin(q)],1)),(.03,.03,.05),g)
+    return [BG('#36405F','#7F8CB2',t=439.2),P('bed',0,440,1150,439.6,act=shiver(1.4)),MG(Glow(0,318,150,F(441),(.05,.35,.8),.3)),Fn(eyes)]
+@scene(443.4,[('door',445.0,.45)])
+def _(): return [BG('#D39A84','#F2D3C0',t=443.4),P('mother',0,520,820,443.7,act=nod(444.3,444.9,445.5,amp=.035,dur=.35))]
+@scene(447.0,[('murmur',448,.18),('bellfar',455.6,.3)],cam=(0,0,1.0,0,0,1.08),go=(1,-1))
+def _(): return [BG('#7D94B4','#D3DEEA',t=447.0,w=2500),P('goodbye',-420,470,980,447.3,act=nod(449.3,451.8,453.2,amp=.018)),Cyc('mw',150,460,640,448.0,455.5,1,rate=.62)]
+@scene(456.7,[('boom',457.3,.45),('stamp',457.35,.5),('stamp',458.5,.6),('howl',458.6,.35)],go=(1,0))
+def _(): return [BG('#D6A92F','#F3DC8A',t=456.7),MG(Text('BEWARE OF',0,-120,190,F(457.2)),Text('COURTAUD!',0,130,270,F(458.4),col=RED))]

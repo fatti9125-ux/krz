@@ -1,0 +1,186 @@
+"""Engine for 1:01 - 14:43: scenes along one long painted world, living characters, gait cycles, sound cues."""
+import os,sys
+D=os.path.dirname(os.path.abspath(__file__));os.environ.setdefault('KRZ_RAW',f'{D}/art');sys.path[:0]=[D,f'{D}/../gevaudan_sample']
+import fx,json,collections
+from fx import *
+from mg import *
+from film import flipx,pm
+import wolfrig,manrig
+try: from eyes import EYES
+except ImportError: EYES={}
+WORDS=json.load(open(f'{D}/vo/words.json'))
+F=lambda t:int(round(t*24))
+rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
+mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
+O=[0.,0.]                                                   # origin of the scene being built
+MISSING=set()
+@functools.lru_cache(60)
+def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None):
+    if not os.path.exists(f'{fx.RAW}/{k}.png'): MISSING.add(k);a=np.zeros((400,500,4),np.float32);a[20:380,20:480]=(.7,.6,.75,1);return a
+    fd=edge_fade(name=k,**dict(fade)) if fade else None
+    if kind=='full': i=load(k);a=np.dstack([i,edge_fade(name=k,**(dict(fade) if fade else dict(l=.05,r=.05,t=.04,b=.05)))(*i.shape[:2])]).astype(np.float32);return a
+    a=sil(k,tint=tint) if kind=='sil' else autocut(k,cut,fd)
+    ys,xs=np.nonzero(a[...,3]>.4);p=6;return a[max(ys.min()-p,0):ys.max()+p,max(xs.min()-p,0):xs.max()+p]
+def autocut(k,cut=(),fade=None,small=.0012):
+    """ink() plus removal of enclosed pure-paper windows (between limbs); given points are always cut, `cut=0` keeps all."""
+    if cut==0: return ink(k,fade=fade)
+    i=load(k);h,w=i.shape[:2];bg=np.median(np.concatenate([i[:6].reshape(-1,3),i[:,:6].reshape(-1,3)]),0);d=np.abs(i-bg).max(2);n,l,st,ce=cv2.connectedComponentsWithStats((cv2.GaussianBlur(d,(0,0),1.2)<.018).astype(np.uint8),connectivity=4);pts=list(cut)
+    for j in range(1,n):
+        x,y,ww,hh,ar=st[j]
+        if ar>small*h*w and x>2 and y>2 and x+ww<w-2 and y+hh<h-2:
+            v=d[l==j]
+            if v.std()<.0075: ys,xs=np.nonzero(l==j);m=len(ys)//2;pts.append(((xs[m]+.5)/w,(ys[m]+.5)/h))
+    return ink(k,cut=tuple(pts),fade=fade)
+# ---------------------------------------------------------------- living pictures
+def lids(k,a):
+    """Copy of a trimmed picture with every annotated eye closed: lid in the local skin tone, lash line below."""
+    b=a.copy();h,w=a.shape[:2]
+    for u,v,r in EYES[k]:
+        x,y,R_=u*w,v*h,r*w;q=np.linspace(0,2*np.pi,28);ys,xs=np.mgrid[0:h,0:w];ring=(np.hypot(xs-x,(ys-y+R_*1.0)*1.6)<R_*1.0)&(a[...,3]>.9);s=a[ring][:,:3];s=s[s.mean(1)>np.quantile(s.mean(1),.45)] if len(s)>8 else s;col=np.median(s,0) if len(s) else np.array((.6,.75,.9))
+        m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[np.round(np.stack([x+R_*1.05*np.cos(q),y+R_*.72*np.sin(q)],1)*16).astype(np.int32)],255,cv2.LINE_AA,4);m=cv2.GaussianBlur(m.astype(np.float32)/255,(0,0),.7)[...,None]*(a[...,3:]>.5);b[...,:3]=b[...,:3]*(1-m)+col*.97*m
+        t=np.linspace(-.05,np.pi+.05,18);l=np.zeros((h,w),np.uint8);cv2.polylines(l,[np.round(np.stack([x+R_*1.02*np.cos(t),y+R_*.12+R_*.46*np.sin(t)],1)*16).astype(np.int32)],False,255,max(2,int(R_*.24)),cv2.LINE_AA,4);l=(l.astype(np.float32)/255)[...,None];b[...,:3]=b[...,:3]*(1-l)+np.array((.10,.09,.11),np.float32)*l
+    return b
+class Pic(Sprite):
+    """A drawing that is painted in, then lives: breathing, small sway from the feet, blinking on its own clock, optional travel and action."""
+    def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink=True,anchor=(.5,1.),then=(),quiet=False,op=1.,**kw):
+        a=art(k,kind,cut,tint,fade);f0=F(t)-7;s.key=k;s.live=live;s.act=act;s.move=[(F(a_),F(b_),dx,dy) for a_,b_,dx,dy in move];s.quiet=quiet;r=rng(k+str(t));s.ph=r.random()*6
+        fl=(lambda q:q[:,::-1]) if flip else (lambda q:q)
+        kw.setdefault('seeds',4);super().__init__(k+str(t),fl(a),O[0]+x,O[1]+y,w,f0,f0+int(dur*24)+4,anchor=anchor,end=F(until) if until else None,then=[(F(tt),fl(art(kk,kind,cut,tint,fade))) for tt,kk in then],**kw)
+        s.sfx=[] if quiet else [('brush',t-.12,.10)];s.fl=flip;s.lid=s.prep(fl(lids(k,a))) if blink and k in EYES else None;s.bl=[];b=f0+int(dur*24)+r.integers(14,34)
+        for _ in range(60): s.bl.append(b);b+=int(r.integers(38,88)) if r.random()>.18 else 9
+        s.base=s.then
+    def matrix(s,f):
+        A=np.eye(3)
+        if s.live:
+            u=f/24;q=np.sin(u*1.9+s.ph);sh=.010*s.live*np.sin(u*1.05+s.ph*1.7);by=1+.0065*s.live*q;x0,y0=s.x,s.y;A=np.array([[1,-sh,sh*y0],[0,by,y0*(1-by)],[0,0,1.]])
+        for a,b,dx,dy in s.move: e=ramp(f,a,b);A=mv(dx*e,dy*e)@A
+        if s.act: A=s.act(f,s)@A
+        return A
+    def draw(s,c,f,cam):
+        s.fx=s.matrix
+        if s.lid is not None:
+            n=[b for b in s.bl if b<=f<b+4];s.then=[(0,s.lid)] if n else s.base
+        super().draw(c,f,cam)
+# actions (matrix as a function of frame)
+def swing(t,amp=.2,per=1.2,dy=-1.,decay=0.):              # hang from the top edge
+    return lambda f,s:rot(amp*np.sin((f/24-t)*2*np.pi/per)*min(1,max(0,(f/24-t)*2))*np.exp(-decay*max(0,f/24-t)),s.x,s.y+dy)
+def nod(*T,amp=-.05,dur=.5): return lambda f,s:rot(sum(amp*np.sin(np.pi*np.clip((f/24-t)/dur,0,1)) for t in T),s.x,s.y)
+def stepw(t0,t1,dx,bob=9,per=.5,tilt=.02):                  # walking figure group: real steps with body rise and roll, travelling dx
+    def g(f,s): u=f/24;e=np.clip((u-t0)/(t1-t0),0,1);on=t0<u<t1;return mv(dx*e,-bob*abs(np.sin(np.pi*(u-t0)/per)) if on else 0)@rot(tilt*np.sin(np.pi*(u-t0)/per) if on else 0,s.x,s.y)
+    return g
+def hop(t,h=60,dur=.4): return lambda f,s:mv(0,-h*np.sin(np.pi*np.clip((f/24-t)/dur,0,1)))
+def shake(t0,t1,a=8): return lambda f,s:mv(a*np.sin(f*2.3),a*.6*np.sin(f*3.1)) if t0<f/24<t1 else np.eye(3)
+def shiver(a=3.): return lambda f,s:mv(a*np.sin(f*2.9),0)
+def grow(t0,t1,k,about=(0,0)):
+    def g(f,s): z=1+(k-1)*ramp(f,F(t0),F(t1));x,y=s.x+about[0],s.y+about[1];return np.array([[z,0,x*(1-z)],[0,z,y*(1-z)],[0,0,1.]])
+    return g
+def fall(t,ang=1.45,dur=.7): return lambda f,s:rot(ang*np.clip((f/24-t)/dur,0,1)**2.2,s.x,s.y)
+def both(*A):
+    def g(f,s):
+        m=np.eye(3)
+        for a in A: m=a(f,s)@m
+        return m
+    return g
+class BG:
+    """Watercolour ground of a scene."""
+    n=0
+    def __init__(s,c1,c2,w=2250,x=0,y=0,t=0,h=1200,rough=.55): BG.n+=1;s.a=(f'bg{c1}{c2}{w}{x}',h,c1,c2,rough,x,y,w,O[0],O[1]);f0=F(t);s.sp=Sprite('bg'+str(t)+str(x),blobc(f'{c1}{c2}{int(x)}',h,c1,c2,rough),O[0]+x,O[1]+y,w,f0-20,f0+10,anchor=(.5,.5));s.sfx=[]
+    def draw(s,c,f,cam): s.sp.draw(c,f,cam)
+@functools.lru_cache(12)
+def blobc(n,h,c1,c2,rough): return blob(n,900,int(900*h/2000)+120,hexc(c1),hexc(c2),rough=rough)
+class Full:
+    """Painted place, larger than the view."""
+    def __init__(s,k,t,w=2700,y=0,x=0,rec=None,img=None): f0=F(t);s.sp=Sprite('full'+str(k)+str(t),art(k,'full') if img is None else img,O[0]+x,O[1]+y,w,f0-22,f0+12,anchor=(.5,.5),seeds=7);s.sfx=[]
+    def draw(s,c,f,cam): s.sp.draw(c,f,cam)
+class MG:
+    """Wraps a motion graphic (mg.py) into the scene."""
+    def __init__(s,*I,sfx=()): s.I=[j for i in I for j in(i if isinstance(i,list) else [i])];s.o=np.array(O,float);s.sfx=list(sfx)
+    def draw(s,c,f,cam):
+        for i in s.I: i.draw(c,f,cam,s.o)
+class Tag:
+    def __init__(s,text,x,y,w,t,col='blue'): s.v=(text,O[0]+x,O[1]+y,w,F(t),1e6,*dict(blue=((38,110,176),(20,66,118),(250,246,236)),gold=((240,168,24),(170,104,12),(24,14,20)),red=((192,36,44),(122,16,28),(252,244,232)),green=((58,124,78),(28,74,46),(250,246,236)),plum=((116,58,122),(70,28,78),(250,244,236)))[col]);s.sfx=[('swish',t-.35,.22),('pop',t-.05,.16)]
+    def draw(s,c,f,cam): t,x,y,w,on,off,*k=s.v;ribbon(c,cam,f,t,x,y,w,on,off,*k)
+# ---------------------------------------------------------------- walk / run cycles
+@functools.lru_cache(16)
+def cycle(kind):
+    if kind[0]=='s':
+        if kind=='smw' or kind=='smr': L=[manrig.man(i/12,kind=='smr') for i in range(12)];wolfrig.S=4.4;o=[]
+        else: L=[wolfrig.wolf(i/16,dict(sg='gallop',sw='walk',st='trot',sc='creep')[kind],'sil') for i in range(16)]
+        if kind[1]=='m': L=[np.dstack([np.ones(p.shape[:2]+(3,),np.float32)*np.array((.09,.06,.07),np.float32)*p[...,3:],p[...,3]]) for p in L]
+        return L,1300,1
+    n=[f'{kind}{i}' for i in range(8)]
+    if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
+        MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
+    L=[pm(autocut(k,small=.0009)) for k in n];return L,(1300 if kind[0]in'rc' else 800),2
+class Cyc:
+    """A wolf or person crossing on a real gait: ground speed is tied to the stride so feet do not skate.
+    w = width of the whole drawing cell in world px; from x0 at t0; dir -1 = to the left; speed 0 = running on the spot while the world passes."""
+    STR=dict(g=(1.32,16),w=(.30,26),t=(.50,15),c=(.30,30))
+    def __init__(s,kind,x0,y,w,t0,t1,dir=1,phase=0.,y1=None,w1=None,tint=None,rate=1.,stay=False,op=1.,hue=None):
+        s.k=kind;s.x,s.y,s.w=O[0]+x0,O[1]+y,w;s.t0,s.t1=F(t0),F(t1);s.d=dir;s.ph=phase;s.y1=None if y1 is None else O[1]+y1;s.w1=w1 or w;s.r=rate;s.stay=stay;s.op=op;s.hue=hue;g=kind[-1]
+        s.str=(.445,24) if kind in('mw','smw') else (.96,15) if kind in('mr','smr') else s.STR['g' if kind=='cg' else g];s.sfx=[]
+    def draw(s,c,f,cam):
+        if not s.t0<=f<s.t1: return
+        L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d*a/per*s.str[0]*(s.w+s.w1)/2);y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
+        k=W_/w;gy=(.9 if cw==1300 or h!=w else .9);A=cam@np.array([[k*s.d,0,x-s.d*W_/2],[0,k,y-h*k*gy],[0,0,1.]])
+        if s.hue is not None: p=p.copy();p[...,:3]=np.clip(p[...,:3]*np.array(s.hue,np.float32),0,p[...,3:])
+        put(c,p,A,s.op*min(1,(a+1)/5))
+class Track:
+    """Things rushing past while the camera runs alongside: tufts, stones, trunks as ink silhouettes on two depths."""
+    def __init__(s,t0,t1,y,speed,kind='grass',n=16,col=(.10,.13,.12),span=2600,h=(60,170),seed='t'): s.t0,s.t1=F(t0),F(t1);s.o=tuple(O);s.y,s.v,s.kind,s.col,s.sp,s.h=y,speed,kind,col,span,h;r=rng(seed+str(t0));s.R=[(r.random()*span,r.uniform(*h),r.uniform(-14,18),r.random()) for _ in range(n)];s.sfx=[]
+    def draw(s,c,f,cam):
+        if not s.t0-20<=f<s.t1+30: return
+        g=ramp(f,s.t0-10,s.t0+8)
+        for x,h,dy,q in s.R:
+            X=s.o[0]-s.sp/2+(x-s.v*(f-s.t0))%s.sp;Y=s.o[1]+s.y+dy;e=min(1,(s.sp/2-abs(X-s.o[0]))/220)*g
+            if e<=0: continue
+            if s.kind=='grass':
+                for j in range(-3,4): a=j*.23+q*.2-.15;fill(c,tr(cam,[(X+j*7-6,Y),(X+j*7+6,Y),(X+j*7+np.sin(a)*h*(1-abs(j)*.1),Y-np.cos(a)*h*(1-abs(j)*.12))]),s.col,e)
+            elif s.kind=='trunk': fill(c,tr(cam,[(X-h*.16,Y),(X-h*.10,Y-h*3),(X-h*.13,Y-h*9),(X+h*.10,Y-h*9),(X+h*.09,Y-h*3),(X+h*.19,Y)]),s.col,e)
+            else: t=np.linspace(0,6.28,9)[:-1];fill(c,tr(cam,np.stack([X+h*.6*np.cos(t)*(1+.2*np.sin(t*3+q*9)),Y-h*.2+h*.28*np.sin(t)],1)),s.col,e)
+class Fn:
+    def __init__(s,g,sfx=()): s.g=g;s.o=tuple(O);s.sfx=list(sfx)
+    def draw(s,c,f,cam): s.g(c,f,cam,s.o)
+class Lines:
+    """Dry-brush speed or impact lines."""
+    def __init__(s,x,y,t,n=11,r0=150,r1=290,col=(.12,.10,.12),dur=.35,w=9): s.v=(O[0]+x,O[1]+y,F(t),n,r0,r1,col,dur*24,w);s.sfx=[]
+    def draw(s,c,f,cam):
+        x,y,t,n,r0,r1,col,d,w=s.v;a=(f-t)/d
+        if not 0<=a<1: return
+        for i in range(n): q=i/n*6.283+.2;e=np.array([np.cos(q),np.sin(q)]);u,v=r0+(r1-r0)*max(0,a*1.5-.5),r0+(r1-r0)*min(1,a*1.8);poly(c,tr(cam,[np.array([x,y])+e*u,np.array([x,y])+e*v]),w*cam[0,0],col,1)
+def person_tint(col): p=PERSON.copy();p[...,:3]=np.array(col,np.float32)*p[...,3:];return p
+# ---------------------------------------------------------------- scenes
+class Scene:
+    def __init__(s,t,build,sfx=(),cam=(0,0,1.0,0,0,1.05),keys=(),go=(1,0)): s.t=t;s.build=build;s.sfx=list(sfx);s.cam=cam;s.keys=keys;s.go=go;s.I=None
+    def items(s):
+        global O
+        if s.I is None: O[0],O[1]=s.o;s.I=s.build();s.auto=[e for i in s.I for e in getattr(i,'sfx',())]
+        return s.I
+SC=[]
+def scene(t,sfx=(),cam=(0,0,1.0,0,0,1.05),keys=(),go=(1,0)):
+    def w(fn): SC.append(Scene(t,fn,sfx,cam,keys,go));return fn
+    return w
+STEP={(1,0):(2650,60),(1,1):(2300,1150),(1,-1):(2300,-1150),(0,1):(1500,1500),(0,-1):(1500,-1500)}
+def layout(x0,y0,tend):
+    x,y=x0,y0;K=[]
+    for i,s in enumerate(SC):
+        if i: dx,dy=STEP[s.go];x+=dx;y+=dy+(37 if i%2 else -37)
+        s.o=(x,y);s.end=SC[i+1].t if i+1<len(SC) else tend
+        a,b=F(s.t),F(s.end);tv=min(13,int((b-a)*.18));cx,cy,z0,dx,dy,z1=s.cam;P=[(a+tv if i else a,x+cx,y+cy,z0)]
+        for t,kx,ky,kz in s.keys: P.append((F(t),x+kx,y+ky,kz))
+        P.append((b-max(4,min(12,int((b-a)*.15))),x+(s.keys[-1][1] if s.keys else cx)+dx,y+(s.keys[-1][2] if s.keys else cy)+dy,z1 if not s.keys else s.keys[-1][3]*1.02));K+=P
+    return K
+class Film:
+    def __init__(s,x0,y0,tend): K=layout(x0,y0,tend);s.cam=Cam(*K);s.K=K;s.N=F(tend);s.P=paper('paris',(.885,.945,.975));s.live=collections.OrderedDict()
+    def frame(s,f):
+        cam,nx=s.cam.at(f),s.cam.at(f+1);c=lay_paper(s.P,cam).copy()
+        for i,sc in enumerate(SC):
+            if not F(sc.t)-24<=f<=F(sc.end)+34: continue
+            if abs(tr(cam,[sc.o])[0]-(W/2,H/2)).max()>3300: continue
+            for it in sc.items(): it.draw(c,f,cam)
+            s.live[i]=1;s.live.move_to_end(i)
+        while len(s.live)>3: j,_=s.live.popitem(last=False);SC[j].I=None
+        c=np.clip(c,0,1);q=np.linalg.inv(cam)@np.array([W/2,H/2,1.]);dx,dy=(nx@q)[:2]-(cam@q)[:2];d=np.hypot(dx,dy)
+        if d>8:
+            L=int(d*.42)|1;k=np.zeros((L,L),np.float32);m=L//2;cv2.line(k,(int(round(m-dx/d*m)),int(round(m-dy/d*m))),(int(round(m+dx/d*m)),int(round(m+dy/d*m))),1.,1,cv2.LINE_AA);k=k[np.ix_(k.any(1),k.any(0))];c=cv2.filter2D(c,-1,k/k.sum(),borderType=cv2.BORDER_REPLICATE)
+        return (np.clip(c,0,1)*255+.5).astype(np.uint8)
