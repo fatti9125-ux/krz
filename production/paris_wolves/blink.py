@@ -16,12 +16,12 @@ def best(c,x,y,x0,y0,xx,yy,R):
     """Slide an eye-shaped window: inside should hold white, black or amber (not skin), the rim just outside should be plain skin."""
     sk=np.median(c[(np.hypot(xx-x,yy-y)>R*1.0)].reshape(-1,3),0);hs=c-sk;off=np.clip(np.abs(hs).max(2)*3,0,1);dark_line=(c.max(2)<.25)
     b=(-9,x,y)
-    for dy in np.arange(-.6,.65,.15):
-        for dx in np.arange(-.6,.65,.15):
+    for dy in np.arange(-.3,.35,.15):
+        for dx in np.arange(-.3,.35,.15):
             X,Y=x+dx*R,y+dy*R;e=np.hypot(xx-X,(yy-Y)*1.35)/R;i=e<.8;o=(e>1.05)&(e<1.45)
             if i.sum()<6: continue
             up=i&(yy<Y);wh=np.clip((c.min(2)-sk.min()-.03)*5,0,1)*(np.ptp(c,axis=2)<.10);am=np.clip((c[...,2]-c[...,0]-.30)*4,0,1)*(sk[2]-sk[0]<.2)
-            v=1.2*wh[i].mean()+1.5*am[i].mean()+.5*off[i].mean()-.5*off[o].mean()-.8*dark_line[up].mean()-.16*np.hypot(dx,dy)
+            v=1.2*wh[i].mean()+1.5*am[i].mean()+.5*off[i].mean()-.5*off[o].mean()-.8*dark_line[up].mean()-.35*np.hypot(dx,dy)
             if v>b[0]: b=(v,X,Y)
     return b[1],b[2]
 @functools.lru_cache(200)
