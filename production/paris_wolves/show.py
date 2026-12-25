@@ -129,8 +129,8 @@ def biggest(a): n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(
 def near_guide(k,p):
     """Keep only what lies on the drawn pose: painted ground shadows and stray lines would flicker from step to step."""
     g=cv2.imread(f'{fx.RAW}/guide/{k}.png')
-    if k[:2] not in('kg','ms','ww','lg','hg','kw','mc','ox') or g is None: return p
-    m=(cv2.medianBlur(g.min(2),5)<252).astype(np.uint8);r=13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]=0   # reaches less far below the feet
+    if k[:2] not in('cw','kg','ms','ww','lg','hg','kw','mc','ox') or g is None: return p
+    m=(cv2.medianBlur(g.min(2),5)<252).astype(np.uint8);r=12 if k[:2]=='cw' else 13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]*=k[:2]=='cw'   # reaches less far below the feet
     if p.shape[:2]!=m.shape: m=cv2.resize(m,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_NEAREST)
     i=cv2.imread(f'{fx.RAW}/{k}.png').astype(np.float32)/255;o_=(i.min(2)>.9).astype(np.uint8);o_[0]=o_[-1]=1;o_[:,0]=o_[:,-1]=1;o_=cv2.connectedComponents(o_,connectivity=4)[1];o_=cv2.dilate((o_==o_[0,0]).astype(np.uint8),np.ones((5,5)));s_=cv2.GaussianBlur((cv2.erode(m,np.ones((19,19)))*(1-o_)).astype(np.float32) if o_.shape==m.shape else 0*m.astype(np.float32),(0,0),1.)[...,None]   # white cloth is not paper
     if i.shape[:2]==p.shape[:2]:
@@ -140,8 +140,10 @@ def near_guide(k,p):
             if x>0 and y>0 and x+w<W_ and y+h<H_ and (q<40 or m[l==j].mean()>.6): h_[j]=1
         s_=cv2.GaussianBlur(cv2.dilate(h_[l],np.ones((5,5))).astype(np.float32),(0,0),.7)[...,None];p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_
     if i.shape[:2]==p.shape[:2]:                                                # paper seen through a gap (between legs, face and spear) goes
-        n,l,st,_=cv2.connectedComponentsWithStats((i.min(2)>.93).astype(np.uint8),connectivity=4);cov=np.bincount(l.ravel(),m.ravel().astype(float),n)/np.maximum(st[:,4],1);g_=((cov<.5)&(st[:,4]>12));g_[0]=False
+        n,l,st,_=cv2.connectedComponentsWithStats((i.min(2)>.93).astype(np.uint8),connectivity=4);cov=np.bincount(l.ravel(),m.ravel().astype(float),n)/np.maximum(st[:,4],1);g_=((cov<.5)&(st[:,4]>12)) if k[:2]!='cw' else np.array([st[j,4]>12 and np.median(i.min(2)[l==j])>.978 and st[j,1]>.6*l.shape[0] for j in range(n)]);g_[0]=False
         o_=cv2.dilate(g_[l].astype(np.uint8),np.ones((3,3)));lum=np.clip((i.min(2)-.45)/.4,0,1);p=p*(1-cv2.GaussianBlur(o_.astype(np.float32),(0,0),.6)*np.maximum(lum,g_[l]))[...,None]
+    if k[:2]=='cw':                                                            # Courtaud has no tail: cut on the pose outline, then ink the cut
+        q=cv2.dilate(m,K);h_=int(q.shape[0]*(0 if k[2]=='0' else .64));q[h_:]=cv2.dilate(m,np.ones((75,75)))[h_:];V=int(q.shape[1]*.21);q[:,V:]=cv2.dilate(m,np.ones((75,75)))[:,V:];m=q;K=np.ones((1,1),np.uint8);e=cv2.GaussianBlur((q-cv2.erode(q,np.ones((7,7)))).astype(np.float32),(0,0),.8);x=np.arange(q.shape[1]);e=e*(x<q.shape[1]*.22)*(k[2]!='0')*(np.arange(q.shape[0])<h_)[:,None]*np.clip(p[...,3]*2-1,0,1);p=p.copy();p[...,:3]*=(1-.88*np.clip(e,0,1))[...,None]
     return p*cv2.GaussianBlur(cv2.dilate(m,K).astype(np.float32),(0,0),1.2)[...,None]
 @functools.lru_cache(16)
 def cycle(kind):

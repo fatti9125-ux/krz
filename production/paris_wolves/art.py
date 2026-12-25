@@ -70,3 +70,4 @@ CY.update({
  'ox':(832,512,CLEAN+"It is a strong brown medieval plough ox walking: realistic ox with correct cattle legs and cloven hooves, two pale curved horns, pink-grey muzzle, tufted tail, a wooden yoke collar on the neck.",71)})
 for k,(w,h,p,s) in CY.items():
     for i in range(8): A[f'{k}{i}']=(w,h,p,f'guide/{k}{i}',s)
+for k_,s_ in(('cw2',1),('cw6',2)): A[k_]=A[k_][:4]+(A[k_][4]+100*s_,)   # first try grew a tail
