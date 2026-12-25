@@ -64,6 +64,19 @@ def spot(k,x,y,w,u,v,flip=False,kind='ink'):
     if STUB or not os.path.exists(f'{fx.RAW}/{k}.png'): return x,y-w/3
     a=art(k,kind);w=fit(k,y,w,kind,a);x0,y0,W0=art(k,kind,box=True);i=load(k);h0,w0=i.shape[:2];q=w/a.shape[1];X=(u*w0-x0)*q
     return x-w/2+(w-X if flip else X),y-a.shape[0]*q+(v*h0-y0)*q
+class Pen:
+    """A hand whose nib really follows a Script: it writes the line, lifts and glides back for the next one. The sleeve runs on out of frame."""
+    def __init__(s,k,sc,w,nib,cuff,t0,t1):
+        s.t0,s.t1=F(t0),F(t1);s.o=tuple(O);s.a,s.b,s.w,s.sfx=sc,art(k,'ink'),w,[];x0,y0,_=art(k,'ink',box=True);s.b=s.b*cv2.GaussianBlur(cv2.dilate((s.b[...,3]>.3).astype(np.float32),np.ones((3,3))),(0,0),.7)[...,None];h,W0=load(k).shape[:2];q=w/s.b.shape[1];s.q=q
+        s.n=((nib[0]*W0-x0)*q,(nib[1]*h-y0)*q);s.c=[((u*W0-x0)*q-3,(v*h-y0)*q) for u,v in cuff];s.p=[]
+        for f in range(s.t0-20,s.t1+40):
+            u=np.clip((f-sc.on)/(sc.end-sc.on),0,.9999)*len(sc.L);i=int(u);P=sc.L[i];m=min(int(len(P)*(u-i)),len(P)-1);s.p.append(P[m])
+        s.p=np.array(s.p,float);d=np.arange(-7,8);g=np.exp(-d*d/8.);g/=g.sum();s.p=np.stack([np.convolve(np.pad(s.p[:,j],7,'edge'),g,'valid') for j in(0,1)],1)
+    def draw(s,c,f,cam):
+        if not s.t0<=f<s.t1+30: return
+        x,y=s.p[min(f-s.t0+20,len(s.p)-1)];e=1-ramp(f,s.t0,s.t0+14);x+=e*1500+s.o[0]-s.n[0];y+=e*500+s.o[1]-s.n[1];(ax,ay),(bx,by)=s.c
+        Q=np.array([(ax,ay),(ax+1500,ay+560),(bx+1500,by+1000),(bx,by)])+(x,y);Z=np.int32(np.round((np.c_[Q,np.ones(4)]@cam.T)[:,:2]*16));cv2.fillPoly(c,[Z],(.035,.03,.04,1.)[:c.shape[2]],cv2.LINE_AA,4)
+        put(c,s.b,cam@np.array([[s.q,0,x],[0,s.q,y],[0,0,1.]]))
 class Page:
     """Draws a motion graphic made for a 1000x1000 square onto a tilted page: corners top-left, top-right, bottom-left."""
     def __init__(s,it,tl,trr,bl): s.i=it;s.A=np.array([[ (trr[0]-tl[0])/1000,(bl[0]-tl[0])/1000,O[0]+tl[0]],[(trr[1]-tl[1])/1000,(bl[1]-tl[1])/1000,O[1]+tl[1]],[0,0,1.]]);s.sfx=[]

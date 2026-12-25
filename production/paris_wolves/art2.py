@@ -36,7 +36,7 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     m('twowhisper',"Two medieval market women gossiping, one whispering behind her hand into the ear of the other, whose mouth is open in delight, waist-up",880,760)
     o('closedbook',"One thick closed medieval book standing upright, dark red leather cover with brass corners and clasps, front view, completely plain cover without any writing",720,800)
     t('churchman',"Portrait of a lean elderly medieval priest with tonsured grey hair and a black robe, front view, looking straight at us, knowing half smile, waist-up")
-    n('keyhole',"Extreme close-up of an iron keyhole in a dark wooden door, one wide human eye looking through it from the other side")
+    n('keyhole',"Macro view of a big round keyhole cut in a dark wooden plank door; inside the keyhole opening shines one watching human eye, seen only through the hole, everything around the hole is door wood and iron plate")
     # wolves learn
     n('forest',"Summer dawn, edge of a deep dark green oak forest, huge trunks, pale misty meadow in front, no people, no animals")
     o('sheepcalm',"A flock of six medieval shaggy white sheep grazing calmly, side view",1100,720)
