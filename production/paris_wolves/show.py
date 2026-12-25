@@ -132,7 +132,7 @@ class Cyc:
         L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d*a/per*s.str[0]*(s.w+s.w1)/2);y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
         k=W_/w;gy=(.9 if cw==1300 or h!=w else .9);A=cam@np.array([[k*s.d,0,x-s.d*W_/2],[0,k,y-h*k*gy],[0,0,1.]])
         if s.hue is not None: p=p.copy();p[...,:3]=np.clip(p[...,:3]*np.array(s.hue,np.float32),0,p[...,3:])
-        put(c,p,A,s.op*min(1,(a+1)/5))
+        put(c,p,A,s.op*min(1,(a+1)/5,(s.t1-f)/5))
 class Track:
     """Things rushing past while the camera runs alongside: tufts, stones, trunks as ink silhouettes on two depths."""
     def __init__(s,t0,t1,y,speed,kind='grass',n=16,col=(.10,.13,.12),span=2600,h=(60,170),seed='t'): s.t0,s.t1=F(t0),F(t1);s.o=tuple(O);s.y,s.v,s.kind,s.col,s.sp,s.h=y,speed,kind,col,span,h;r=rng(seed+str(t0));s.R=[(r.random()*span,r.uniform(*h),r.uniform(-14,18),r.random()) for _ in range(n)];s.sfx=[]
