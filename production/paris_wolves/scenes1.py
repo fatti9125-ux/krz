@@ -197,7 +197,7 @@ def _():
         for i,p in enumerate(L):
             a=f-F(404.0+i*.28)
             if a>0: put(c,p,cam@M(o[0]-780+i*260,o[1]-300,max(.05,back(min(1,a/8))))@M(-115,-125))
-    return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
+    return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),Cyc('sc',-1100,330,560,404.6,409.4,1,rate=2.1),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
 @scene(413.0,[('swish',414.6,.3),('pop',416,.35),('pop',418,.35),('howl',418.8,.3)],cam=(-80,-40,.98,150,60,1.10),go=(1,0))
 def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(412.7),F(413.3)))),MG(Stroke([PM(900,300),PM(1250,330),PM(1600,430),PM(1800,640),PM(1800,850)],F(415.6),58,13,RED,dash=38,head=True),*Ring(*PM(900,300),120,86,F(416.0),10),*Ring(*PM(1790,870),62,52,F(418.0),10)),Tag('MONTMARTRE',-320,-560,560,416.1,'plum'),Tag('PORTE SAINT-ANTOINE',560,260,760,418.1,'red')]
 # ---- Courtaud -----------------------------------------------------------------------------------------
