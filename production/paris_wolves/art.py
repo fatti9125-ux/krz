@@ -46,4 +46,15 @@ A={
  'lie':(832,640,SIL+"One wolf lying down flat on its side on the ground, asleep, legs stretched out, side view, "+PAPER,None,28),
  'phone':(1536,960,MAN.replace("set in Paris in the year 1450, ","").replace("Late medieval clothes only: hoods, coifs, linen wimples, wool tunics, hose, no buttons, no modern hats. Expressive weathered adult faces with long noses and heavy brows, not cute. ","")+"Two modern hands holding one black smartphone sideways in landscape position, seen from the front, both thumbs at the left and right edges, the large screen is completely blank white, sleeves of a teal hoodie, no face, "+PAPER,None,29),
 }
+from art2 import build
+A.update({k:(int(w/.84*.92),int(h/.84*.92),*r) for k,(w,h,*r) in build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL).items()})
 A={k:(int(w*.84)//16*16,int(h*.84)//16*16,*r) for k,(w,h,*r) in A.items()}
+
+# ---- motion drawings: every pose of a cycle redrawn over a jointed guide (wolfrig.py / manrig.py)
+CLEAN="Redraw this rough cut-out figure as a finished hand-drawn 2D editorial illustration, "+LINE+"Keep exactly the same pose, same size, same position of every leg and paw or foot, same direction. Plain flat white background, no ground, no shadow. "
+CY={'rg':(832,512,CLEAN+"It is a realistic wild grey wolf running at full gallop: realistic wolf head with long muzzle and pointed furry ears, thick neck ruff, lean belly, bushy tail, thin sinewy legs, shaggy grey fur with pale belly, amber eye. Not a dog, not cute.",51),
+ 'rw':(832,512,CLEAN+"It is a realistic starving wild brown-grey wolf walking: realistic wolf head with long muzzle and pointed furry ears, matted fur, visible ribs, bushy tail, thin sinewy legs, pale belly, amber eye. Not a dog, not cute.",52),
+ 'mw':(640,640,CLEAN+"It is a tired medieval townsman walking: long nose, stubble, brown hood with long tail, belted ochre wool tunic, grey wool hose, soft pointed leather shoes, real hands with fingers.",53),
+ 'mr':(640,640,CLEAN+"It is an excited medieval townsman running fast: open mouth, long nose, white linen coif, belted green wool tunic, brown hose, soft pointed leather shoes, real hands with fingers.",54)}
+for k,(w,h,p,s) in CY.items():
+    for i in range(8): A[f'{k}{i}']=(w,h,p,f'guide/{k}{i}',s)
