@@ -126,14 +126,16 @@ class Tag:
     def draw(s,c,f,cam): t,x,y,w,on,off,*k=s.v;ribbon(c,cam,f,t,x,y,w,on,off,*k)
 # ---------------------------------------------------------------- walk / run cycles
 def biggest(a): n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(np.uint8));a=a.copy();a[...,3]*=(l==1+np.argmax(st[1:,4]))|(l==0);return a
-@functools.lru_cache(16)
 def near_guide(k,p):
     """Keep only what lies on the drawn pose: painted ground shadows and stray lines would flicker from step to step."""
     g=cv2.imread(f'{fx.RAW}/guide/{k}.png')
     if k[:2] not in('kg','ms','ww','lg','hg','kw','mc','ox') or g is None: return p
     m=(g.min(2)<235).astype(np.uint8);r=13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]=0   # reaches less far below the feet
     if p.shape[:2]!=m.shape: m=cv2.resize(m,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_NEAREST)
+    i=cv2.imread(f'{fx.RAW}/{k}.png').astype(np.float32)/255;s_=cv2.GaussianBlur(cv2.erode(m,np.ones((19,19))).astype(np.float32),(0,0),1.2)[...,None]   # white cloth is not paper
+    if i.shape[:2]==p.shape[:2]: p=p*(1-s_)+np.dstack([i,np.ones(i.shape[:2],np.float32)])*s_
     return p*cv2.GaussianBlur(cv2.dilate(m,K).astype(np.float32),(0,0),1.2)[...,None]
+@functools.lru_cache(16)
 def cycle(kind):
     if kind[0]=='s':
         if kind=='smw' or kind=='smr': wolfrig.S=3.55;L=[manrig.man(i/12,kind=='smr') for i in range(12)];wolfrig.S=4.4;o=[]
