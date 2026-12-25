@@ -27,10 +27,10 @@ def candles():
     return o,88*a.shape[0]/a.shape[1]
 ORDER=rng('snuff').permutation(40)
 def flames(c,cam,f,h):
-    if f<840: return
+    if f<858: return
     z=cam[0,0]
     for k,j in enumerate(ORDER):
-        x,y,s=CN[j];on=846+int(rng(f'c{j}').integers(0,26));off=884+k*1.0
+        x,y,s=CN[j];on=861+int(rng(f'c{j}').integers(0,16));off=884+k*1.0
         if f<on: continue
         X,Y=(cam@np.array([CX+x,CY+y-h*s-4,1.]))[:2];r=rng(f'fl{j}').random()
         if not -200<X<W+200: continue
@@ -90,15 +90,15 @@ def world():
     # 7 gossip
     S('ros',blob('ros',1400,950,hexc('#E7A79B'),hexc('#F3D3C2'),rough=.6),10880,900,1500,606,630,**C);S('gossip',ink('gossip',fade=edge_fade(b=.10,name='go')),10880,1300,1180,612,640,late=((.35,.3,.15),(.6,.3,.15)))
     # 8 face out of the dark
-    S('dark',blob('dark',1800,1300,(.10,.07,.06),(.17,.12,.09),rough=.45),12520,660,2300,640,672,bias=(-.4,0),**C)
+    S('dark',blob('dark',1800,1300,(.10,.07,.06),(.17,.12,.09),rough=.45),12520,680,3000,640,672,bias=(-.4,0),**C)
     F=key('face');S('face',F,12500,1220,1080,668,704,early=((FEYE[0][0],FEYE[0][1],.05),(FEYE[1][0],FEYE[1][1],.05)),then=((722,key('face_blink')),(725,F)),bias=(0,.2))
     # 9 wall at night
     S('wall',edged('wall',dict(l=.06,r=.05,b=.05,t=.0),1.),14240,590,2380,716,752,bias=(1.2,0),**C)
-    for i,p in enumerate((0,.45,.80,1.25)): S(f'moon{i}',moon(p),13560+i*350,170+(30,-15,0,45)[i],170,738+i*13,752+i*13,**C)
+    for i,p in enumerate((0,1.25,.80,.45)): S(f'moon{i}',moon(p),13560+i*350,170+(30,-15,0,45)[i],170,738+i*13,752+i*13,**C)
     # 10 candles
-    S('hall',blob('hall',1800,1300,(.07,.045,.05),(.12,.075,.10),rough=.42),CX,620,2300,822,848,bias=(1.,0),**C);S('cand',CB[0],CX,CY+1100,1800,838,862)
+    S('hall',blob('hall',1800,1300,(.07,.045,.05),(.12,.075,.10),rough=.42),CX,620,3000,832,858,bias=(1.,0),**C);S('cand',CB[0],CX,CY+1100,1800,844,866)
     # 11 bell
-    S('red',blob('red',1700,1200,hexc('#C62A1E'),hexc('#EE7A3A'),rough=.5),17560,40,2300,918,946,bias=(1.,0),**C)
+    S('red',blob('red',1700,1200,hexc('#C62A1E'),hexc('#EE7A3A'),rough=.5),17560,40,2750,918,946,bias=(1.,0),**C)
     S('bell',ink('bell'),17560,-330,640,926,948,anchor=(.5,.0),fx=lambda f:rot(.30*np.sin((f-945)/24*2*np.pi/1.25)*ramp(f,945,956)*(1-.5*ramp(f,985,1010)),17560,-330));S('belfry',edged(None,dict(l=.05,r=.05,t=.02,b=.05),1.,sil('belfry',tint=(.08,.05,.09))),17560,40,2150,930,952,bias=(0,-1.4),**C)
     # 12 spears
     step=lambda f:mv(70*ramp(f,1024,1032)+45*ramp(f,1044,1051),-10*bump(f,1024,1028,1028,1032)-8*bump(f,1044,1047,1048,1051))
@@ -116,12 +116,12 @@ def world():
     st,li=sil('stand',tint=(.10,.05,.10)),sil('lie',tint=(.10,.05,.10))
     for i,(x,y,w,t,fl) in enumerate(FALL): S(f'fall{i}',flipx(st) if fl else st,TX+x,TY+y,w,1296,1306,then=((t,flipx(li) if fl else li),))
     return L
-FEYE=((.37,.42),(.63,.42));TX,TY=25450,640
+FEYE=((.391,.425),(.613,.423));TX,TY=25450,640
 FALL=[(-560,455,230,1312,0),(520,430,210,1326,1),(-230,470,250,1340,0),(230,490,260,1354,1),(0,540,330,1370,0)]
 def edged(k,e,g,a=None):
     if a is None: i=load(k);a=np.dstack([i**g,np.ones(i.shape[:2],np.float32)])
     a=a.copy();a[...,3]*=edge_fade(name=str(k),**e)(*a.shape[:2]);return a.astype(np.float32)
-K=((0,930,585,1.0),(58,930,600,.96),(72,930,600,.96),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8560,890,1.0),(524,8560,890,1.0),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(724,12500,650,1.14),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1186,RX,RY,.80),(1236,RX,RY,.80),(1282,RX,RY,1.02),(1318,TX,TY,.90),(1408,TX,TY+20,.98))
+K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8560,890,1.0),(524,8560,890,1.0),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(726,12500,690,1.12),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1186,RX,RY,.80),(1236,RX,RY,.80),(1282,RX,RY,1.02),(1318,TX,TY,.90),(1408,TX,TY+20,.98))
 CAM=Cam(*K)
 def stones(c,cam,f):
     for t,x,y,vx,vy,s in((1078,20560,560,44,-13,34),(1086,21170,800,42,-16,26),(1092,20560,600,47,-8,30),(1098,21170,820,45,-12,22),(1106,20560,560,46,-15,36)):
@@ -139,7 +139,7 @@ def prowl(c,cam,f):
         e=a if a<1 else 1+(a-1)*.9;x=GAP[0]+dx*e;y=GAP[1]+dy*min(e,1.6);k=(120+s*min(e,1.5))/SL[0].shape[1];p=SL[((f-t)//5)%2]
         if dx<0: p=p[:,::-1]
         h,w=p.shape[:2];put(c,p,cam@mv(x-w*k/2,y-h*k)@np.diag([k,k,1.]),min(1,a*5))
-GAP=(14240,760);PROWL=[(756,520,260,300),(772,-560,240,280),(790,300,330,360),(806,-260,340,380),(822,620,200,260)]
+GAP=(14240,905);PROWL=[(756,560,130,300),(772,-600,110,280),(790,330,190,380),(806,-300,200,400),(822,660,90,260)]
 def spray(c,cam,f):
     """Snow kicked up by the twisting wolves."""
     r=rng('spray')
@@ -171,7 +171,7 @@ def scene(f,cam):
         if s.name=='boy': stones(c,cam,f)
         if s.name=='snap': spray(c,cam,f)
     ribbon(c,cam,f,'1450',2700,60,430,112,1e6,(38,110,176),(20,66,118),(250,246,236))
-    ribbon(c,cam,f,'COURTAUD',12500,1130,760,704,1e6,(240,168,24),(170,104,12))
+    ribbon(c,cam,f,'COURTAUD',12500,1050,700,704,1e6,(240,168,24),(170,104,12))
     return c
 WORLD=RING=SL=CB=PH=None
 def setup():
@@ -207,10 +207,9 @@ def finale(c,f):
 def paper2(): return paper('desk',(.90,.95,.985))
 def frame(f):
     if WORLD is None: setup()
-    c0,c1=CAM.at(f),CAM.at(min(f+1,N));mid=np.array([W/2,H/2,1.]);p=np.linalg.inv(c0)@mid;d=np.hypot(*((c1@p)[:2]-(c0@p)[:2]));n=1 if d<9 else 3 if d<34 else 5   # shutter blur on fast travel only
-    c=scene(f,c0)
-    for i in range(1,n): c+=scene(f,c0+(c1-c0)*.5*i/(n-1))
-    c=np.clip(c/n,0,1)
+    cam,nx=CAM.at(f),CAM.at(min(f+1,N));q=np.linalg.inv(cam)@np.array([W/2,H/2,1.]);dx,dy=(nx@q)[:2]-(cam@q)[:2];d=np.hypot(dx,dy);c=np.clip(scene(f,cam),0,1)
+    if d>8:                                                 # half-frame shutter blur along the travel direction
+        L=int(d*.45)|1;k=np.zeros((L,L),np.float32);m=L//2;cv2.line(k,(int(round(m-dx/d*m)),int(round(m-dy/d*m))),(int(round(m+dx/d*m)),int(round(m+dy/d*m))),1.,1,cv2.LINE_AA);k=k[np.ix_(k.any(1),k.any(0))];c=cv2.filter2D(c,-1,k/k.sum(),borderType=cv2.BORDER_REPLICATE)
     if f>=1409: c=finale(c,f)
     return (np.clip(c,0,1)*255+.5).astype(np.uint8)
 if __name__=='__main__': film.frame=frame;film.main(sys.argv)
