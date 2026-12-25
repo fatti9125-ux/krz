@@ -90,7 +90,7 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     m('chartier',"A plump elderly royal chronicler in a rich green fur-collared robe and round spectacles perched on his nose, astonished, holding a long parchment scroll, waist-up")
     # recovery
     o('swordplough',"A knight's long sword stuck upright in brown soil with green vine leaves growing up around it",640,880)
-    m('ploughman',"A medieval farmer guiding a wooden plough pulled by one brown ox to the right, dark furrows, full body, side view",1240,768)
+    m('ploughman',"Side view, a medieval farmer in hood and tunic walks behind a wooden plough holding its two handles, a large brown ox in front pulls the plough with a wooden yoke, the ox stands with four clearly visible separate legs, all four hooves on the soil, walking right",1240,768)
     m('builders',"Three medieval carpenters raising the timber frame of a new house, one hammering on a beam, one on a ladder, full body",1040,896)
     m('burial',"A calm medieval funeral: a priest with a book and three mourners with bowed heads beside a closed wooden coffin with flowers, full body",1100,832)
     t('louis',"King Louis XI of France, thin sly face, very long drooping nose, plain grey pilgrim hat with small lead badges, fur-collared dark robe, front three-quarter view, waist-up")

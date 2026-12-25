@@ -31,17 +31,30 @@ def _(): return [BG('#C59A4C','#EFDDA8',t=490.7,w=2600),MG(Text('A DITCH?',-300,
 @scene(505.0,[('cheer',505.6,.4),('runcrowd',509.6,.6),('clang',510.4,.4),('runcrowd',512.4,.6)],cam=(-60,0,1.0,120,0,1.04),go=(1,0))
 def _(): return [BG('#87A7C0','#DCE8EE',t=505.0,w=2600),P('tools',250,440,900,509.9,live=0)]+[Cyc('mr',-1100-i*330,300+(i%3)*70,470+(i%3)*50,506.0+(i%2)*.1,515.4,1,phase=i*.29,rate=1+.05*(i%3),hue=[None,(1.25,.75,.9),(.8,.95,1.3),(1.1,1.1,.8),(1.3,1.,.7)][i%5]) for i in range(9)]+[P('runners',-1500,430,1100,511.0,quiet=True,move=((511.6,515.4,2900,0),),act=lambda f,s:mv(0,-14*abs(np.sin(f*.4)))@rot(.02*np.sin(f*.4),s.x,s.y))]
 @scene(515.2,[('growl',517.2,.5),('gasp',518.7,.5),('boom',519.5,.4)],cam=(0,0,1.0,0,0,1.14),go=(1,-1))
-def _(): return [BG('#7B2E3A','#C8705E',t=515.2),P('courthead',0,470,1080,515.6,live=0),MG(Text('FAMOUS',-560,-400,104,F(517.0)),Text('TERRIBLE',0,-400,104,F(517.6)),Text('HORRIBLE',570,-400,104,F(518.8)))]
+def _(): return [BG('#7B2E3A','#C8705E',t=515.2),P('courthead',-370,470,960,515.6,live=0),MG(Text('FAMOUS',500,-280,130,F(517.2)),Text('TERRIBLE',500,-100,130,F(518.0)),Text('HORRIBLE',500,90,122,F(519.1),col=RED))]
 @scene(520.4,[('creak',522.4,.4),('thud',523.8,.6)],go=(1,1))
 def _():
-    q=lambda f:-.17*ramp(f,F(522.8),F(523.9))-.02*np.sin((f-F(523.9))*.35)*np.exp(-max(0,f-F(523.9))*.06)*(f>F(523.9))
-    def pans(c,f,cam,o):
-        if f<F(521.3): return
-        L=ctrun('walk');p=L[4];h,w=p.shape[:2];y=ramp(f,F(522.8),F(523.9))*95;k=300/w;put(c,p,cam@np.array([[k,0,o[0]-420-150],[0,k,o[1]+170+y-h*k*.9],[0,0,1.]]),ramp(f,F(521.3),F(521.7)))
-        if f>F(524.3):
-            s=cycle('sw')[0][6]
-            for i in range(5): k=150/w;put(c,s,cam@np.array([[k,0,o[0]+290+(i%3)*72],[0,k,o[1]+165-y-(i//3)*56-h*k*.9],[0,0,1.]]),ramp(f,F(524.3)+i*3,F(524.3)+i*3+6))
-    return [BG('#B9C08A','#E8EBC9',t=520.4),P('scales',0,440,1080,520.7,live=0),Fn(pans),MG(Text('COURTAUD',-430,-390,84,F(521.8)),Text('ALL THE OTHERS',470,-390,76,F(524.4)))]
+    q=lambda f:.03*np.sin((f-F(520.8))*.12)*(f<F(522.8))-.15*ramp(f,F(522.8),F(523.6))+.05*ramp(f,F(524.6),F(525.4))-.035*np.sin((f-F(523.6))*.33)*np.exp(-max(0,f-F(523.6))*.055)*(f>F(523.6))
+    def sc(c,f,cam,o):
+        u=ramp(f,F(520.6),F(521.2))
+        if u<=0: return
+        W=1080;(post,beam,lp,rp),at=_scale();h,w=post.shape[:2];k=W/w;B=cam@mv(o[0]-W/2,o[1]+450-h*k)@np.diag([k,k,1.]);a=q(f);C=at(.5,.19);J=[at(.227,.207),at(.772,.207)];R=mv(*C)@rot(a,0,0)@mv(-C[0],-C[1]);D=[(R@np.array([*x,1.]))[:2]-x for x in J]
+        put(c,post,B,u)
+        for n,(p,d,uv) in enumerate(((lp,D[0],(.227,.655)),(rp,D[1],(.772,.648)))):
+            Z=B@mv(*d);X=at(*uv)
+            if n==0: L=ctrun('walk')[4];g=ramp(f,F(521.5),F(521.9));hh,ww=L.shape[:2];z=330/ww/k;fallin=(1-g)*-140;put(c,L,Z@np.array([[z,0,X[0]-ww*z/2],[0,z,X[1]-hh*z*.9+fallin],[0,0,1.]]),g*u)
+            else:
+                s=cycle('sw')[0][6];hh,ww=s.shape[:2];z=150/ww/k
+                for i,(x,y) in enumerate(((-75,0),(0,0),(75,0),(-38,-50),(38,-50))): g=ramp(f,F(524.3)+i*4,F(524.3)+i*4+6);put(c,s,Z@np.array([[z,0,X[0]+x/k-ww*z/2],[0,z,X[1]+(y-(1-g)*120)/k-hh*z*.9],[0,0,1.]]),g*u)
+            put(c,p,Z,u)
+        put(c,beam,B@R,u)
+    return [BG('#B9C08A','#E8EBC9',t=520.4),Fn(sc),MG(Text('COURTAUD',-640,-330,84,F(521.8)),Text('ALL THE',650,-360,76,F(524.4)),Text('OTHERS',650,-265,76,F(524.8)))]
+@functools.lru_cache(1)
+def _scale():
+    """The painted balance taken apart: post, beam, left pan, right pan."""
+    a=art('scales','ink');x0,y0,_=art('scales','ink',box=True);h0,w0=load('scales').shape[:2];h,w=a.shape[:2];U=(np.arange(w)+x0)/w0;V=((np.arange(h)+y0)/h0)[:,None];U=U[None]
+    side=(np.abs(U-.5)>.085)&(V>.222)&(V<.76);bm=(np.abs(U-.5)>.035)&(V>.13)&(V<=.222)|(np.abs(U-.5)<=.045)&(V>.135)&(V<.245)
+    f=lambda m:a*m[...,None].astype(np.float32);return (f(~side&~bm|(np.abs(U-.5)<.03)&(V>.13)&(V<.3)),f(bm),f(side&(U<.5)),f(side&(U>.5))),lambda u,v:np.array([u*w0-x0,v*h0-y0])
 @scene(526.7,[('coins',530.6,.6),('murmur',532.2,.4),('coins',532.8,.6),('coins',534,.5)],go=(1,0))
 def _():
     def rain_(c,f,cam,o):
@@ -68,7 +81,7 @@ def _(): return [BG('#A7B9C9','#E5ECF0',t=549.1),MG(Leaves([card(440,500,(.55,.3
 @scene(554.4,[('howl',554.8,.9),('rally',556.4,.45),('wind',554.4,.4)],cam=(0,20,1.0,0,-20,1.08),go=(1,0))
 def _(): return [Full('snowhill',554.5)]+[P('stand',x,y,w,t,kind='sil',flip=fl,quiet=True,act=nod(t+.8,t+2.,amp=-.04 if not fl else .04,dur=1.)) for x,y,w,t,fl in((-620,330,330,554.6,0),(-160,280,280,554.9,0),(330,300,300,555.2,1),(720,370,380,555.5,1))]
 @scene(557.5,[('wind',557.5,.6),('tick',559.4,.4),('heart',559.4,.4)],cam=(0,0,1.0,0,0,1.08),go=(1,-1))
-def _(): return [BG('#8BA0AF','#D7E0E4',t=557.5),P('veils',0,360,1400,558.4,live=2.6),MG(Snow(-1300,1300,F(557.5),.7,'v'),Text('4',0,-380,200,F(559.4),col=RED))]
+def _(): return [BG('#8BA0AF','#D7E0E4',t=557.5),P('veils',0,360,1400,558.4,live=2.6),MG(Snow(-1300,1300,F(557.5),.7,'v'),Text('4',640,-370,180,F(559.4),col=RED))]
 @scene(561.2,[('tick',565.1+i*.06,.35) for i in range(17)]+[('snarl',564.7,.6),('boom',568.7,.5)],cam=(0,0,1.0,0,0,1.04),go=(1,0))
 def _(): return [BG('#C4B39A','#EDE4D2',t=561.2,w=2500),Cyc('rg',-1150,-60,620,563.4,566,1),MG(Text('THE FOLLOWING FRIDAY',0,-410,96,F(562.4)),Grid(PERSON,[(-840+i*105,430) for i in range(17)],220,F(564.9),1.6,[(j,F(568.7)+i*3) for i,j in enumerate((1,2,4,5,7,8,10,11,13,14,16))]),Count(1,17,-300,60,210,F(564.9),F(566.0),col=INKC),Count(0,11,330,60,210,F(568.7),F(570.0)))]
 @scene(571.4,[('wind',571.5,.6)],go=(1,1))
@@ -86,18 +99,18 @@ def _(): return [BG('#C66B45','#EFB588',t=584.7),Fn(poster),MG(Text('A VILLAIN',
 @scene(594.0,[('rally',595.6,.4),('pop',597.4,.3),('pop',597.9,.3),('pop',598.4,.3),('pop',598.9,.3)],cam=(0,0,1.0,0,0,.94),go=(1,1))
 def _():
     s=cycle('sw')[0][5];pts=[PM(x,y) for x,y in((560,520),(640,820),(700,1230),(980,380),(1010,1370),(1400,260),(1500,1380),(1880,560),(1960,840),(1860,1230),(380,980),(2100,1100),(1660,320),(420,620))]
-    return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(593.6),F(594.3)))),MG(Fly(s,pts,150,F(596.9),4.,frm=PM(1230,860)),*[Ring(x,y-55,130,86,F(597.4)+i*5,8)[0] for i,(x,y) in enumerate(pts)]),MG(Text('20 YEARS OF WAR',-560,-450,90,F(600.8),col=RED),Text('FAMINE',60,-450,90,F(602.8),col=RED),Text('UNBURIED DEAD',620,-450,90,F(603.8),col=RED))]
+    return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(593.6),F(594.3)))),MG(Fly(s,pts,150,F(596.9),4.,frm=PM(1230,860)),*[Ring(x,y-55,130,86,F(597.4)+i*5,8)[0] for i,(x,y) in enumerate(pts)]),Tag('20 YEARS OF WAR',-600,-470,640,600.8,'red'),Tag('FAMINE',10,-470,380,602.8,'red'),Tag('UNBURIED DEAD',610,-470,600,603.8,'red')]
 @scene(606.0,[('swish',608.6,.5),('snarl',609,.5),('snarl',609.6,.6),('growl',609.8,.7)],go=(1,0))
-def _(): return [BG('#3E6B4A','#9DC08C',t=606.0),P('hydra',0,470,1200,606.4,act=both(shake(609.2,610.6,6),nod(607.4,608.6,609.6,amp=.02))),MG(Stroke([(-700,-260),(-200,-190),(420,-330)],F(608.5),5,30,(.96,.98,1.),off=F(609.2))),Tag('HYDRA',0,-430,420,609.6,'gold')]
+def _(): return [BG('#3E6B4A','#9DC08C',t=606.0),P('hydra',0,470,1200,606.4,act=both(shake(609.2,610.6,6),nod(607.4,608.6,609.6,amp=.02))),MG(Stroke([(-700,-260),(-200,-190),(420,-330)],F(608.5),5,30,(.96,.98,1.),off=F(609.2))),Tag('HYDRA',-640,-300,420,609.6,'gold')]
 @scene(610.9,[('count',619.1,.5),('boom',620.4,.4)],cam=(0,0,1.0,0,0,1.04),go=(1,-1))
-def _(): return [BG('#DDE2D0','#F4F4E8',t=610.9,w=2500),MG(Timeline(0,-330,1400,1436,1440,F(612.4),F(615),((1436,'1436',-80),(1440,'1440',-80)),1),Grid(PERSON,[(-900+(i%20)*95,60+(i//20)*140) for i in range(80)],112,F(616.6),.95),Text('60 - 80',0,-120,210,F(619.2),col=RED,edge=(.96,.98,.99)))]
+def _(): return [BG('#DDE2D0','#F4F4E8',t=610.9,w=2500),MG(Timeline(0,-330,1400,1436,1440,F(612.4),F(615),((1436,'1436',-80),(1440,'1440',-80)),1),Grid(PERSON,[(-900+(i%20)*95,60+(i//20)*140) for i in range(80)],112,F(616.6),.95),Text('60 - 80',0,-165,170,F(619.2),col=RED,edge=(.96,.98,.99)))]
 @scene(622.8,[('page',624,.4),('rally',628.6,.4),('gasp',631,.5)],cam=(0,0,1.0,0,0,1.06),go=(1,1))
 def _():
     s=cycle('sw')[0][3];r=rng('many');pts=[(r.uniform(-1000,1000),r.uniform(-420,-40)) for _ in range(34)]
     return [BG('#A9803C','#E8CE92',t=622.8,w=2500),MG(Fly(s,pts,130,F(628.2),2.,frm=(180,250))),P('chartier',0,530,1060,623.4,act=nod(627.2,631.0,amp=-.04)),Tag('JEAN CHARTIER',0,430,700,625.8,'green')]
 # ---- the war ends ---------------------------------------------------------------------------------------
 @scene(635.4,[('thud',640.2,.4),('birds',640.6,.35)],go=(1,0))
-def _(): return [BG('#8FBF9A','#DDEFD6',t=635.4),P('swordplough',0,460,680,636.0,live=0),MG(Text('THE WAR ENDS',0,-430,120,F(640.0)))]
+def _(): return [BG('#8FBF9A','#DDEFD6',t=635.4),P('swordplough',0,480,-800,636.0,live=0),MG(Text('THE WAR ENDS',0,-430,120,F(640.0)))]
 @scene(642.2,[('march',643,.4),('whoosh',643.8,.4),('stamp',644.9,.4)],cam=(0,60,.95,-60,-20,1.05),go=(1,1))
 def _():
     def eng(c,f,cam,o):
@@ -118,9 +131,9 @@ def _(): return [BG('#B9A7CC','#EAE2F0',t=656.3),P('burial',0,460,1200,656.7,act
 @scene(660.0,[('prowl',661,.4),('birds',662,.3)],cam=(-40,0,1.0,60,0,1.04),go=(1,1))
 def _(): return [BG('#9CC27A','#E4F0C4',t=660.0,w=2500),P('villagers',-420,460,1000,660.6,act=stepw(661,663,60,7,.5)),Cyc('rw',300,460,600,662.8,667.4,1,rate=1.1)]
 @scene(666.6,[('drum',670.6,.5),('horn',673,.4),('stamp',673.2,.4)],go=(1,0))
-def _(): return [BG('#2F4C8C','#8FA8D6',t=666.6),P('louis',0,540,860,669.6,act=nod(672,674,amp=.02)),MG(Text('THE KINGS STRIKE BACK',0,-430,104,F(667.4))),Tag('LOUIS XI',-560,300,480,670.8,'gold'),Tag('1461',560,300,380,673.1,'red')]
+def _(): return [BG('#2F4C8C','#8FA8D6',t=666.6),P('louis',0,540,-850,669.6,act=nod(672,674,amp=.02)),MG(Text('THE KINGS STRIKE BACK',0,-430,104,F(667.4))),Tag('LOUIS XI',-560,300,480,670.8,'gold'),Tag('1461',560,300,380,673.1,'red')]
 @scene(674.3,[('horn',674.5,.6),('horses',674.8,.8),('dogs',675.6,.6)],cam=(-60,0,1.0,60,0,1.05),go=(1,-1))
-def _(): return [BG('#D8A25C','#F4DDB2',t=674.3,w=2500),Track(674.2,678.8,330,40,'trunk',6,(.42,.55,.50),2900,(90,150),'tr'),P('royalhunt',-150,430,1300,674.8,act=lambda f,s:mv(14*np.sin(f*.2),-24*abs(np.sin(f*.39)))@rot(.022*np.sin(f*.39),s.x,s.y)),Cyc('rg',760,430,620,674.9,678.9,1,stay=True),Track(674.2,678.8,470,58,'grass',18,(.16,.24,.20),2900,(60,130),'gr'),MG(Dust(-250,410,F(675),F(678.4),70,(.45,.65,.80),(-40,-14),(-10,-1),.3,(8,28),18,1000))]
+def _(): return [BG('#D8A25C','#F4DDB2',t=674.3,w=2500),P('royalhunt',-290,430,1240,674.8,act=lambda f,s:mv(14*np.sin(f*.2),-24*abs(np.sin(f*.39)))@rot(.022*np.sin(f*.39),s.x,s.y)),Cyc('rg',560,440,520,674.9,678.9,1,stay=True),Track(674.2,678.8,470,58,'grass',18,(.16,.24,.20),2900,(60,130),'gr'),MG(Dust(-250,410,F(675),F(678.4),70,(.45,.65,.80),(-40,-14),(-10,-1),.3,(8,28),18,1000))]
 @scene(678.6,[('count',680.2,.5),('count',681.6,.5),('boom',683.4,.4)],cam=(0,0,1.0,0,0,1.03),go=(1,1))
 def _():
     s=cycle('sw')[0][5];return [BG('#C9CED8','#F0F1F3',t=678.6,w=2600),MG(Grid(s,[(-905+(i%29)*64.5,-40+(i//29)*68) for i in range(227)],46,F(679.8),.38),Count(0,227,-120,-270,270,F(679.8),F(683.3)),Text('WOLVES',480,-250,130,F(681.5)),Text('6 MONTHS',-640,-280,80,F(679.2)))]
