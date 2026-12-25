@@ -75,7 +75,7 @@ def world():
     C=dict(anchor=(.5,.5))
     # 1 cathedral square
     S('ndw',blob('ndw',1500,1100,hexc('#A9C3D6'),hexc('#DCE6EA'),rough=.6),930,430,1900,-30,6,**C)
-    S('nd',ink('nd'),930,900,900,-14,34,bias=(0,-1.2));S('crowd',ink('crowd',fade=edge_fade(b=.10,name='cr')),930,1190,2000,40,66,late=((.5,.2,.2),))
+    S('nd',ink('nd'),930,900,900,-14,34,bias=(0,-1.2));S('crowd',ink('crowd',fade=edge_fade(b=.10,l=.035,r=.05,name='cr')),930,1190,2000,40,66,late=((.5,.2,.2),))
     # 2 winter 1450
     S('seine',wash('seine',soft=1.5,fade=edge_fade(l=.05,r=.05,b=.07,name='se')),2620,770,1700,72,104,bias=(1.,0))
     # 3 cobbles
@@ -83,9 +83,9 @@ def world():
     S('legs',ink('legs2'),3720,1800,1300,158,184,bias=(0,.5),fx=lambda f:rot(.05*bump(f,186,190,194,206),3720,1800)@mv(75*ramp(f,185,191),0))
     # 4 the pack
     S('och',blob('och',1500,1000,hexc('#E3A53A'),hexc('#C9772E'),rough=.6),5330,1330,1750,236,262,**C);S('pack',ink('pack'),5330,1640,1080,262,292,seeds=5)
-    S('ringL',sil('ringmen',tint=(.09,.07,.10)),4720,1960,760,286,308,bias=(0,-.8));S('ringR',flipx(sil('ringmen',tint=(.09,.07,.10))),5960,1960,760,294,316,bias=(0,-.8))
+    S('ringL',sil('ringmen',tint=(.09,.07,.10)),4630,2010,740,286,308,bias=(0,-.8));S('ringR',flipx(sil('ringmen',tint=(.09,.07,.10))),6060,2010,740,294,316,bias=(0,-.8))
     # 5 thin wolf
-    S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C);S('thin',ink('thin'),7020,1500,1330,340,392,late=((.50,.45,.16),(.62,.45,.12)))
+    S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C);S('thin',ink('thin',cut=((.52,.80),(.36,.85),(.42,.88))),7020,1500,1330,340,392,late=((.50,.45,.16),(.62,.45,.12)))
     # 6 Courtaud
     S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud2'),8900,1370,1720,462,500,late=((.2,.25,.12),))
     # 7 gossip
@@ -137,10 +137,10 @@ def prowl(c,cam,f):
     for i,(t,dx,dy,s) in enumerate(PROWL):
         a=(f-t)/62
         if a<=0: continue
-        e=a if a<1 else 1+(a-1)*.9;x=GAP[0]+dx*e;y=GAP[1]+dy*min(e,1.6);k=(120+s*min(e,1.5))/SL[0].shape[1];p=SL[((f-t)//5)%2]
+        e=a if a<1 else 1+(a-1)*.9;x=GAP[0]+dx*e;y=GAP[1]+dy*min(e*1.7,1);k=(120+s*min(e,1.5))/SL[0].shape[1];p=SL[((f-t)//5)%2]
         if dx<0: p=p[:,::-1]
         h,w=p.shape[:2];put(c,p,cam@mv(x-w*k/2,y-h*k)@np.diag([k,k,1.]),min(1,a*5))
-GAP=(14240,905);PROWL=[(756,560,130,300),(772,-600,110,280),(790,330,190,380),(806,-300,200,400),(822,660,90,260)]
+GAP=(14240,905);PROWL=[(756,560,165,300),(772,-600,150,280),(790,330,205,380),(806,-300,215,400),(822,660,135,260)]
 def spray(c,cam,f):
     """Snow kicked up by the twisting wolves."""
     r=rng('spray')
