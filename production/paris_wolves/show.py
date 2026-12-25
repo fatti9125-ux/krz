@@ -12,6 +12,7 @@ F=lambda t:int(round(t*24))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
 mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
 O=[0.,0.]                                                   # origin of the scene being built
+CUTS=json.load(open(f'{D}/cuts.json'))                    # paper showing between limbs, chosen by hand per drawing
 MISSING=set();STUB=False                                    # STUB: tiny placeholder art, used when only the sound cues are wanted
 @functools.lru_cache(60)
 def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None,box=False):
@@ -19,7 +20,7 @@ def art(k,kind='ink',cut=(),tint=(.08,.05,.07),fade=None,box=False):
     if not os.path.exists(f'{fx.RAW}/{k}.png'): MISSING.add(k);a=np.zeros((400,500,4),np.float32);a[20:380,20:480]=(.7,.6,.75,1);return a
     fd=edge_fade(name=k,**dict(fade)) if fade else None
     if kind=='full': i=load(k);a=np.dstack([i,edge_fade(name=k,**(dict(fade) if fade else dict(l=.05,r=.05,t=.04,b=.05)))(*i.shape[:2])]).astype(np.float32);return a
-    a=sil(k,tint=tint) if kind=='sil' else autocut(k,cut,fd)
+    a=sil(k,tint=tint) if kind=='sil' else ink(k,fade=fd,cut=tuple(cut)+tuple(CUTS.get(k,())))
     if kind=='ink': n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(np.uint8));ok=st[:,4]>.012*st[1:,4].max();ok[0]=True;a=a.copy();a[...,3]*=ok[l]
     ys,xs=np.nonzero(a[...,3]>.4);p=6;y0,x0=max(ys.min()-p,0),max(xs.min()-p,0);return (x0,y0,a.shape[1]) if box else a[y0:ys.max()+p,x0:xs.max()+p]
 def autocut(k,cut=(),fade=None,small=.0012):

@@ -29,7 +29,7 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     n('emptystreet',"Dusk, wide view of an abandoned medieval neighbourhood, crooked empty houses with dark holes for windows, broken roof, weeds, a stray shutter hanging, pale yellow green sky, no people")
     o('ruinfarm',"A burnt medieval farmhouse with only the black roof beams standing, broken fence, dead tree, dry field",1100,760)
     t('gravedigger',"An exhausted medieval gravedigger leaning on a wooden spade, sweat on his brow, brown hood, sleeves rolled, full body")
-    o('quillhand',"Close-up of one old man's hand in a black sleeve holding a white goose quill, writing, hand only",800,640)
+    o('quillhand',"Close-up of one right hand in a wide black sleeve coming in from the right, writing with one single long white goose feather quill, fingertips pinching the bare shaft of the feather near its pointed inky tip, tip pointing down-left, only one feather, no pen, no stick",800,640)
     o('loaf',"One round rustic loaf of dark medieval bread with a cross cut",560,480)
     m('procession',"Three medieval monks in a row in side view walking to the right carrying a tall golden processional cross and candles",900,800)
     o('gallows',"An empty wooden medieval gallows frame on a small platform with a coil of rope lying on the boards",640,720)
