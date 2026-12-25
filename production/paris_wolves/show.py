@@ -127,6 +127,13 @@ class Tag:
 # ---------------------------------------------------------------- walk / run cycles
 def biggest(a): n,l,st,_=cv2.connectedComponentsWithStats((a[...,3]>.25).astype(np.uint8));a=a.copy();a[...,3]*=(l==1+np.argmax(st[1:,4]))|(l==0);return a
 @functools.lru_cache(16)
+def near_guide(k,p):
+    """Keep only what lies on the drawn pose: painted ground shadows and stray lines would flicker from step to step."""
+    g=cv2.imread(f'{fx.RAW}/guide/{k}.png')
+    if k[:2] not in('kg','ms','ww','lg','hg','kw','mc','ox') or g is None: return p
+    m=(g.min(2)<235).astype(np.uint8);r=13;K=np.zeros((2*r+1,)*2,np.uint8);cv2.circle(K,(r,r),r,1,-1);K[:r-3]=0   # reaches less far below the feet
+    if p.shape[:2]!=m.shape: m=cv2.resize(m,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_NEAREST)
+    return p*cv2.GaussianBlur(cv2.dilate(m,K).astype(np.float32),(0,0),1.2)[...,None]
 def cycle(kind):
     if kind[0]=='s':
         if kind=='smw' or kind=='smr': wolfrig.S=3.55;L=[manrig.man(i/12,kind=='smr') for i in range(12)];wolfrig.S=4.4;o=[]
@@ -137,7 +144,7 @@ def cycle(kind):
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n) and os.path.exists(f'{fx.RAW}/guide/{n[0]}.png'): n=[f'guide/{k}' for k in n];MISSING.add(kind)
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
-    L=[pm(biggest(autocut(k,small=.0002))) for k in n];return L,(800 if kind in('mw','mr','ms','mc','ww','lg') else 1300),2
+    L=[near_guide(k,pm(biggest(autocut(k,small=.0002)))) for k in n];return L,(800 if kind in('mw','mr','ms','mc','ww','lg') else 1300),2
 _RT={}
 def retint(kind,key,p,hue):
     """Another colour for the tunic only; faces, hoods and legs keep theirs."""
