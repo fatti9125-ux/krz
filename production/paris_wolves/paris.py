@@ -80,6 +80,7 @@ def world():
     S('seine',wash('seine',soft=1.5,fade=edge_fade(l=.05,r=.05,b=.07,name='se')),2620,770,1700,72,104,bias=(1.,0))
     # 3 cobbles
     S('cobbles',wash('cobbles',soft=1.5,fade=edge_fade(l=.05,r=.05,t=.10,b=.04,name='co')),3700,1900,1900,140,172,bias=(.4,-.3))
+    S('legs',ink('legs2'),3720,1800,1300,158,184,bias=(0,.5),fx=lambda f:rot(.05*bump(f,186,190,194,206),3720,1800)@mv(75*ramp(f,185,191),0))
     # 4 the pack
     S('och',blob('och',1500,1000,hexc('#E3A53A'),hexc('#C9772E'),rough=.6),5330,1330,1750,236,262,**C);S('pack',ink('pack'),5330,1640,1080,262,292,seeds=5)
     S('ringL',sil('ringmen',tint=(.09,.07,.10)),4720,1960,760,286,308,bias=(0,-.8));S('ringR',flipx(sil('ringmen',tint=(.09,.07,.10))),5960,1960,760,294,316,bias=(0,-.8))
@@ -176,7 +177,7 @@ def scene(f,cam):
 WORLD=RING=SL=CB=PH=None
 def setup():
     global WORLD,RING,SL,CB,PH
-    CB=candles();RING=Ring();SL=[pm(sil(k,tint=(.05,.03,.03))) for k in('slinkA','slinkB')];WORLD=world();PH=phone()
+    CB=candles();RING=Ring();SL=[pm(sil(k,tint=(.05,.03,.03))) for k in('slinkA','slinkC')];WORLD=world();PH=phone()
 # ---------------------------------------------------------------- 17 the phone
 def phone():
     a=ink('phone',gap=5);h,w=a.shape[:2];i=load('phone');m=(i.min(2)>.90).astype(np.uint8);n,l,st,ce=cv2.connectedComponentsWithStats(m,connectivity=4)
