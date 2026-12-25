@@ -228,16 +228,17 @@ def frame(f):
     a,b,bd,dr=next(s for s in SEG if s[0]<=f<s[1])
     if a not in _S: _S[a]=bd()
     c=np.zeros((H,W,3),np.float32);dr(c,f,_S[a]);return (np.clip(c,0,1)*255+.5).astype(np.uint8)
-if __name__=='__main__':
+def main(argv):
     # film.py still out.jpg cols width f f f ...   |   film.py part out.mp4 a b
-    if sys.argv[1]=='still':
+    if argv[1]=='still':
         T=[]
-        for f in map(int,sys.argv[5:]):
-            i=cv2.resize(frame(f),(int(sys.argv[4]),int(int(sys.argv[4])*9/16)),interpolation=cv2.INTER_AREA);cv2.putText(i,str(f),(5,18),0,.55,(0,0,255),2);T.append(i)
-        n=int(sys.argv[3])
+        for f in map(int,argv[5:]):
+            i=cv2.resize(frame(f),(int(argv[4]),int(int(argv[4])*9/16)),interpolation=cv2.INTER_AREA);cv2.putText(i,str(f),(5,18),0,.55,(0,0,255),2);T.append(i)
+        n=int(argv[3])
         while len(T)%n:T.append(T[0]*0)
-        cv2.imwrite(sys.argv[2],np.vstack([np.hstack(T[i:i+n]) for i in range(0,len(T),n)]),[1,88])
+        cv2.imwrite(argv[2],np.vstack([np.hstack(T[i:i+n]) for i in range(0,len(T),n)]),[1,88])
     else:
-        import subprocess;a,b=int(sys.argv[3]),int(sys.argv[4]);p=subprocess.Popen(f'ffmpeg -y -v error -f rawvideo -pix_fmt bgr24 -s {W}x{H} -r 24 -i - -an -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -threads 1 {sys.argv[2]}'.split(),stdin=subprocess.PIPE)
+        import subprocess;a,b=int(argv[3]),int(argv[4]);p=subprocess.Popen(f'ffmpeg -y -v error -f rawvideo -pix_fmt bgr24 -s {W}x{H} -r 24 -i - -an -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -threads 1 {argv[2]}'.split(),stdin=subprocess.PIPE)
         for f in range(a,b): p.stdin.write(frame(f).tobytes())
         p.stdin.close();sys.exit(p.wait())
+if __name__=='__main__': main(sys.argv)
