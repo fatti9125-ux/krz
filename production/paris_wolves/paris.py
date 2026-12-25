@@ -61,7 +61,7 @@ class Ring:
         s.p=[s.prep(k) for k in('topA','topB','topC','topD','topE')];s.w=s.prep('topwolf');r=rng('ring');s.n=15
         s.j=[(r.uniform(-.07,.07),r.uniform(-20,50),r.uniform(-.12,.12),r.uniform(.92,1.12)) for _ in range(s.n)]
     def prep(s,k):
-        a=ink(k,gap=5);ys,xs=np.nonzero(a[...,3]>.5);return pm(a[ys.min():ys.max()+1,xs.min():xs.max()+1])
+        a=ink(k,gap=5,cut={'topC':((.44,.26),(.61,.25)),'topD':((.41,.24),(.61,.24))}.get(k,()));ys,xs=np.nonzero(a[...,3]>.5);return pm(a[ys.min():ys.max()+1,xs.min():xs.max()+1])
     def draw(s,c,f,cam):
         if f<1160: return
         T=lambda x,y,q,k,h,w,ay=.5:cam@mv(RX+x,RY+y)@rot(q,0,0)@np.diag([k,k,1.])@mv(-w/2,-h*ay)
@@ -110,7 +110,7 @@ def world():
     S('bell',ink('bell',cut=((.48,.26),(.42,.30),(.55,.30))),17560,-330,640,926,948,anchor=(.5,.0),fx=lambda f:rot(.30*np.sin((f-945)/24*2*np.pi/1.25)*ramp(f,945,956)*(1-.5*ramp(f,985,1010)),17560,-330));S('belfry',edged(None,dict(l=.05,r=.05,t=.02,b=.05),1.,sil('belfry',tint=(.08,.05,.09))),17560,40,2150,930,952,bias=(0,-1.4),**C)
     # 12 spears
     step=lambda f:mv(70*ramp(f,1024,1032)+45*ramp(f,1044,1051),-10*bump(f,1024,1028,1028,1032)-8*bump(f,1044,1047,1048,1051))
-    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);S('spears',ink('spears2'),19060,1240,1350,1000,1026,fx=step,late=((.8,.4,.2),))
+    S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);S('spears',ink('spears2',cut=((.27,.67),(.475,.70),(.25,.62),(.46,.62))),19060,1240,1350,1000,1026,fx=step,late=((.8,.4,.2),))
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
     wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),),fx=lambda f:rot(.13*ramp(f,1076,1080)-.06*ramp(f,1090,1104),20420,1270));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),),fx=lambda f:rot(.16*ramp(f,1084,1088)-.08*ramp(f,1098,1110),21020,1290))
@@ -120,7 +120,7 @@ def world():
     # 15 ring from above
     S('coldsky',blob('coldsky',1800,1200,hexc('#9FB6C6'),hexc('#D9E3E6'),rough=.4),RX,RY,2900,1152,1178,**C);ad(RING)
     # 16 under the towers
-    S('tow',edged('towers',dict(l=.06,r=.0,t=.0,b=.0),1.),TX,TY,2500,1282,1314,bias=(1.2,0),**C)
+    S('tow',edged('towers',dict(l=.06,r=.0,t=.0,b=.12),1.),TX,TY,2500,1282,1314,bias=(1.2,0),**C)
     st,li=sit(sil('stand',tint=(.10,.05,.10))),sit(sil('lie',tint=(.10,.05,.10)))
     for i,(x,y,w,t,fl) in enumerate(FALL): S(f'fall{i}',flipx(st) if fl else st,TX+x,TY+y,w,1296,1306,then=((t,flipx(li) if fl else li),))
     return L
