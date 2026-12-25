@@ -48,11 +48,11 @@ def build(PAPER,MAN,OBJ,WOLF,NIGHT,SIL):
     w('teachers',"One adult grey wolf sitting in side profile facing right, two young wolf cubs beside it watching attentively and tilting their heads")
     n('nightroofs',"Night, long view down a wide empty medieval street with snowy ground, dark blue houses on both sides, one small warm lit window, big low pale moon low between the roofs, no people, no animals")
     m('netmen',"Three medieval night watchmen with a lantern and pikes pulling a big rope net tight over a struggling grey wolf, full body",1160,832)
-    m('polecarry',"Two proud medieval men walking to the right carrying a long pole on their shoulders, a dead grey wolf hangs from the pole by its tied hind legs, no blood, full body, side view",1160,832)
+    m('polecarry',"Two medieval men walking in step to the right carrying a long wooden pole horizontally on their shoulders, in the middle between them one big grey wolf hangs upside down from the pole, its hind paws tied to the pole with rope, head and front legs pointing down to the ground, no blood, full body, side view",1160,832)
     o('coinhand',"One open medieval man's hand reaching up, palm up, waiting for coins, brown sleeve",640,640)
     m('cheer',"A lively crowd of medieval townspeople laughing, pointing and clapping, children on shoulders, waist-up",1200,760)
     # december 1438
-    n('quay',"Freezing night, low view along the bank of a frozen black river, stone quay steps, a moored barge covered with snow, tall dark houses, deep turquoise sky with stars, no people, no animals, no moon")
+    n('quay',"Freezing winter night in the year 1438, medieval Paris riverbank of the Seine, low snowy muddy shore, one small open wooden rowing boat frozen at the bank, dark water with ice floes, on the far side a medieval stone bridge crowded with crooked timber-framed houses, church spires, crescent moon, no people, no animals")
     n('alley',"Night, very narrow crooked medieval alley with steps, laundry frozen stiff on a line, icicles, purple shadows, one lantern glowing on a wall, no people, no animals")
     n('cemetery',"Night, medieval graveyard courtyard surrounded by a long arcade with pointed arches and steep roofs, crowded crooked wooden crosses, sickly green mist, no people")
     o('toy',"A small wooden toy horse on wheels lying on its side in the snow next to a tiny child's red mitten, a line of wolf paw prints leading away",960,640)

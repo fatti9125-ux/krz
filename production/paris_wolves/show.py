@@ -34,10 +34,14 @@ def autocut(k,cut=(),fade=None,small=.0012):
             if v.std()<.0075: ys,xs=np.nonzero(l==j);m=len(ys)//2;pts.append(((xs[m]+.5)/w,(ys[m]+.5)/h))
     return ink(k,cut=tuple(pts),fade=fade)
 # ---------------------------------------------------------------- living pictures
+def fit(k,y,w,kind='ink',a=None):
+    """Width that keeps a standing drawing inside the picture; a negative width asks for a height."""
+    a=art(k,kind) if a is None else a;r=a.shape[0]/a.shape[1];w=-w/r if w<0 else w
+    return min(w,(y+475)/r) if kind=='ink' and y>0 else w
 class Pic(Sprite):
     """A drawing that is painted in, then lives: breathing, small sway from the feet, blinking on its own clock, optional travel and action."""
-    def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,**kw):
-        a=art(k,kind,cut,tint,fade);f0=F(t)-7;s.key=k;s.live=live;s.act=act;s.move=[(F(a_),F(b_),dx,dy) for a_,b_,dx,dy in move];s.quiet=quiet;r=rng(k+str(t));s.ph=r.random()*6
+    def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,free=False,**kw):
+        a=art(k,kind,cut,tint,fade);w=fit(k,y,w,kind,a) if not free else w;f0=F(t)-7;s.key=k;s.live=live;s.act=act;s.move=[(F(a_),F(b_),dx,dy) for a_,b_,dx,dy in move];s.quiet=quiet;r=rng(k+str(t));s.ph=r.random()*6
         fl=(lambda q:q[:,::-1]) if flip else (lambda q:q)
         kw.setdefault('seeds',4);super().__init__(k+str(t),fl(a),O[0]+x,O[1]+y,w,f0,f0+int(dur*24)+4,anchor=anchor,end=F(until) if until else None,then=[(F(tt),fl(art(kk,kind,cut,tint,fade))) for tt,kk in then],**kw)
         s.sfx=[] if quiet else [('brush',t-.12,.10)];s.fl=flip;s.eyes=blink_on and kind=='ink' and k in blink.EYES and os.path.exists(f'{fx.RAW}/{k}.png');s.bt=k+str(t);s.t_on=f0+int(dur*24)+4
@@ -58,7 +62,7 @@ class Pic(Sprite):
 def spot(k,x,y,w,u,v,flip=False,kind='ink'):
     """Scene position of point (u,v) of the raw picture k when it is placed with P(k,x,y,w)."""
     if STUB or not os.path.exists(f'{fx.RAW}/{k}.png'): return x,y-w/3
-    a=art(k,kind);x0,y0,W0=art(k,kind,box=True);i=load(k);h0,w0=i.shape[:2];q=w/a.shape[1];X=(u*w0-x0)*q
+    a=art(k,kind);w=fit(k,y,w,kind,a);x0,y0,W0=art(k,kind,box=True);i=load(k);h0,w0=i.shape[:2];q=w/a.shape[1];X=(u*w0-x0)*q
     return x-w/2+(w-X if flip else X),y-a.shape[0]*q+(v*h0-y0)*q
 class Page:
     """Draws a motion graphic made for a 1000x1000 square onto a tilted page: corners top-left, top-right, bottom-left."""
@@ -146,6 +150,18 @@ class Track:
                 for j in range(-3,4): a=j*.23+q*.2-.15;fill(c,tr(cam,[(X+j*7-6,Y),(X+j*7+6,Y),(X+j*7+np.sin(a)*h*(1-abs(j)*.1),Y-np.cos(a)*h*(1-abs(j)*.12))]),s.col,e)
             elif s.kind=='trunk': fill(c,tr(cam,[(X-h*.16,Y),(X-h*.10,Y-h*3),(X-h*.13,Y-h*9),(X+h*.10,Y-h*9),(X+h*.09,Y-h*3),(X+h*.19,Y)]),s.col,e)
             else: t=np.linspace(0,6.28,9)[:-1];fill(c,tr(cam,np.stack([X+h*.6*np.cos(t)*(1+.2*np.sin(t*3+q*9)),Y-h*.2+h*.28*np.sin(t)],1)),s.col,e)
+class Tower:
+    """City wall seen end-on: a crenellated tower that rises between inside and outside."""
+    def __init__(s,x,y,w,h,t): s.v=(O[0]+x,O[1]+y,w,h,F(t));s.sfx=[('rumble',t,.3)];r=rng('tw');s.B=[(r.uniform(-.44,.3),r.random(),r.uniform(.08,.2)) for _ in range(60)]
+    def draw(s,c,f,cam):
+        x,y,w,h,t=s.v;u=ramp(f,t,t+16)
+        if u<=0: return
+        h=h*u;q=w/5;P=[(x-w*.55,y),(x-w*.5,y-h)]
+        for i in range(5): X=x-w*.5+i*q;b=0 if i%2 else 46;P+=[(X,y-h-b),(X+q,y-h-b)]
+        P+=[(x+w*.5,y-h),(x+w*.55,y)];T=tr(cam,P);fill(c,T,(.70,.76,.80),1)
+        for a,b,l in s.B:
+            if b*h<h-30: poly(c,tr(cam,[(x+a*w,y-b*h),(x+min(.46,a+l)*w,y-b*h)]),4*cam[0,0],(.45,.50,.55),.8)
+        fill(c,tr(cam,[(x+w*.22,y),(x+w*.2,y-h),(x+w*.5,y-h),(x+w*.55,y)]),(.35,.30,.35),.28);poly(c,np.vstack([T,T[:1]]),9*cam[0,0],(.10,.09,.11),1)
 class Fn:
     def __init__(s,g,sfx=()): s.g=g;s.o=tuple(O);s.sfx=list(sfx)
     def draw(s,c,f,cam): s.g(c,f,cam,s.o)
