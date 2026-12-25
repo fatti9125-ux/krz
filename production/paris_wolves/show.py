@@ -137,13 +137,15 @@ def cycle(kind):
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n) and os.path.exists(f'{fx.RAW}/guide/{n[0]}.png'): n=[f'guide/{k}' for k in n];MISSING.add(kind)
     if not all(os.path.exists(f'{fx.RAW}/{k}.png') for k in n):
         MISSING.add(kind);return (cycle({'rg':'sg','rw':'sw','cg':'sg','mw':'smw','mr':'smr'}[kind]))
-    L=[pm(biggest(autocut(k,small=.0009))) for k in n];return L,(800 if kind in('mw','mr','ms','mc','ww','lg') else 1300),2
+    L=[pm(biggest(autocut(k,small=.0002))) for k in n];return L,(800 if kind in('mw','mr','ms','mc','ww','lg') else 1300),2
 _RT={}
 def retint(kind,key,p,hue):
     """Another colour for the tunic only; faces, hoods and legs keep theirs."""
     if (key,hue) not in _RT:
+        if kind=='mw': hue_=1+(np.array(hue,np.float32)-1)*.5
+        else: hue_=np.array(hue,np.float32)
         b,g,r=p[...,0],p[...,1],p[...,2];m=np.clip((g-np.maximum(r,b))*22-.35,0,1) if kind[-1]=='r' else np.clip((r-b)*9-1.15,0,1)*np.clip((g-r*.74)*20,0,1)*(r>.3)
-        m=cv2.GaussianBlur(cv2.morphologyEx(m.astype(np.float32),cv2.MORPH_CLOSE,np.ones((3,3))),(0,0),.8)[...,None];q=p.copy();q[...,:3]=np.clip(p[...,:3]*(1-m)+p[...,:3]*np.array(hue,np.float32)*m,0,p[...,3:]);_RT[key,hue]=q
+        m=cv2.GaussianBlur(cv2.morphologyEx(m.astype(np.float32),cv2.MORPH_CLOSE,np.ones((3,3))),(0,0),.8)[...,None];q=p.copy();q[...,:3]=np.clip(p[...,:3]*(1-m)+p[...,:3]*hue_*m,0,p[...,3:]);_RT[key,hue]=q
     return _RT[key,hue]
 class Cyc:
     """A wolf or person crossing on a real gait: ground speed is tied to the stride so feet do not skate.
