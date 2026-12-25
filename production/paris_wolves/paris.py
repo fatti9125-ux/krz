@@ -87,7 +87,7 @@ def world():
     S('seine',wash('seine',soft=1.5,fade=edge_fade(l=.05,r=.05,b=.07,name='se')),2620,770,1700,72,104,bias=(1.,0))
     # 3 cobbles
     S('cobbles',wash('cobbles',soft=1.5,fade=edge_fade(l=.05,r=.05,t=.10,b=.04,name='co')),3700,1900,1900,140,172,bias=(.4,-.3))
-    S('legs',ink('legs2'),3720,1800,1300,158,184,bias=(0,.5),fx=lambda f:rot(.05*bump(f,186,190,194,206),3720,1800)@mv(75*ramp(f,185,191),0))
+    S('slip',ink('slip'),3700,1700,900,158,176,bias=(0,.5),fx=lambda f:mv(70*ramp(f,185,193),0)@rot(-.16*(1-ramp(f,176,190))+.05*bump(f,190,195,199,212),3700,2100))
     # 4 the pack
     S('och',blob('och',1500,1000,hexc('#E3A53A'),hexc('#C9772E'),rough=.6),5330,1330,1750,236,262,**C);S('pack',ink('pack'),5330,1640,1080,262,292,seeds=5)
     S('ringL',sil('ringmen',tint=(.09,.07,.10)),4630,2010,740,286,308,bias=(0,-.8));S('ringR',flipx(sil('ringmen',tint=(.09,.07,.10))),6060,2010,740,294,316,bias=(0,-.8))
