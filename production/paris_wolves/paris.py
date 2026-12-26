@@ -4,7 +4,7 @@ import os,sys
 D=os.path.dirname(os.path.abspath(__file__));os.environ.setdefault('KRZ_RAW',f'{D}/art');sys.path.insert(1,f'{D}/../gevaudan_sample')
 from fx import *
 from film import ov,flipx,pm,tint
-import fx,film,blink,wolfrig
+import fx,film,blink,wolfrig,puppet
 import mg
 N=1500;Pp=paper('paris',(.885,.945,.975))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
@@ -24,23 +24,25 @@ def moon(ph,s=300):
     a=np.clip((1-R+n*.02)/.03,0,1);b=np.clip((np.hypot(u+ph*1.0 if ph else 9,v)-(1.0-.0*ph)+n*.04)/.05,0,1);a=a*(b if ph else 1);c=np.ones((s,s,3),np.float32)*np.array((.80,.93,.97),np.float32)*(1+n[...,None]*.25);return np.dstack([np.clip(c,0,1),a]).astype(np.float32)
 # ---------------------------------------------------------------- living figures: breath, sway, blinking
 def alive(s,key=None,amp=1.):
-    old=s.fx;ph=rng('al'+s.name).random()*6;y0=s.y
-    def m(f):
-        g=ramp(f,s.t1,s.t1+16);u=f/24;sh=.010*amp*g*np.sin(u*1.15+ph);by=1+.007*amp*g*np.sin(u*2.0+ph*1.7);A=np.array([[1,-sh,sh*y0],[0,by,y0*(1-by)],[0,0,1.]]);return A if old is None else old(f)@A
-    s.fx=m
-    if key:
-        d=s.draw;w=load(key).shape[1];h=load(key).shape[0]
-        def draw(c,f,cam):
-            d(c,f,cam)
-            if f<s.t1+3: return
-            for j,(x,y,p) in enumerate(blink.patches(key)):
-                if blink.shut(s.name+str(j),f): k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w+x*k],[0,k,s.y-s.anchor[1]*h*k+y*k],[0,0,1.]]))
-        s.draw=draw
+    """Breath, blinking and moving joints. The picture as a whole never leans or slides."""
+    old=s.fx;ph=rng('al'+s.name).random()*6;y0=s.y;base=s.draw;R={}
+    def m(f): g=ramp(f,s.t1,s.t1+16);by=1+.006*amp*g*np.sin(f/12+ph);A=np.array([[1,0,0],[0,by,y0*(1-by)],[0,0,1.]]);return A if old is None else old(f)@A
+    s.fx=m;h,w=load(key).shape[:2] if key else (0,0)
+    def draw(c,f,cam):
+        if not key or f<s.t1+2: return base(c,f,cam)
+        if s.end and f>=s.end: return
+        x=cam[0,0]*s.x+cam[0,2]
+        if abs(x-W/2)>W/2+s.w*cam[0,0]: return
+        n=max(i for i,(k_,_) in enumerate(s.then) if f>=k_)
+        if n not in R: R[n]=puppet.Rig(key,s.then[n][1][0],(0,0,w),h)
+        E=[(x,y,p) for j,(x,y,p) in enumerate(blink.patches(key)) if blink.shut(s.name+str(j),f)];p=R[n].frame((f-s.t1-2)/24,[(q-s.t1-2)/24 for q in CUES.get(s.name,())],seed=s.name,eyes=E);k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*h*k],[0,0,1.]])@mv(-R[n].pad,-R[n].pad))
+    s.draw=draw
+CUES=dict(woman=(1078,1092,1106),boy=(1086,1098))
 @functools.lru_cache(4)
 def gait(kind):
     from show import cycle
     return cycle(kind)[0]
-LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.6),thin=('thin',1.2),court=('courtaud2',.9),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),ringL=(None,1.),ringR=(None,1.))
+LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.2),snap=('snap',1.),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),ringL=(None,1.),ringR=(None,1.))
 # ---------------------------------------------------------------- forty candles
 CN=[(x,y,s) for r,(y,s) in enumerate(((330,.62),(500,.76),(700,.92),(930,1.10))) for x in [ (i-4.5)*150*s+(18 if r%2 else -18) for i in range(10)]]
 assert len(CN)==40
@@ -122,9 +124,9 @@ def world():
     S('och',blob('och',1500,1000,hexc('#E3A53A'),hexc('#C9772E'),rough=.6),5330,1330,1750,236,262,**C);S('pack',ink('pack'),5330,1640,1080,262,292,seeds=5)
     S('ringL',sil('ringmen',tint=(.09,.07,.10)),4630,2010,740,286,308,bias=(0,-.8));S('ringR',flipx(sil('ringmen',tint=(.09,.07,.10))),6060,2010,740,294,316,bias=(0,-.8))
     # 5 thin wolf
-    S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C);S('thin',ink('thin',cut=((.52,.80),(.36,.85),(.42,.88))),7020,1500,1330,340,392,late=((.50,.45,.16),(.62,.45,.12)))
+    S('ice',blob('ice',1500,900,hexc('#8FB2B8'),hexc('#D3E1DF'),rough=.6),7020,1130,1750,332,362,**C)
     # 6 Courtaud
-    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C);S('court',ink('courtaud2'),8900,1370,1720,540,549,late=((.2,.25,.12),))
+    S('grn',blob('grn',1700,1000,hexc('#4E7F6A'),hexc('#9DBFA2'),rough=.55),8950,900,2300,446,484,**C)
     # 7 gossip
     S('ros',blob('ros',1400,950,hexc('#E7A79B'),hexc('#F3D3C2'),rough=.6),10880,900,1500,606,630,**C);S('gossip',ink('gossip',fade=edge_fade(b=.10,name='go')),10880,1300,1180,612,640,late=((.35,.3,.15),(.6,.3,.15)))
     # 8 face out of the dark
@@ -143,10 +145,10 @@ def world():
     S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
-    wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),),fx=lambda f:rot(.13*ramp(f,1076,1080)-.06*ramp(f,1090,1104),20420,1270));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),),fx=lambda f:rot(.16*ramp(f,1084,1088)-.08*ramp(f,1098,1110),21020,1290))
+    wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),))
     # 14 snap
     S('ult',blob('ult',1500,1050,hexc('#2B3FB0'),hexc('#6C8BE0'),rough=.65),22180,860,1500,1108,1130,**C);sn=ink('snap',cut=((.29,.58),(.46,.43),(.35,.52)))
-    S('snap',sn,22180,1290,1000,1114,1134,then=((1152,flipx(sn)),(1168,sn)),fx=lambda f:rot(.07*np.sin(f*.9)*bump(f,1134,1138,1170,1180),22180,1200))
+    S('snap',sn,22180,1290,1000,1114,1134)
     # 15 ring from above
     S('coldsky',blob('coldsky',1800,1200,hexc('#9FB6C6'),hexc('#D9E3E6'),rough=.4),RX,RY,2900,1152,1178,**C);ad(RING)
     # 16 under the towers
@@ -171,11 +173,11 @@ def stones(c,cam,f):
 def prowl(c,cam,f):
     """Wolves walk out through the breach one after another on a true four-beat gait."""
     if not 752<=f<900: return
-    L=gait('sw')
+    L=gait('nw')
     for i,(t,dx,dy,s) in enumerate(PROWL):
         a=f-t
         if a<=0: continue
-        d=1 if dx>0 else -1;w=190+s*.55+a*1.6;x=GAP[0]+d*a*w*.0155+dx*.06;y=GAP[1]+dy*min(a/40,1.);p=L[int((a/22+i*.3)%1*len(L))];h,q=p.shape[:2];k=w/q;put(c,p,cam@np.array([[k*d,0,x-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,a/6))
+        d=1 if dx>0 else -1;w=230+s*.60+a*1.6;x=GAP[0]+d*a*w*.0155+dx*.06;y=GAP[1]+dy*min(a/40,1.);p=L[int((a/22+i*.3)%1*len(L))];h,q=p.shape[:2];k=w/q;put(c,p,cam@np.array([[k*d,0,x-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,a/6))
 GAP=(14240,905);PROWL=[(756,560,165,300),(772,-600,150,280),(790,330,205,380),(806,-300,215,400),(822,660,135,260)]
 def spray(c,cam,f):
     """Snow kicked up by the twisting wolves."""
@@ -187,8 +189,20 @@ def walker(c,cam,f,kind,x,y,w,t0,t1,d=1,ph=0.,rate=1.,hue=None,tm=None):
     """Somebody crossing on the painted walk cycle; at x on frame tm (default t0)."""
     if not t0<=f<t1: return
     import show
-    L=show.cycle(kind)[0];st,per=dict(mw=(.445,24),ww=(.445,25),mr=(.96,15),cw=(.30,28),rg=(1.32,16),rw=(.30,26))[kind];u=(f-t0)/per*rate;p=L[int((u+ph)%1*len(L))];p=p if hue is None else show.retint(kind,int(id(p)),p,hue);h,q=p.shape[:2];k=w/q;X=x+d*(f-(t0 if tm is None else tm))/per*rate*st*w
+    L=show.cycle(kind)[0];st,per=dict(mw=(.445,24),ww=(.445,25),mr=(.96,15),cw=(.30,28),rg=(1.32,16),rw=(.30,26),tw=(.30,26))[kind];u=(f-t0)/per*rate;p=L[int((u+ph)%1*len(L))];p=p if hue is None else show.retint(kind,int(id(p)),p,hue);h,q=p.shape[:2];k=w/q;X=x+d*(f-(t0 if tm is None else tm))/per*rate*st*w
     put(c,p,cam@np.array([[k*d,0,X-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,(f-t0+1)/5,(t1-f)/5))
+COURT=(9000,1335,1830)
+def stander(c,cam,f,kind,x,y,w,t0,t1,d=1):
+    """A wolf standing and slowly turning its head."""
+    if not t0<=f<t1: return
+    L=gait(kind);p=L[int((f-t0)/2.6)%len(L)];h,q=p.shape[:2];k=w/q;put(c,p,cam@np.array([[k*d,0,x-d*w/2],[0,k,y-h*k*.9],[0,0,1.]]),min(1,(f-t0+1)/5))
+def howler(c,cam,f):
+    """One wolf on the snow before the wall lifts its head and howls at the moons."""
+    if not 742<=f<900: return
+    L=gait('hn');h0=756;a=f-h0;i=0 if a<0 else a if a<12 else 12+(a-12)//3%16 if a<78 else max(0,11-int((a-78)*.85));p=L[int(i)];h,q=p.shape[:2];w=560;k=w/q;x,y=13640,1010;put(c,p,cam@np.array([[k,0,x-w/2],[0,k,y-h*k*.923],[0,0,1.]]),min(1,(f-741)/8))
+    for j in range(8):                                      # its breath
+        b=f-h0-14-j*8
+        if 0<=b<34: u=b/34;P=(cam@np.array([x+w*(.265+.05*u),y-w*(.555+.16*u),1.]))[:2];z=w*(.012+.035*u)*cam[0,0];t=np.linspace(0,6.28,14)[:-1];blobpoly(c,np.stack([P[0]+z*np.cos(t),P[1]+z*.8*np.sin(t)],1),(.97,.95,.93),.30*(1-u)*min(1,b/4))
 def square(c,cam,f):
     for a in(('ww',560,962,270,20,125,1,.2,.9),('mw',1300,972,280,14,125,-1,.6,.9,(.85,1.05,.85)),('mw',330,985,300,34,125,1,.1,1.),('ww',1500,990,300,40,125,-1,.5,.95),('mr',150,1000,310,60,125,1,.0,1.,(1.25,.75,.9))): walker(c,cam,f,*a)
 def cobble(c,cam,f):
@@ -218,12 +232,12 @@ def scene(f,cam):
         s.draw(c,f,cam)
         if s.name=='nd': square(c,cam,f)
         if s.name=='cobbles': cobble(c,cam,f)
-        if s.name=='grn': walker(c,cam,f,'cw',8560,1375,1830,456,548,-1,tm=544,rate=1.1)
+        if s.name=='ice': walker(c,cam,f,'tw',7010,1500,1180,336,500,1,tm=412,rate=.85)
+        if s.name=='grn': walker(c,cam,f,'cw',COURT[0],COURT[1],COURT[2],450,549,-1,tm=544,rate=1.05);stander(c,cam,f,'lc',COURT[0],COURT[1],COURT[2],544,680,-1);mark(c,cam,f)
         if s.name=='blu': advance(c,cam,f)
         if s.name=='seine': flakes(c,cam,f,1650,3500)
-        if s.name=='moon3': prowl(c,cam,f)
+        if s.name=='moon3': prowl(c,cam,f);howler(c,cam,f)
         if s.name=='cand': flames(c,cam,f,CB[1])
-        if s.name=='court': mark(c,cam,f)
         if s.name=='fall4': flakes(c,cam,f,TX-1200,TX+1300,'tw',.35)
         if s.name=='boy': stones(c,cam,f)
         if s.name=='snap': spray(c,cam,f)

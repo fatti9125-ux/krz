@@ -40,9 +40,19 @@ def bellfar(g): return lp(room(_bell(262,4.5,g,.5),2.5,.8),1600)
 @sfx
 def handbell(g): return _bell(1250,1.6,g)
 @sfx
-def howl(g): x=rec('Wolf_howls');i=int(g.choice([0,7,14])*R);return fade(x[i:i+N(7)],.05,1.5)
+def howl(g):
+    """One clean falling howl; the recording's low moaning opening is never used."""
+    a,d=((3.35,3.6),(8.45,3.9),(20.4,5.4))[int(g.integers(3))];return room(hp(cut('Wolf_howls',a,d,.10,.9,float(g.uniform(1.16,1.28))),330),1.8,.30)
 @sfx
-def rally(g): return fade(rec('Rallying')[:N(9)],.1,1.5)
+def howlfar(g): return lp(room(S['howl'](int(g.integers(60))),2.6,.75,2,2200),1900)
+@sfx
+def howls(g):
+    """A pack answering one another."""
+    P=((3.35,3.6),(8.45,3.9),(20.4,5.4));L=[]
+    for i,o in enumerate((0,.7,1.5,2.2,3.0)): a,d=P[(i+int(g.integers(3)))%3];L.append((o+g.uniform(0,.2),hp(cut('Wolf_howls',a,d,.12,.9,float(g.uniform(1.05,1.42))),330),(1,.7,.8,.55,.6)[i]))
+    return room(mix(8.2,*L),2.2,.40)
+@sfx
+def rally(g): return S['howls'](int(g.integers(60)))
 @sfx
 def sheep(g): x=rec('Sheep_bleating');return fade(x[:N(3.6)] if g.random()<.5 else x[N(3.8):],.02,.4)
 def fade(x,a,b): x=x.copy();n,m=N(a),N(b);x[:n]*=np.linspace(0,1,n);x[-m:]*=np.linspace(1,0,m);return x

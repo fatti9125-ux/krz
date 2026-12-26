@@ -11,6 +11,7 @@ OPEN+=[('snuff',f(884+k*4),.32,((k*7)%10-5)/9) for k in range(10)]
 OPEN+=[('bell',f(945)+.3125+1.25*k,g) for k,g in enumerate((1.7,1.5,1.0))]+[('bell',f(945)+.9375+1.25*k,g) for k,g in enumerate((.95,.7))]
 OPEN+=[('march',41.6,.55),('march',43.4,.5),('clang',43.2,.5,-.3),('shout',43.8,.4),('swish',f(1077),.55,-.5),('swish',f(1085),.5,.5),('crack',f(1096),.5,.4),('crack',f(1104),.5,-.4),('swish',f(1092),.4),('crack',f(1118),.4,.3),('snarl',47.3,.8,-.3),('bark',48.0,.7,.3),('snarl',48.6,.75),('runcrowd',48.6,.4),
  ('gallop',49.0,.95),('shout',49.6,.45,-.4),('clang',50.1,.5,.5),('snarl',51.1,.5),('clang',51.6,.4,-.5),('gallop',51.4,.8),('wind',53.8,.55),('bellfar',57.2,.5),('whoosh',58.7,.55),('click',f(1449),.6)]+[('thud',f(t),.55,(i%3-1)*.4) for i,t in enumerate((1312,1326,1340,1354,1370))]+[('pop',f(1450+i*4),.28,.4) for i in range(8)]+[('ping',60.6,.4)]
+OPEN+=[('howlfar',.9,.55,-.4),('howlfar',5.2,.45,.5),('howls',10.9,.62),('growl',12.2,.5),('snarl',13.0,.4,.3),('howl',15.2,.55,-.3),('howl',20.6,.62,.2),('howls',31.0,.6),('howlfar',34.0,.45,-.5),('howl',55.2,.4,.3)]
 def cues():
     L=list(OPEN)
     for i,s in enumerate(full.SC):

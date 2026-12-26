@@ -1,4 +1,4 @@
-# Paris Wolves – the whole film (14:43)
+# Paris Wolves – the whole film (14:48)
 
 Painted-history animation cut to the user's own voiceover, 1920x1080, 24 fps.
 
@@ -7,6 +7,9 @@ Painted-history animation cut to the user's own voiceover, 1920x1080, 24 fps.
 - `show.py` scene engine: ink reveals, camera, breathing, acting, walk and run cycles, labels, tilting scale
 - `blink.py` + `eyes.py` eyelids and eye positions · `cuts.json` see-through gaps in the cut-outs
 - `wolfrig.py`, `manrig.py` jointed guides for the walk/run drawings (`rg` gallop, `rw` walk, `cw`/`cg` Courtaud, `hd` hounds, `mw`/`ww` man and woman walking, `mr` running, `ms` marching, `mc` charging, `lg` legs only)
+- `skin.py` THE wolf: one painted wolf stretched over the `wolfrig.py` skeleton, so walking, galloping, creeping, digging, looking and howling all keep the same coat (frames are cached; `KIND` lists the variants, `cw`/`cg`/`lc`/`hc` are tailless Courtaud, `n*` are night colours, `t*` starving)
+- `puppet.py` joints for the painted people and animals: heads turn, arms wave, dig, hammer and throw around their own joints while the body stands still. Whole pictures are never rocked or slid to fake movement. Test sheet: `python3 puppet.py out.jpg NAME...`
+- `show.py` classes added for this: `Howl`, `DigWolf`, `Digger`, `Earth` (flying clods), `Cheer`/`crowd_joy`, `BridgeWalk`
 - `horserig.py` horse and rider guides (`kg` raider gallop, `hg` royal hunters, `kw` knight at a walk) and the plough ox (`ox`)
 - `walkers.py` painted groups that really step (own legs swapped for walking ones, wheels turn), the flag, the torch marchers and the front gate that opens (`Door`)
 - `halfstep.sh`, `mklegs.py`, `mktail.py`, `mkpaw.py` small helpers that finish the painted steps
