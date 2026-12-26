@@ -172,6 +172,17 @@ def _k(pose,n,coat='pack',**k): return dict(pose=pose,n=n,coat=coat,k=k)
 W_,G_,C_=SHOW['walk'],SHOW['gallop'],SHOW['creep']
 KIND=dict(rw=_k(W_,24),rg=_k(G_,16),tw=_k(W_,24,rib=True),cw=_k(W_,24,'court',tail=False,sc=True),cg=_k(G_,16,'court',tail=False,sc=True),hd=_k(G_,16,'hound'),nw=_k(W_,24,'night'),ng=_k(G_,16,'night'),nc=_k(C_,24,'night'),rc=_k(C_,24),
  dg=_k(dig,12),lk=_k(SHOW['look'],36),lc=_k(SHOW['look'],36,'court',tail=False,sc=True),ln=_k(SHOW['look'],36,'night'),hw=_k(None,28),ht=_k(None,28,rib=True),hn=_k(None,28,'night'),hc=_k(None,28,'court',tail=False,sc=True))
+def hound(p,D):
+    """Hunting dog: drooping ears instead of pointed ones and a red collar."""
+    yy,xx=np.mgrid[0:p.shape[0],0:WW];X=(np.stack([(xx-ORG[0])/S,(yy-PAD[0]-ORG[1])/S],-1)-D['hp'])@D['eyed'];u,v=X[...,0],X[...,1];p=p.copy()
+    top=np.interp(u,[-24,-16,-6,4,13,18],[-9,-12,-14.2,-14.6,-12,-9]);cutm=np.clip((top-v)*S+.5,0,1)*((u>-30)&(u<16)&(v>-40))
+    p*=(1-cv2.GaussianBlur(cutm.astype(np.float32),(0,0),.7))[...,None]
+    ln=np.clip(1.6-abs(v-top)*S/1.6,0,1)*np.clip((u+17)/3,0,1)*np.clip((15-u)/3,0,1);ln=(cv2.GaussianBlur(ln.astype(np.float32),(0,0),.7))[...,None];p[:]=p*(1-ln)+np.array((.06,.06,.07,1),np.float32)*ln
+    def shape(Q,col,w=2.6):
+        Q=np.array(Q,float)@D['eyed'].T+D['hp'];Q=(Q*S+ORG+(0,PAD[0]));m=np.zeros(p.shape[:2],np.uint8);cv2.fillPoly(m,[np.round(Q*16).astype(np.int32)],255,cv2.LINE_AA,4);b=cv2.dilate(m,el(int(2*w)|1)).astype(np.float32)[...,None]/255;m=m.astype(np.float32)[...,None]/255
+        g=(1-.22*np.clip((u+8)/12,0,1))[...,None];p[:]=p*(1-b)+np.array((.06,.06,.07,1),np.float32)*b;p[...,:3]=p[...,:3]*(1-m)+np.array(col,np.float32)*g*m
+    shape([(-19,-7),(-15.5,-8.6),(-8.5,19),(-12.5,20.5)],(.16,.16,.66))
+    E_=wr.spl(np.array([(-9,-12),(-2,-12.5),(1.5,-7),(1,2),(-1,11),(-6,15.5),(-11,11),(-12.5,2),(-12,-6)],float),8,True);shape(E_,(.17,.27,.42));return p
 def coat(p,name):
     s,m=COAT[name];g=p[...,:3].mean(-1,keepdims=True);q=p.copy();eye=cv2.GaussianBlur(np.clip((p[...,2]-p[...,0]-.38)*8,0,1),(0,0),1.)[...,None];q[...,:3]=np.clip(g+(p[...,:3]-g)*s,0,None)*np.array(m,np.float32)*(1-eye)+p[...,:3]*eye;q[...,:3]=np.minimum(q[...,:3],p[...,3:]);return q
 class Frames:
@@ -183,8 +194,11 @@ class Frames:
             K=KIND[k];L=[];hz=k in('hw','hn','hc','ht');PAD[0]=240 if hz else 0
             for i in range(K['n']):
                 if hz: u=min(1,i/11);D=howl(u*u*(3-2*u),np.sin((i-12)/16*2*np.pi) if i>=12 else 0.);q=draw(D,mouth=u>.62,**K['k'])
-                else: q=draw(K['pose'](i/K['n']),**K['k'])
-                L.append((np.clip(coat(q,K['coat']),0,1)*255+.5).astype(np.uint8))
+                else:
+                    D=K['pose'](i/K['n'])
+                    if K['coat']=='hound': D['tk']=.62
+                    q=draw(D,**K['k'])
+                q=coat(q,K['coat']);q=hound(q,D) if K['coat']=='hound' else q;L.append((np.clip(q,0,1)*255+.5).astype(np.uint8))
             PAD[0]=0;t=f'{p}.{os.getpid()}.npy';np.save(t,np.array(L));os.replace(t,p)
         s.a=np.load(p,mmap_mode='r')
     def __len__(s): return len(s.a)

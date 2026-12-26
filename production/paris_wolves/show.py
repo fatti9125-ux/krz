@@ -259,7 +259,7 @@ def _joy(k):
         n=f'{k}{i}'
         if not os.path.exists(f'{fx.RAW}/{n}.png'): MISSING.add(n);n=f'{k}0' if os.path.exists(f'{fx.RAW}/{k}0.png') else None
         if n is None: L.append(np.zeros((832,512,4),np.float32));continue
-        L.append(pm(biggest(autocut(n))))
+        L.append(pm(biggest(autocut(n,0))))
     b=[np.nonzero(p[...,3].max(1)>.5)[0] for p in L];b=[v[-1] if len(v) else 831 for v in b];m=max(b);return [np.vstack([np.zeros((m-e,p.shape[1],4),np.float32),p[:e+1]]) for p,e in zip(L,b)]
 class Cheer:
     """Townsperson cheering: crouch, jump with the arms up, clap."""
