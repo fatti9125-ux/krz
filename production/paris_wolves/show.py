@@ -188,15 +188,23 @@ class Cyc:
     """A wolf or person crossing on a real gait: ground speed is tied to the stride so feet do not skate.
     w = width of the whole drawing cell in world px; from x0 at t0; dir -1 = to the left; speed 0 = running on the spot while the world passes."""
     STR=dict(g=(1.32,16),w=(.30,26),t=(.50,15),c=(.30,30))
-    def __init__(s,kind,x0,y,w,t0,t1,dir=1,phase=0.,y1=None,w1=None,tint=None,rate=1.,stay=False,op=1.,hue=None):
+    def __init__(s,kind,x0,y,w,t0,t1,dir=1,phase=0.,y1=None,w1=None,tint=None,rate=1.,stay=False,op=1.,hue=None,bend=None,cut=False,exit=True):
         s.k=kind;s.x,s.y,s.w=O[0]+x0,O[1]+y,w;s.t0,s.t1=F(t0),F(t1);s.d=dir;s.ph=phase;s.y1=None if y1 is None else O[1]+y1;s.w1=w1 or w;s.r=rate;s.stay=stay;s.op=op;s.hue=hue;g=kind[-1]
         s.str=dict(mw=(.445,24),smw=(.445,24),ms=(.445,22),ww=(.445,25),mr=(.96,15),smr=(.96,15),mc=(.96,15),kg=(1.27,14),hg=(1.27,14),kw=(.274,28),ox=(.31,32),hd=(1.32,14),cw=(.30,28),cg=(1.32,16),dg=(0.,12),lk=(0.,90),lc=(0.,90),ln=(0.,90)).get(kind) or s.STR[g];s.sfx=[]
+        # nobody fades in or out in plain view: whoever comes from the side is already walking outside the picture, and walks on until gone
+        v=s.str[1] and dir*s.str[0]*w/s.str[1]*s.r;s.bend=None if bend is None else F(bend);s.i=s.o=5
+        if v and not stay and y1 is None:
+            if x0*dir<=-450: n=int(max(0,1030+w/2-abs(x0))/abs(v))+1;s.t0-=n;s.x-=v*n;s.i=0
+            xe=s.x-O[0]+v*(s.t1-s.t0)
+            if exit and not cut and xe*dir>-200: s.t1+=int(max(0,1030+w/2-xe*dir)/abs(v))+1;s.o=0
+        if cut: s.i=s.i if s.i==0 else 0;s.o=0
+        if y1 is not None or bend is not None: s.i=0
     def draw(s,c,f,cam):
         if not s.t0<=f<s.t1: return
-        L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d*a/per*s.str[0]*(s.w+s.w1)/2);y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
+        L,cw,_=cycle(s.k);a=f-s.t0;per=s.str[1]/s.r;u=a/max(s.t1-s.t0,1);p=L[int(((a/per+s.ph)%1)*len(L))];h,w=p.shape[:2];ab=0 if s.bend is None else min(a,s.bend-s.t0);u=u if s.bend is None else max(0,(a-ab)/max(s.t1-s.bend,1));W_=s.w+(s.w1-s.w)*u;x=s.x+(0 if s.stay else s.d/per*s.str[0]*(ab*s.w+(a-ab)*(s.w+(s.w1 if s.bend is None else W_))/2));y=s.y if s.y1 is None else s.y+(s.y1-s.y)*u
         k=W_/w;gy=.9 if h!=1040 else .923;A=cam@np.array([[k*s.d,0,x-s.d*W_/2],[0,k,y-h*k*gy],[0,0,1.]])
         if s.hue is not None: p=retint(s.k,int(id(p)),p,s.hue)
-        put(c,p,A,s.op*min(1,(a+1)/5,(s.t1-f)/5))
+        put(c,p,A,s.op*min(1,(a+1)/s.i if s.i else 1,(s.t1-f)/s.o if s.o else 1))
 class BridgeWalk(Cyc):
     """Crossing the arched stone bridge: the feet follow the deck."""
     def draw(s,c,f,cam):
@@ -204,7 +212,7 @@ class BridgeWalk(Cyc):
         x=s.x+s.d*(f-s.t0)/s.str[1]*s.r*s.str[0]*s.w-O[0];s.y=s.yb+56*min(1,(x/540)**2);super().draw(c,f,cam)
 class Howl:
     """A wolf that stands, throws its head back, howls and lowers it again. H = times of the howls, each `hold` seconds long."""
-    def __init__(s,kind,x,y,w,t0,t1,H,dir=1,hold=2.,vol=.6,breath=True): s.k=kind;s.x,s.y,s.w,s.d=O[0]+x,O[1]+y,w,dir;s.t0,s.t1=F(t0),F(t1);s.H=[F(h) for h in H];s.hold=int(hold*24);s.b=breath;s.sfx=[('howl',h+.35,vol) for h in H]
+    def __init__(s,kind,x,y,w,t0,t1,H,dir=1,hold=2.,vol=.6,breath=True,cut=False): s.k=kind;s.cut=cut;s.x,s.y,s.w,s.d=O[0]+x,O[1]+y,w,dir;s.t0,s.t1=F(t0),F(t1);s.H=[F(h) for h in H];s.hold=int(hold*24);s.b=breath;s.sfx=[('howl',h+.35,vol) for h in H]
     def pose(s,f):
         for h in s.H:
             a=f-h
@@ -214,7 +222,7 @@ class Howl:
         return 0
     def draw(s,c,f,cam):
         if not s.t0<=f<s.t1: return
-        p=cycle(s.k)[0][int(s.pose(f))];h,w=p.shape[:2];k=s.w/w;by=1+.006*np.sin(f*.09+s.x);put(c,p,cam@np.array([[k*s.d,0,s.x-s.d*s.w/2],[0,k*by,s.y-h*k*by*.923],[0,0,1.]]),min(1,(f-s.t0+1)/6,(s.t1-f)/5))
+        p=cycle(s.k)[0][int(s.pose(f))];h,w=p.shape[:2];k=s.w/w;by=1+.006*np.sin(f*.09+s.x);put(c,p,cam@np.array([[k*s.d,0,s.x-s.d*s.w/2],[0,k*by,s.y-h*k*by*.923],[0,0,1.]]),1. if s.cut else min(1,(f-s.t0+1)/6,(s.t1-f)/5))
         if s.b:                                             # warm breath in cold air
             for h0 in s.H:
                 for i in range(9):
@@ -238,7 +246,7 @@ def DigWolf(x,y,w,t0,t1,dir=1,rate=1.):
     return [Earth(x+dir*w*.13,y+w*.01,t0+.15,t1,6/rate,-dir*w*.018,-w*.017,8,w*.004,(w*.006,w*.018),w*.0016,floor=y+w*.03),Cyc('dg',x,y,w,t0,t1,dir,rate=rate)]
 class Digger(Pic):
     """Gravedigger: spade in, lift, throw. The loaded blade is the second drawing of the same pose."""
-    def __init__(s,x,y,w,t,t1): super().__init__('gd0',x,y,w,t,live=0);s.t1_=F(t1);T=1.9*24;s.er=Earth(x+w*.46,y-w*.52,t,t1,T,w*.012,-w*.020,16,w*.003,(w*.008,w*.022),w*.0012,off=s.t_on-F(t)+int(T*.62));s.r2=None
+    def __init__(s,x,y,w,t,t1): super().__init__('gd0',x,y,w,t,live=0);s.t1_=F(t1);T=1.9*24;s.er=Earth(x+w*.46,y-w*.52,t,t1,T,w*.024,-w*.030,18,w*.0045,(w*.009,w*.026),w*.0034,floor=y+w*.02,off=s.t_on-F(t)+int(T*.62));s.r2=None
     def draw(s,c,f,cam):
         if f<s.t_on: return super().draw(c,f,cam)
         if s.r2 is None: s.r2=[puppet.Rig(k,art(k),art(k,box=True),load(k).shape[0],premult=False) for k in('gd0','gd1')]

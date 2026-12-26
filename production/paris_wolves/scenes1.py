@@ -25,7 +25,7 @@ def fill_ink(c,f):
     n=_inkn();m=np.clip((u*1.35-n)/.10,0,1)[...,None];c*=1-m;c+=m*np.array((.09,.06,.06),np.float32)
 @functools.lru_cache(1)
 def _inkn(): n=noise(H,W,520,rng('flood'),6);y=np.linspace(0,.55,H)[:,None];n=n*.8+y;return ((n-n.min())/(n.max()-n.min())).astype(np.float32)
-@scene(85.0,[('wind',85,.35),('prowl',85.6,.55),('prowl',88,.45),('howl',86.2,.5),('howls',91.0,.5),('bigdoor',89.95,.95),('steps',91.6,.35),('prowl',91.8,.5),('murmur',91.4,.45)],cam=(0,40,1.0,0,0,1.0),keys=((89.6,0,30,1.06),(91.0,0,60,1.22),(93.9,0,95,3.3)),go=(1,0))
+@scene(85.0,[('wind',85,.35),('prowl',85.6,.55),('prowl',88,.45),('howl',86.2,.5),('howls',91.0,.5),('bigdoor',89.95,.95),('steps',91.6,.35),('prowl',91.8,.5),('murmur',91.4,.45)],cam=(0,40,1.0,0,0,1.0),keys=((89.6,0,60,1.06),(91.0,0,118,1.22),(93.9,0,95,3.3)),go=(1,0))
 def _():
     D=Door(85.0,89.95,93.75);ox,oy=O
     def folk(c,f,cam,I):
@@ -33,7 +33,7 @@ def _():
         if not hasattr(D,'L'): O[0],O[1]=ox,oy;D.L=[Cyc('ww',250,y-hh*.17,185,89.9,95,-1,rate=.8),Cyc('mw',-330,y-hh*.145,200,90.2,95,1,rate=.8),Cyc('mw',330,y-hh*.11,225,91.6,95,-1,rate=.75,hue=(.85,1.05,.85))]
         for q in D.L: q.draw(c,f,cam)
     D.inside=[folk];y=150
-    return [D,Cyc('rw',-1010,455,470,85.4,89.1,1,rate=.95),Cyc('rw',1080,490,560,85.9,90.0,-1,phase=.4,rate=.9),Cyc('rw',-560,440,430,89.7,94.4,1,y1=300,w1=150,rate=1.1),Cyc('rw',620,470,480,90.2,94.6,-1,y1=310,w1=170,phase=.3,rate=1.),Cyc('rw',-700,500,520,91.0,94.8,1,y1=330,w1=190,phase=.6,rate=1.1),MG(Snow(-1200,1200,F(85),.4))]
+    return [D,Cyc('rw',-1010,545,470,85.4,94.4,1,y1=300,w1=150,rate=.95,bend=90.6),Cyc('rw',1080,556,560,85.9,94.6,-1,y1=310,w1=170,phase=.4,rate=.9,bend=90.6),Cyc('rw',-1400,566,520,87.0,94.8,1,y1=330,w1=190,phase=.6,rate=1.1,bend=91.8),MG(Snow(-1200,1200,F(85),.4))]
 @scene(94.4,[('bellfar',95.4,.35),('birds',95.4,.10)],cam=(0,60,.98,0,-10,1.18),go=(1,0))
 def _(): return [Full('cityview',94.5),Tag('PARIS',0,-290,460,96.0,'red'),Tag('LARGEST CITY IN WESTERN EUROPE',0,380,1080,99.0,'blue')]
 @scene(101.3,[('rumble',103.4,.6),('wind',102,.3)])
@@ -132,7 +132,7 @@ def _(): return [BG('#7C6A8E','#C9B9CF',t=219.3),P('grave',250,440,1250,219.5,li
 @scene(225.7,[('heart',226,.5),('heart',228.4,.6),('boom',229.7,.5)],cam=(0,0,1.0,0,0,1.55))
 def _(): return [Full('eyebig',225.7),MG(Text('HUMANS = FOOD',0,250,130,F(228.8),col=(.35,.80,.97),edge=(.06,.05,.05)))]
 @scene(231.0,[('shout',234.9,.55),('shout',236.4,.5),('howl',231.9,.45),('gallop',234.7,.7),('gallop',236.8,.6),('fire',234,.25)],cam=(0,0,1.0,30,0,1.04),go=(1,1))
-def _(): return [BG('#D8A24A','#F3DDA2',t=231.0),Cyc('rw',-300,440,520,231.6,234.6,1,rate=.8),P('loudman',-560,490,620,234.0,act=shake(234.9,236.9,5)),Lines(-520,-330,234.9,12,220,420),Lines(-520,-330,236.4,12,220,420),Cyc('rg',46,440,520,234.6,236.4,1),Cyc('rg',-250,470,640,236.7,240,1,rate=.9),MG(Text('TALL',380,-370,100,F(234.9)),Text('LOUD',380,-250,120,F(235.8)),Text('DANGEROUS',380,-120,120,F(236.5),col=RED))]
+def _(): return [BG('#D8A24A','#F3DDA2',t=231.0),Cyc('rw',-415,440,520,230.6,234.6,1,rate=.8,cut=True),P('loudman',-560,490,620,234.0,act=shake(234.9,236.9,5)),Lines(-520,-330,234.9,12,220,420),Lines(-520,-330,236.4,12,220,420),Cyc('rg',46,440,520,234.6,236.4,1,cut=True),Cyc('rg',-1300,470,640,236.5,240,1,rate=.9),MG(Text('TALL',380,-370,100,F(234.9)),Text('LOUD',380,-250,120,F(235.8)),Text('DANGEROUS',380,-120,120,F(236.5),col=RED))]
 @scene(240.7,[('thud',242,.4),('howl',241.6,.5),('growl',243.9,.45)])
 def _(): return [BG('#54607A','#A9B4C6',t=240.7),MG(Text('NORMAL TIMES',0,-300,130,F(241.0)),Stroke([(-420,-290),(0,-312),(430,-288)],F(242.0),7,24,RED),Text('NORMAL WOLVES',0,-120,130,F(243.4)),Stroke([(-460,-108),(0,-130),(470,-106)],F(244.3),7,24,RED)),Cyc('rw',-700,470,700,241.0,246.5,1,rate=.8)]
 @scene(245.6,[('pop',246.6,.3),('whoosh',248.1,.35),('whoosh',248.7,.35),('whoosh',249.2,.35)],go=(1,0))
@@ -169,9 +169,9 @@ def _():
 def _(): return [BG('#1E1C26','#3A3645',t=292.8,w=2600),MG(Text('then it stopped.',0,0,130,F(293.4),col=(.80,.86,.90),edge=(.10,.08,.09)))]
 # ---- December 1438 -----------------------------------------------------------------------------------
 @scene(295.5,[('wind',295.5,.6),('water',300.5,.4),('prowl',300.7,.5),('howlfar',297.6,.6),('howl',301.2,.5)],cam=(0,0,1.0,60,20,1.08),go=(1,0))
-def _(): return [Full('quay',295.6),Tag('DECEMBER 1438',0,-380,760,296.5,'blue'),MG(Snow(-1300,1300,F(295.6),.6,'q'))]+[BridgeWalk('nw',-560-i*150,-42,215,299.2,304.7,1,phase=i*.27,rate=2.1) for i in range(5)]+[Howl('hn',-740,175,430,297.0,304.7,[297.7,301.1],hold=1.8,vol=0.)]
+def _(): return [Full('quay',295.6),Tag('DECEMBER 1438',0,-380,760,296.5,'blue'),MG(Snow(-1300,1300,F(295.6),.6,'q'))]+[BridgeWalk('nw',-1080-i*150,-42,215,297.0,304.7,1,phase=i*.27,rate=2.4) for i in range(5)]+[Howl('hn',-740,175,430,297.0,304.7,[297.7,301.1],hold=1.8,vol=0.)]
 @scene(304.2,[('prowl',304.4,.6),('growl',305.2,.4)],cam=(0,30,1.0,0,-20,1.08),go=(0,1))
-def _(): return [Full('alley',304.3),Cyc('nw',330,-150,210,304.5,309,-1,y1=480,w1=600,rate=.72)]
+def _(): return [Full('alley',304.3),Cyc('nw',330,-150,210,304.1,309,-1,y1=480,w1=600,rate=.72)]
 @scene(306.6,[('pop',308.7,.35),('swish',307.4,.3)],cam=(0,0,.95,60,30,1.25),go=(1,0))
 def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(306.3),F(306.9)))),MG(Stroke([PM(620,1090),PM(850,960),PM(1050,860),PM(1190,770)],F(307.0),36,11,RED,dash=34),*Ring(*PM(1200,745),58,42,F(308.6),9)),Tag('PLACE AUX CHATS',20,-150,620,308.8,'red')]
 @scene(310.0,[('bellfar',310.6,.45),('wind',311,.4),('crow',314,.4)],cam=(-50,0,1.0,60,0,1.09),go=(1,1))
@@ -211,7 +211,7 @@ def _(): return [BG('#4B3A4E','#9C829C',t=387.7),P('scribefear',0,540,900,388.0,
 def _():
     c_=(.16,.12,.20);e=None
     return [BG('#EADFC2','#F6F0DF',t=391.6,w=2500),MG(Text('"So eager for human flesh...',0,-330,92,F(393.6),col=c_,edge=e,per=1.6),Text('they attack the SHEPHERD',0,-190,92,F(399.0),col=RED,edge=e,per=1.),Text('and leave the animals alone."',0,-60,92,F(400.6),col=c_,edge=e,per=1.)),P('crook',-330,440,900,399.6,live=0),P('lamb',600,440,540,401.2)]
-@scene(403.2,[('tick',404.0+i*.28,.35) for i in range(7)]+[('stamp',409.9,.6),('howl',404.8,.45)],cam=(0,0,1.0,0,0,1.05),go=(1,1))
+@scene(403.2,[('tick',404.0+i*.28,.35) for i in range(7)]+[('stamp',409.9,.6),('gallop',405.5,.6),('howl',404.6,.45)],cam=(0,0,1.0,0,0,1.05),go=(1,1))
 def _():
     L=[]
     for i,d in enumerate(range(24,31)): L.append(card(230,250,RED,((str(d),160,110,INKC),('SEPT',28,32,(1,1,1)))))
@@ -219,13 +219,13 @@ def _():
         for i,p in enumerate(L):
             a=f-F(404.0+i*.28)
             if a>0: put(c,p,cam@M(o[0]-780+i*260,o[1]-300,max(.05,back(min(1,a/8))))@M(-115,-125))
-    return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),Cyc('rc',-1100,330,560,404.6,409.4,1,rate=2.1),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
+    return [BG('#8E9FB5','#DCE3EA',t=403.2,w=2500),Fn(dr),Cyc('rg',-1300,330,560,405.4,408.0,1),MG(Grid(PERSON,[(-810+i*125,400) for i in range(14)],[210][0],F(408.4),2.4,[(i,F(410.2)+i*4) for i in range(14)]),Count(1,14,0,60,190,F(408.4),F(409.9)))]
 @scene(413.0,[('swish',414.6,.3),('pop',416,.35),('pop',418,.35),('howl',418.8,.3)],cam=(-80,-40,.98,110,-50,1.05),go=(1,0))
 def _(): return [Fn(lambda c,f,cam,o:put(c,pm(parismap()),cam@M(o[0],o[1])@M(-1200,-750),ramp(f,F(412.7),F(413.3)))),MG(Stroke([PM(900,300),PM(1250,330),PM(1600,430),PM(1800,640),PM(1800,850)],F(415.6),58,13,RED,dash=38,head=True),*Ring(*PM(900,300),120,86,F(416.0),10),*Ring(*PM(1790,870),62,52,F(418.0),10)),Tag('MONTMARTRE',-300,-262,520,416.1,'plum'),Tag('PORTE SAINT-ANTOINE',560,260,760,418.1,'red')]
 # ---- Courtaud -----------------------------------------------------------------------------------------
 @scene(421.6,[('howl',422.2,.6),('prowl',426.6,.5)],cam=(-50,0,1.0,60,-10,1.10),go=(1,-1))
 def _():
-    o_=(-1000+(F(426.25)-F(421.9))/28*.62*.30*1000,);return [Full('ridge',421.7),Cyc('cw',-1000,335,1000,421.9,426.35,1,rate=.62),Howl('hc',o_[0],335,1000,426.15,431.2,[426.6],hold=2.6,vol=.65),MG(Text('BIG',-560,-400,96,F(426.8),col=(.90,.96,.98),edge=INKC),Text('BOLD',-80,-400,96,F(427.6),col=(.90,.96,.98),edge=INKC),Text('CUNNING',480,-400,96,F(429.4),col=(.90,.96,.98),edge=INKC))]
+    o_=(-1000+(F(426.25)-F(421.9))/28*.62*.30*1000,);return [Full('ridge',421.7),Cyc('cw',-1000,335,1000,421.9,426.25,1,rate=.62,cut=True),Howl('hc',o_[0],335,1000,426.25,431.2,[426.6],hold=2.6,vol=.65,cut=True),MG(Text('BIG',-560,-400,96,F(426.8),col=(.90,.96,.98),edge=INKC),Text('BOLD',-80,-400,96,F(427.6),col=(.90,.96,.98),edge=INKC),Text('CUNNING',480,-400,96,F(429.4),col=(.90,.96,.98),edge=INKC))]
 @functools.lru_cache(2)
 def ctcycle(tail=0.): return [wolfrig.wolf(i/16,'walk','sil',tail=tail) for i in range(16)]
 @scene(430.5,[('swish',431.4,.35),('stamp',431.7,.45)],go=(1,1))
@@ -248,6 +248,6 @@ def _():
 @scene(443.4,[('door',445.0,.45)])
 def _(): return [BG('#D39A84','#F2D3C0',t=443.4),P('mother',0,520,820,443.7,act=nod(444.3,444.9,445.5,amp=.035,dur=.35))]
 @scene(447.0,[('murmur',448,.18),('bellfar',455.6,.3)],cam=(0,0,1.0,0,0,1.08),go=(1,-1))
-def _(): return [BG('#7D94B4','#D3DEEA',t=447.0,w=2500),P('goodbye',-420,470,980,447.3,act=nod(449.3,451.8,453.2,amp=.018)),Cyc('mw',150,460,640,448.0,455.5,1,rate=.62)]
+def _(): return [BG('#7D94B4','#D3DEEA',t=447.0,w=2500),P('goodbye',-420,470,980,447.3,act=nod(449.3,451.8,453.2,amp=.018)),Cyc('mw',-62,460,640,446.8,455.5,1,rate=.62)]
 @scene(456.7,[('boom',457.3,.45),('stamp',457.35,.5),('stamp',458.5,.6),('howl',458.6,.35)],go=(1,0))
 def _(): return [BG('#D6A92F','#F3DC8A',t=456.7),MG(Text('BEWARE OF',0,-120,190,F(457.2)),Text('COURTAUD!',0,130,270,F(458.4),col=RED))]
