@@ -39,7 +39,7 @@ def alive(s,key=None,amp=1.):
         E=[(x,y,p) for j,(x,y,p) in enumerate(blink.patches(key)) if blink.shut(s.name+str(j),f)];p=R[n].frame((f-s.t1-2)/24,[(q-s.t1-2)/24 for q in CUES.get(s.name,())],seed=s.name,eyes=E);k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*h*k],[0,0,1.]])@mv(-R[n].pad,-R[n].pad))
     s.draw=draw
 # stone throwers: three drawings on one canvas (wind-up, release, follow-through); h = the hand in each, as share of the canvas
-THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.43,.08),(.68,.05),(.91,.21),(.97,.33)),rel=2,cap=2.),src='boy2',s=26,v=((44,-13),(45,-11))))
+THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.43,.08),(.68,.05),(.91,.21),(.97,.33)),rel=2,cap=2.,src='boy2',s=26,v=((44,-13),(45,-11))))
 def hand(n,i):
     """World position of the throwing hand in drawing i (fractions between drawings allowed)."""
     s=next(s for s in WORLD if s.name==n);K=THROW[n];q=K['h'];h,w=load(K['src']).shape[:2];j=min(int(i),len(q)-2);u=i-j;x=q[j][0]*(1-u)+q[j+1][0]*u;y=q[j][1]*(1-u)+q[j+1][1]*u;return np.array([s.x+(x-.5)*s.w,s.y-(1-y)*s.w*h/w])
