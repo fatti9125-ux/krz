@@ -8,10 +8,29 @@ class Rider(Cyc):
 P=Pic
 def G(n,x,y,w,cols,dy): return [(x+(i%cols-(min(cols,n)-1)/2)*w,y+(i//cols)*dy) for i in range(n)]
 def fr(*t): return [F(q) for q in t]
+class Scribe(Pic):
+    """Chronicler at his desk: the forearm, hand and quill travel along the line, hop back and start the next one."""
+    PG=((.205,.55),(.30,.545),(.335,.565),(.40,.545),(.445,.535),(.425,.435),(.445,.435),(.49,.485),(.512,.545),(.555,.562),(.565,.612),(.535,.632),(.44,.638),(.39,.640),(.355,.648),(.29,.664),(.20,.672),(.17,.61))
+    def swing(s,f):
+        t=(f-s.t_on)/24-.5
+        if t<0: return 0.,0.
+        T=2.1;u=t%T;w=1.72;j=1 if u<w else 0
+        if u<w: x=-.030+.072*u/w;y=.0022*np.sin(t*21)+.0012*np.sin(t*34)
+        else: z=(u-w)/(T-w);z=z*z*(3-2*z);x=.042-.072*z;y=-.012*np.sin(np.pi*z)
+        g=min(1,t/.3);return x*g+(.0016*np.sin(t*27)*j),y*g
+    def draw(s,c,f,cam):
+        if s.rg is not None and not hasattr(s,'sw'):
+            s.sw=1;R=s.rg;fr_=R.frame;P=R.pad;x0,y0,W0=s.bx;H0=load(s.key).shape[0];h,w=R.b.shape[:2];poly_=np.array([(u*W0-x0+P,v*H0-y0+P) for u,v in s.PG]);m=np.zeros((h,w),np.uint8);cv2.fillPoly(m,[poly_.astype(np.int32)],255);e=cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.2).astype(np.float32)[...,None]/255
+            b=R.b;rgb=(np.clip(b[...,:3]/np.maximum(b[...,3:],.02),0,1)*255).astype(np.uint8);big=cv2.dilate(m,np.ones((13,13)));X,Y,A,B=cv2.boundingRect(big);X-=30;Y-=30;A+=110;B+=60;sl=np.s_[Y:Y+B,X:X+A];fil=(cv2.inpaint(rgb[sl],big[sl],7,cv2.INPAINT_TELEA)/255.).astype(np.float32);fil=np.dstack([fil,np.ones(fil.shape[:2],np.float32)]);e=e[sl]
+            yy,xx=np.mgrid[0:B,0:A].astype(np.float32);u=np.clip(((xx+X-P+x0)/W0-.22)/.13,0,1);wt=u*u*(3-2*u);fil=fil*R.b[sl][...,3:]
+            def frame_(*a,**k):
+                o=fr_(*a,**k);dx,dy=s.now;S=o[sl];part=cv2.remap(S*e,xx-wt*np.float32(dx*W0),yy-wt*np.float32(dy*W0),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0);o=o.copy();o[sl]=(S*(1-e)+fil*e)*(1-part[...,3:])+part;return o
+            R.frame=frame_
+        s.now=s.swing(f);super().draw(c,f,cam)
 # ---- the witness -------------------------------------------------------------------------------
-@scene(61.75,[('page',63,.3),('quill',65.2,.45),('fire',63,.10)],cam=(0,0,1.0,30,-20,1.06),go=(1,1))
+@scene(61.75,[('page',63,.3),('quill',63.9,.4),('quill',66.1,.45)],cam=(0,0,1.0,30,-20,1.06),go=(1,1))
 def _():
-    return [BG('#8A6A4E','#D9B98A',t=62.2),P('scribe',0,470,1080,62.6,act=nod(65,67.2,amp=.03)),MG(Flame(*spot('scribe',0,470,1080,.521,.606),58,F(63.3)))]
+    return [BG('#8A6A4E','#D9B98A',t=62.2),Scribe('scw',0,480,1130,62.6)]
 @scene(68.0,[('quill',68.8,.5),('quill',71,.45)],cam=(0,30,1.0,40,10,1.12))
 def _(): return [BG('#5E7E86','#BFD0C8',t=68),P('diary',0,430,1150,68.2,live=0),*[Page(Script(500,150,760,9,86,F(a),F(b),amp=20),*[spot('diary',0,430,1150,*q) for q in Q]) for a,b,Q in((69.0,71.4,((.13,.34),(.37,.235),(.41,.79))),(71.3,73.4,((.395,.215),(.58,.095),(.66,.65))))]]
 @scene(75.6,[('stones',76.4,.5),('brush',78.0,.5),('brush',78.3,.5)])

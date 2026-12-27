@@ -139,3 +139,4 @@ if __name__=='__main__':                                   # python3 puppet.py o
             p=r.frame(u,(1.05,1.75,2.5));p=p[...,:3]+(1-p[...,3:])*np.array((.80,.72,.62));h,w=p.shape[:2];s=min(400/w,400/h);p=cv2.resize(p,None,fx=s,fy=s,interpolation=cv2.INTER_AREA);b=np.ones((404,404,3))*.5;b[:p.shape[0],:p.shape[1]]=p[:404,:404];row.append(b)
         R.append(np.hstack(row))
     n=len(R);m=(n+1)//2;R+=[R[0]*0]*(2*m-n);cv2.imwrite(sys.argv[1],np.vstack([np.hstack([R[i],R[i+m]]) for i in range(m)])*255)
+head('scw',(4.35,3.7),[(3.55,.5),(5.95,.5),(5.95,3.2),(5.3,4.25),(4.6,4.2),(4.1,3.7),(3.4,3.4)],3,r=(1.6,2.8))

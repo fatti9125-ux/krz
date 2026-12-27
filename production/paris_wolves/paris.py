@@ -39,7 +39,7 @@ def alive(s,key=None,amp=1.):
         E=[(x,y,p) for j,(x,y,p) in enumerate(blink.patches(key)) if blink.shut(s.name+str(j),f)];p=R[n].frame((f-s.t1-2)/24,[(q-s.t1-2)/24 for q in CUES.get(s.name,())],seed=s.name,eyes=E);k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*h*k],[0,0,1.]])@mv(-R[n].pad,-R[n].pad))
     s.draw=draw
 # stone throwers: three drawings on one canvas (wind-up, release, follow-through); h = the hand in each, as share of the canvas
-THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.16,.17),(.42,.05),(.72,.03),(.95,.28)),src='boy2',s=26,v=((44,-13),(45,-11))))
+THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.43,.08),(.68,.05),(.91,.21),(.97,.33)),rel=2,cap=2.),src='boy2',s=26,v=((44,-13),(45,-11))))
 def hand(n,i):
     """World position of the throwing hand in drawing i (fractions between drawings allowed)."""
     s=next(s for s in WORLD if s.name==n);K=THROW[n];q=K['h'];h,w=load(K['src']).shape[:2];j=min(int(i),len(q)-2);u=i-j;x=q[j][0]*(1-u)+q[j+1][0]*u;y=q[j][1]*(1-u)+q[j+1][1]*u;return np.array([s.x+(x-.5)*s.w,s.y-(1-y)*s.w*h/w])
@@ -60,10 +60,10 @@ def thrower(s):
         p=I[n];h,w=p.shape[:2];k=s.w/w;by=1+sq+.004*np.sin(f/10+x0);L=np.array([[1,-lean,lean*y0],[0,by,y0*(1-by)],[0,0,1.]])
         for t in K['t']:                                    # the arm's path: three quick brush streaks
             a=f-t
-            if -1<=a<=5:
-                u0,u1=max(0,(a-1.5)*.75),min(3,(a+1.6)*.95)
+            if -1<=a<=(5 if K.get('cap',3)>2 else 2):
+                u0,u1=max(0,(a-1.5)*.75),min(K.get('cap',3),(a+1.6)*(.95 if K.get('cap',3)>2 else 3.4))
                 if u1>u0+.1:
-                    for j,o in enumerate((0,20,42)): P=np.stack([hand(s.name,v) for v in np.linspace(u0,u1,14)]);C=np.array([x0,y0-.62*h*k]);P=C+(P-C)*(1.05-o/900);d=np.arange(-3,4);P=np.stack([np.convolve(np.pad(P[:,q],3,'edge'),np.ones(7)/7,'valid') for q in(0,1)],1);poly(c,(cam[:2,:2]@P.T).T+cam[:2,2],(9-2.5*j)*cam[0,0],(.38,.36,.38),.60*(1-max(0,a)/7))
+                    for j,o in enumerate((0,20,42)): P=np.stack([hand(s.name,v) for v in np.linspace(u0,u1,14)]);C=np.array([x0,y0-.62*h*k]);P=C+(P-C)*(1.05-o/900 if K.get('cap',3)>2 else 1-o/700);d=np.arange(-3,4);P=np.stack([np.convolve(np.pad(P[:,q],3,'edge'),np.ones(7)/7,'valid') for q in(0,1)],1);poly(c,(cam[:2,:2]@P.T).T+cam[:2,2],(9-2.5*j)*cam[0,0],(.38,.36,.38),.60*(1-max(0,a)/7))
         put(c,p,cam@L@np.array([[k,0,x0-s.w/2],[0,k,y0-h*k],[0,0,1.]]))
     s.draw=draw
 CUES=dict(woman=(1078,1092,1106),boy=(1086,1098))
@@ -174,7 +174,7 @@ def world():
     S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
-    wo,bo=ink('woman'),ink('boy2');S('woman',wo,20420,1270,760,1052,1072,then=((1078,nostone(wo,.318,.080,.055)),));S('boy',bo,21020,1290,520,1060,1078,then=((1086,nostone(bo,.88,.302,.062)),))
+    wo,bo=ink('w0'),ink('b0');S('woman',wo,20420,1270,760,1052,1072);S('boy',bo,21020,1290,520,1060,1078)
     # 14 snap
     S('ult',blob('ult',1500,1050,hexc('#2B3FB0'),hexc('#6C8BE0'),rough=.65),22180,860,1500,1108,1130,**C);sn=ink('snap',cut=((.29,.58),(.46,.43),(.35,.52)))
     S('snap',sn,22180,1290,1000,1114,1134)
@@ -194,7 +194,7 @@ K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,262
 CAM=Cam(*K)
 def stones(c,cam,f):
     for t,n,vx,vy,s in((K['t'][i],n,*K['v'][i],K['s']) for n,K in THROW.items() for i in(0,1)):
-        x,y=hand(n,1.) if f>=t else (0,0)
+        x,y=hand(n,THROW[n].get('rel',1)) if f>=t else (0,0)
         a=f-t
         if 0<=a<34:
             X,Y=x+vx*a,y+vy*a+.75*a*a;r=rng(f'st{t}');q=np.linspace(0,2*np.pi,9)[:-1]+a*.35;P=np.stack([X+s*np.cos(q)*(1+.18*np.sin(q*2+t)),Y+s*.8*np.sin(q)],1);T=lambda P:(cam[:2,:2]@P.T).T+cam[:2,2]
