@@ -38,31 +38,34 @@ def alive(s,key=None,amp=1.):
         if n not in R: R[n]=puppet.Rig(key,s.then[n][1][0],(0,0,w),h)
         E=[(x,y,p) for j,(x,y,p) in enumerate(blink.patches(key)) if blink.shut(s.name+str(j),f)];p=R[n].frame((f-s.t1-2)/24,[(q-s.t1-2)/24 for q in CUES.get(s.name,())],seed=s.name,eyes=E);k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*h*k],[0,0,1.]])@mv(-R[n].pad,-R[n].pad))
     s.draw=draw
-# stone throwers: drawings of the wind-up, the release and the follow-through; (picture, x and y of the feet, body scale, x and y of the hand)
-THROW=dict(woman=dict(t=(1078,1106),k=('w0','w1','w2')),boy=dict(t=(1088,1114),k=('b0','b1','b1')))
-HAND={}
+# stone throwers: three drawings on one canvas (wind-up, release, follow-through); h = the hand in each, as share of the canvas
+THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.16,.17),(.42,.05),(.72,.03),(.95,.28)),src='boy2',s=26,v=((44,-13),(45,-11))))
+def hand(n,i):
+    """World position of the throwing hand in drawing i (fractions between drawings allowed)."""
+    s=next(s for s in WORLD if s.name==n);K=THROW[n];q=K['h'];h,w=load(K['src']).shape[:2];j=min(int(i),len(q)-2);u=i-j;x=q[j][0]*(1-u)+q[j+1][0]*u;y=q[j][1]*(1-u)+q[j+1][1]*u;return np.array([s.x+(x-.5)*s.w,s.y-(1-y)*s.w*h/w])
 def thrower(s):
-    """After the figure is painted it really throws: weight back, arm whips over, stone leaves the hand, arm swings through, next stone."""
-    K=THROW[s.name];base=s.draw;I=[];x0,y0,h0=s.x,s.y,None
-    for k in K['k']:
-        a=ink(k);A=a[...,3]>.5;ys=np.nonzero(A.max(1))[0];h=ys[-1]+1;fx_=np.nonzero(A[int(h*.94):h].max(0))[0];I.append((pm(a[:h+1]),(fx_[0]+fx_[-1])/2,h))
-    # one scale for all poses: taken from the body below the raised arm
-    H=THROW_H[s.name]
+    """After the figure is painted it really throws: weight back, arm whips over, the stone leaves the hand, the arm swings through, next stone."""
+    K=THROW[s.name];base=s.draw;I=[pm(ink(k)) for k in K['k']];x0,y0=s.x,s.y
     def draw(c,f,cam):
-        if f<s.t1+1: return base(c,f,cam)
+        if f<s.t1: return base(c,f,cam)
         if s.end and f>=s.end: return
-        n=0;lean=0.;sq=0.
+        n,lean,sq=0,0.,0.
         for t in K['t']:
             a=f-t
-            if a<-16: continue
-            if a<-1: lean=-.055*ramp(a,-14,-3);n=0;sq=-.018*ramp(a,-14,-3)
-            elif a<2: n=1;lean=.02;sq=.016
-            elif a<17: n=2;lean=.045*np.exp(-(a-2)/5.)*np.cos((a-2)*.55);sq=-.02*np.exp(-(a-2)/3.5)
-            else: n=0;lean=-.02*np.exp(-(a-17)/4.);sq=.02*np.exp(-(a-17)/2.5)*np.cos((a-17)*.9)
-        p,cx,h=I[n];k=H*THROW_K[K['k'][n]]/h;by=1+sq+.004*np.sin(f/10+x0);L=np.array([[1,-lean,lean*y0],[0,by,y0*(1-by)],[0,0,1.]])
-        put(c,p,cam@L@np.array([[k,0,x0-cx*k],[0,k,y0-h*k],[0,0,1.]]))
+            if a<-18: continue
+            if a<-1: g=ramp(a,-15,-4)*(1-.5*ramp(a,-3,-1));lean=-.075*g;n=0;sq=-.022*g
+            elif a<3: n=1;lean=-.01+.02*(a+1);sq=.022*(1-(a+1)/5)
+            elif a<15: n=2;lean=.075*np.exp(-(a-3)/6.)*np.cos((a-3)*.42);sq=-.026*np.exp(-(a-3)/3.)
+            else: n=0;lean=-.025*np.exp(-(a-15)/4.);sq=.02*np.exp(-(a-15)/2.5)*np.cos((a-15)*.9)
+        p=I[n];h,w=p.shape[:2];k=s.w/w;by=1+sq+.004*np.sin(f/10+x0);L=np.array([[1,-lean,lean*y0],[0,by,y0*(1-by)],[0,0,1.]])
+        for t in K['t']:                                    # the arm's path: three quick brush streaks
+            a=f-t
+            if -1<=a<=5:
+                u0,u1=max(0,(a-1.5)*.75),min(3,(a+1.6)*.95)
+                if u1>u0+.1:
+                    for j,o in enumerate((0,20,42)): P=np.stack([hand(s.name,v) for v in np.linspace(u0,u1,14)]);C=np.array([x0,y0-.62*h*k]);P=C+(P-C)*(1.05-o/900);d=np.arange(-3,4);P=np.stack([np.convolve(np.pad(P[:,q],3,'edge'),np.ones(7)/7,'valid') for q in(0,1)],1);poly(c,(cam[:2,:2]@P.T).T+cam[:2,2],(9-2.5*j)*cam[0,0],(.38,.36,.38),.60*(1-max(0,a)/7))
+        put(c,p,cam@L@np.array([[k,0,x0-s.w/2],[0,k,y0-h*k],[0,0,1.]]))
     s.draw=draw
-THROW_H=dict(woman=1150.,boy=800.);THROW_K=dict(w0=1.,w1=1.,w2=1.,b0=1.,b1=1.)
 CUES=dict(woman=(1078,1092,1106),boy=(1086,1098))
 @functools.lru_cache(4)
 def gait(kind):
@@ -190,12 +193,13 @@ def edged(k,e,g,a=None):
 K=((0,930,470,.90),(58,930,520,.90),(72,930,520,.90),(110,2620,360,1.0),(134,2620,360,1.0),(168,3700,1500,1.0),(236,3760,1500,1.10),(272,5340,1370,.98),(326,5340,1370,1.10),(368,7020,1180,1.02),(384,7020,1180,1.02),(444,7080,1170,1.18),(490,8800,815,.92),(524,8800,815,.92),(560,9270,900,1.18),(600,9270,900,1.18),(632,10880,880,1.03),(650,10880,880,1.03),(684,12500,680,1.0),(700,12500,680,1.0),(726,12500,690,1.12),(758,14150,560,.93),(836,14330,600,1.0),(866,CX,620,.96),(908,CX,640,1.05),(944,17560,60,.95),(984,17560,60,.95),(1016,19130,780,1.0),(1036,19130,780,1.0),(1068,20760,800,1.0),(1100,20780,800,1.0),(1132,22180,860,1.02),(1160,22180,860,1.06),(1184,RX,RY,.92),(1236,RX,RY,.92),(1284,RX,RY,1.02),(1318,TX,TY+100,.90),(1408,TX,TY+130,.97))
 CAM=Cam(*K)
 def stones(c,cam,f):
-    for t,x,y,vx,vy,s in((1078,20470,370,46,-5,34),(1086,21170,800,42,-16,26),(1092,20470,385,48,-3,30),(1098,21170,820,45,-12,22),(1106,20470,370,47,-6,36)):
+    for t,n,vx,vy,s in((K['t'][i],n,*K['v'][i],K['s']) for n,K in THROW.items() for i in(0,1)):
+        x,y=hand(n,1.) if f>=t else (0,0)
         a=f-t
         if 0<=a<34:
             X,Y=x+vx*a,y+vy*a+.75*a*a;r=rng(f'st{t}');q=np.linspace(0,2*np.pi,9)[:-1]+a*.35;P=np.stack([X+s*np.cos(q)*(1+.18*np.sin(q*2+t)),Y+s*.8*np.sin(q)],1);T=lambda P:(cam[:2,:2]@P.T).T+cam[:2,2]
             for k in range(3): poly(c,T(np.array([[X-vx*(.7+k*.5),Y-(vy+1.5*a)*(.7+k*.5)+(k-1)*12],[X-vx*(1.5+k*.6),Y-(vy+1.5*a)*(1.5+k*.6)+(k-1)*12]])),3,(.25,.28,.28),.5)
-            blobpoly(c,T(P),(.12,.11,.12),1);blobpoly(c,T((P-(X,Y))*.80+(X-2,Y-2)),(.52,.56,.60),1)
+            blobpoly(c,T(P),(.12,.11,.12),1);blobpoly(c,T((P-(X,Y))*.80+(X-2,Y-2)),(.64,.66,.68),1)
 def prowl(c,cam,f):
     """Wolves walk out through the breach one after another on a true four-beat gait."""
     if not 752<=f<900: return
