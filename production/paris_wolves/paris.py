@@ -42,7 +42,7 @@ def alive(s,key=None,amp=1.):
 THROW=dict(woman=dict(t=(1081,1107),k=('w0','w1','w2'),h=((.165,.165),(.30,.045),(.66,.03),(.93,.27)),src='woman',s=34,v=((46,-4),(47,-7))),boy=dict(t=(1090,1117),k=('b0','b1','b1'),h=((.43,.08),(.68,.05),(.91,.21),(.97,.33)),rel=2,cap=2.,src='boy2',s=26,v=((44,-13),(45,-11))))
 def hand(n,i):
     """World position of the throwing hand in drawing i (fractions between drawings allowed)."""
-    s=next(s for s in WORLD if s.name==n);K=THROW[n];q=K['h'];h,w=load(K['src']).shape[:2];j=min(int(i),len(q)-2);u=i-j;x=q[j][0]*(1-u)+q[j+1][0]*u;y=q[j][1]*(1-u)+q[j+1][1]*u;return np.array([s.x+(x-.5)*s.w,s.y-(1-y)*s.w*h/w])
+    s=next(s for s in WORLD if s.name==n);K=THROW[n];q=K['h'];h,w=load(K['k'][0]).shape[:2];j=min(int(i),len(q)-2);u=i-j;x=q[j][0]*(1-u)+q[j+1][0]*u;y=q[j][1]*(1-u)+q[j+1][1]*u;return np.array([s.x+(x-.5)*s.w,s.y-(1-y)*s.w*h/w])
 def thrower(s):
     """After the figure is painted it really throws: weight back, arm whips over, the stone leaves the hand, the arm swings through, next stone."""
     K=THROW[s.name];base=s.draw;I=[pm(ink(k)) for k in K['k']];x0,y0=s.x,s.y
@@ -174,7 +174,7 @@ def world():
     S('blu',blob('blu',1500,900,hexc('#6F8FBF'),hexc('#B9C9DE'),rough=.6),19180,820,1700,990,1012,**C);
     # 13 stones
     S('lim',blob('lim',1500,900,hexc('#C9CF5E'),hexc('#E8E3A0'),rough=.6),20780,820,1750,1046,1068,**C)
-    wo,bo=ink('w0'),ink('b0');S('woman',wo,20420,1270,760,1052,1072);S('boy',bo,21020,1290,520,1060,1078)
+    wo,bo=ink('w0'),ink('b0');S('woman',wo,20420,1270,760,1052,1072);S('boy',bo,21020,1290,630,1060,1078)
     # 14 snap
     S('ult',blob('ult',1500,1050,hexc('#2B3FB0'),hexc('#6C8BE0'),rough=.65),22180,860,1500,1108,1130,**C);sn=ink('snap',cut=((.29,.58),(.46,.43),(.35,.52)))
     S('snap',sn,22180,1290,1000,1114,1134)
