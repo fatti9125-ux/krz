@@ -7,11 +7,11 @@ GR={
  'refugees':dict(legs=((.625,.875,.69,0.),(.826,.88,.50,.4)),cut=((.50,.76,.742),(.72,1,.806)),keep=(),wheels=((.1637,.7786,.053,.107),(.4258,.781,.059,.108))),
  'polecarry':dict(legs=((.275,.90,.70,0.),(.715,.90,.71,.45)),cut=((0,.425,.742),(.425,.545,.845),(.545,.585,.80),(.585,1,.738)),keep=(),swing=(.43,.585,.285,.507)),
  'hunters':dict(legs=((.225,.86,.67,.5),(.47,.84,.62,0.)),cut=((0,.34,.665),(.34,.54,.645),(.5,1,.565)),keep=()),
- 'villagers':dict(legs=((.155,.855,.73,.1),(.355,.855,.72,.55),(.525,.86,.75,.3),(.655,.855,.71,.8),(.82,.855,.70,.05)),cut=((0,1,.722),),keep=((.237,.6,.312,.735),(.77,.70,1,.87))),
+ 'villagers':dict(legs=((.155,.855,.73,.1),(.355,.855,.72,.55),(.525,.86,.75,.3),(.655,.855,.71,.8),(.82,.855,.70,.05)),cut=((0,.295,.738),(.295,.44,.740),(.44,.585,.738),(.585,.735,.735),(.735,1,.722)),keep=((.236,.6,.304,.768),(.77,.70,1,.87)),rods=((.432,.695,.350,.838,.0065,(.36,.55,.74)),(.690,.73,.672,.828,.0075,(.36,.52,.68)),(.738,.72,.716,.858,.0085,(.36,.52,.68)))),
  'barrow':dict(legs=((.375,.83,.72,.5),(.185,.86,.78,0.)),cut=((0,.29,.655),(.28,.385,.70)),keep=((.24,.45,.36,.655),),shadow=.90,wheels=((.4124,.796,.058,.118),)),
- 'ploughman':dict(legs=((.215,.86,.76,0.),),cut=((0,.33,.685),(.30,.40,.67),(.385,1,0.)),keep=()),
+ 'ploughman':dict(legs=((.215,.86,.76,0.),),cut=((0,.33,.685),(.295,.335,.575),(.335,.385,.605),(.385,1,0.)),keep=()),
  'spears2':dict(legs=((.165,.87,.74,.0),(.37,.865,.72,.4),(.575,.86,.70,.75)),cut=((0,.27,.650),(.27,.45,.648),(.45,1,.640)),keep=()),
- 'hiker':dict(legs=((.505,.945,.90,0.),),cut=((0,1,.585),),keep=((.385,.55,.49,.645),(.61,.55,.68,.645))),
+ 'hiker':dict(legs=((.505,.945,.90,0.),),cut=((0,1,.585),),keep=((.385,.55,.49,.645),(.61,.55,.68,.645)),skin=True),
  'dance':dict(legs=((.17,.835,.52,0.),(.35,.905,.62,.5),(.655,.905,.62,.2),(.845,.85,.52,.7)),cut=((0,.25,.728),(.25,.42,.755),(.42,.56,.80),(.56,.77,.785),(.77,1,.728)),keep=(),flip=(2,3)),
 }
 def wheel(c,x,y,rx,ry,q):
@@ -21,17 +21,34 @@ def wheel(c,x,y,rx,ry,q):
     for i in range(5): a=q+i*np.pi/2.5+.3;d=np.array([rx*np.cos(a),ry*np.sin(a)]);p=np.array([x,y]);poly(c,[p+d*.77,p+d*.93],rx*.05,I,1)
     fill(c,E(.20),I,1);fill(c,E(.14),(.40,.52,.64),1)
 NF=16
+def hem(P,U,V,g,h0):
+    """Cut line that follows the painted hem: the darkest smooth path from left to right within a narrow band round each cut height."""
+    h,w=P.shape[:2];Y=np.full(w,1e6);dark=np.zeros(w,bool);L=(P[...,:3].mean(2)*P[...,3]+.62*(1-P[...,3])).astype(np.float32);L=cv2.GaussianBlur(L,(0,0),1.2);b=int(.032*h0)
+    for u0,u1,v in g['cut']:
+        X=np.nonzero((U[0]>=u0)&(U[0]<u1))[0]
+        if not len(X): continue
+        c0=int(np.argmin(abs(V[:,0]-v)))
+        if v<=0: Y[X]=np.minimum(Y[X],0);continue
+        lo,hi=max(c0-b,0),min(c0+b,h);C=L[lo:hi][:,X]+.10*((np.arange(lo,hi)-c0)/b)[:,None]**2;n=hi-lo;D=C.copy();B=np.zeros(C.shape,int);K=3
+        for i in range(1,len(X)):
+            q=np.stack([np.r_[np.full(max(0,d),9e9),D[max(0,-d):n-max(0,d),i-1],np.full(max(0,-d),9e9)]+.012*abs(d) for d in range(-K,K+1)]);j=q.argmin(0);B[:,i]=j-K;D[:,i]+=q[j,np.arange(n)]
+        r=int(D[:,-1].argmin());R=np.zeros(len(X),int)
+        for i in range(len(X)-1,-1,-1): R[i]=r;r=r-B[r,i]
+        R+=lo;t=max(3,int(.0042*h0));Y[X]=np.minimum(Y[X],R+t);dark[X]=L[R,X]<.42
+    return np.arange(h)[:,None]>=Y[None],dark
 @functools.lru_cache(8)
 def group(k):
     """Sixteen finished pictures of one step cycle, premultiplied, cropped like art(k); with world scale of one person."""
     a=art(k);g=GR[k];x0,y0,_=art(k,box=True);h0,w0=load(k).shape[:2];h,w=a.shape[:2];pad=int(.06*h0);pw=int(.13*h0);P=np.zeros((h+pad,w+2*pw,4),np.float32);P[:h,pw:pw+w]=a;h+=pad;w+=2*pw;x0-=pw;V=((np.arange(h)+y0)/h0)[:,None];U=((np.arange(w)+x0)/w0)[None]
     kp=np.zeros((h,w),bool);cu=np.zeros((h,w),bool)
     for u0,v0,u1,v1 in g['keep']: kp|=(U>=u0)&(U<u1)&(V>=v0)&(V<v1)
-    for u0,u1,v in g['cut']: cu|=(U>=u0)&(U<u1)&(V>=v)
+    if g.get('skin'): kp&=cv2.dilate(cv2.morphologyEx(((P[...,2]-P[...,0]>.09)&(P[...,2]>.55)).astype(np.uint8),cv2.MORPH_OPEN,np.ones((5,5))),np.ones((9,9)))>0
+    cu,dk=hem(P,U,V,g,h0)
     B=P.copy();B[...,3]*=~(cu&~kp);sw=None
+    n_,l_,st_,_c=cv2.connectedComponentsWithStats((B[...,3]>.25).astype(np.uint8));bad=np.nonzero(st_[:,4]<.0012*h*w)[0];B[...,3]*=~cv2.dilate(np.isin(l_,bad[bad>0]).astype(np.uint8),np.ones((5,5))).astype(bool)
     if 'shadow' in g: B[...,3]*=~((V>g['shadow'])|((V>.868)&(U>.455)))
     if 'swing' in g: u0,u1,v,uc=g['swing'];m=((U>=u0)&(U<u1)&(V>=v)).astype(np.float32);sw=pm(np.dstack([B[...,:3],B[...,3]*m]));B[...,3]*=1-m;piv=(uc*w0-x0,v*h0-y0)
-    e=cv2.dilate((cu&~kp).astype(np.uint8),np.ones((max(5,h0//150)*2+1,1)))[...,None]*.88;B[...,:3]=B[...,:3]*(1-e)+np.array((.08,.07,.08))*e;B=B.astype(np.float32)   # ink line along the new hem
+    e=cv2.dilate((cu&~kp).astype(np.uint8),np.ones((max(5,h0//150)*2+1,1)))[...,None]*.88*(~dk)[None,:,None];B[...,:3]=B[...,:3]*(1-e)+np.array((.08,.07,.08))*e;B=B.astype(np.float32)   # ink line along the new hem
     B=pm(B);L=cycle('lg')[0];O_=[];cell=L[0].shape[1];S0=3.55*cell/800
     for i in range(NF):
         c=np.zeros((H,W,3),np.float32);A=np.zeros((H,W,3),np.float32)
@@ -40,6 +57,9 @@ def group(k):
             s=H_*h0/200/S0*1.02;fl=n in g.get('flip',());p=L[int(((i/NF+ph)%1)*len(L))];lay(p,np.array([[-s if fl else s,0,u*w0-x0+(s if fl else -s)*cell/2],[0,s,v*h0-y0-.9*cell*s],[0,0,1.]]))
         bob=-1.6*np.cos(4*np.pi*(i/NF-.30))*g['legs'][0][2]*h0/200;T=mv(0,bob)
         if sw is not None: lay(sw,T@rot(.045*np.sin(2*np.pi*i/NF),*piv))
+        for u1,v1,u2,v2,r_,co in g.get('rods',()):
+            q=tr(T,[(u1*w0-x0,v1*h0-y0),(u2*w0-x0,v2*h0-y0)])
+            for z_,cc in((r_*w0+5,(.08,.07,.08)),(r_*w0,co)): poly(c,q,z_,cc,1,.8);poly(A,q,z_,(1,1,1),1,.8)
         lay(B,T)
         for u,v,ru,rv in g.get('wheels',()):
             for t in(c,): wheel(t,u*w0-x0,v*h0-y0,ru*w0,rv*h0,-0.);

@@ -19,8 +19,15 @@ class Plough:
         dx=s.m.dx(f);s.o.x=s.x+dx;s.o.draw(c,f,cam);a=min(1,(f-s.m.t0+1)/5,(s.m.t1-f)/5)
         if s.m.t0<=f<s.m.t1:
             x,y=s.x+dx,s.o.y
-            for col,w in(((.07,.07,.09),26),((.30,.44,.60),17)): poly(c,tr(cam,[(x-850,y-318),(x-770,y-262),(x-640,y-205),(x-540,y-219),(x+290,y-395)]),w*cam[0,0],col,a)
-            fill(c,tr(cam,[(x-640,y-215),(x-560,y-205),(x-500,y-8),(x-560,y+22),(x-640,y-20)]),(.07,.07,.09),a);fill(c,tr(cam,[(x-628,y-203),(x-570,y-196),(x-514,y-12),(x-560,y+8),(x-628,y-26)]),(.42,.44,.46),a)
+            I=(.07,.07,.09);WD=(.30,.44,.60);IR=(.46,.47,.49);Q=lambda P:tr(cam,[(x+p,y+q) for p,q in P])
+            fill(c,Q([(-1500,14),(-1000,2),(-560,6),(-430,16),(-560,30),(-1000,34),(-1500,30)]),(.22,.34,.46),.75*a)      # the furrow behind the share
+            for P,z in(([(-868,-326),(-770,-262),(-640,-205),(-540,-219),(196,-374)],0),([(-640,-205),(-600,-100),(-580,-8)],6)):
+                for col,w in((I,28+z),(WD,18+z)): poly(c,Q(P),w*cam[0,0],col,a)
+            for g_,col in((0,I),(7,WD)): fill(c,Q([(-700+g_,-26+g_),(-520-g_,-34+g_),(-500-g_,14-g_),(-690+g_,18-g_)]),col,a)
+            for g_,col in((0,I),(7,IR)): fill(c,Q([(-560+g_,-50+g_*1.6),(-420-g_*2.4,14-g_),(-560+g_,20-g_)]),col,a)
+            for g_,col in((0,I),(6,(.24,.33,.44))): fill(c,Q([(176+g_,-440+g_),(214-g_,-436+g_),(226-g_,-318-g_),(186+g_,-314-g_)]),col,a)      # yoke at the neck
+            r=rng('clod')
+            for i in range(9): u=(f/15+i/9)%1;p,q=-430+r.uniform(-60,30)-150*u,10-r.uniform(40,95)*np.sin(np.pi*u);z=r.uniform(7,15);fill(c,Q([(p+z*np.cos(e),q+z*.8*np.sin(e)) for e in np.linspace(0,5.6,7)]),(.18,.29,.40),a*min(1,4*(1-u)))
         s.m.draw(c,f,cam)
 def ctrun(kind='gallop'): return _ctr(kind)
 @functools.lru_cache(3)
