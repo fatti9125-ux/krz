@@ -53,7 +53,7 @@ class Rig:
         x0,y0,W0=box;s.k=k;h,w=a.shape[:2];s.pad=P=int(max(h,w)*pad);b=np.zeros((h+2*P,w+2*P,4),np.float32);b[P:P+h,P:P+w]=a
         if not premult: b[...,:3]*=b[...,3:]
         s.b=b;s.L=[]
-        for o in J[k]:
+        for o in J.get(k,()):
             T=lambda q:np.array([q[0]*W0/10-x0+P,q[1]*raw_h/10-y0+P]);pv=T(o['p']);Q=np.array([T(q) for q in o['poly']]);R=np.hypot(*(Q-pv).T).max()+6;x1,y1=np.maximum((pv-R).astype(int),0);x2,y2=np.minimum((pv+R).astype(int)+1,(b.shape[1],b.shape[0]))
             if x2-x1<8 or y2-y1<8: continue
             m=np.zeros((y2-y1,x2-x1),np.uint8);cv2.fillPoly(m,[np.round((Q-(x1,y1))*16).astype(np.int32)],255,cv2.LINE_AA,4);m=cv2.GaussianBlur(m,(0,0),1.1).astype(np.float32)/255;yy,xx=np.mgrid[y1:y2,x1:x2].astype(np.float32);dx,dy=xx-pv[0],yy-pv[1];rho=np.hypot(dx,dy);r0,r1=np.array(o['r'])*W0/10;wt=np.clip((rho-r0)/(r1-r0),0,1);wt=(wt*wt*(3-2*wt)).astype(np.float32);hole=m*np.clip((wt-.12)/.25,0,1);fl=None

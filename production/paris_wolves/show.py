@@ -46,6 +46,7 @@ def fit(k,y,w,kind='ink',a=None):
     return min(w,(y+475)/r) if kind=='ink' and y>0 else w
 # second drawn pose (k_b): seconds after the drawing is finished, how long it is held, how long until it comes again (None = it stays)
 POSE2=dict(burgund=(1.3,2.2,1.6),churchman=(.5,1.9,.9),farmer=(1.6,1.5,2.0),vintner=(1.2,2.4,1.6),washer=(1.0,1.6,1.4),shepherd=(1.6,3.0,1.6),shepold=(.7,1.6,1.),shepboy=(.9,2.0,1.2),chartier=(3.6,9,None),hungry=(.6,9,None),mirror=(2.2,2.6,1.),plaguedoor=(.5,1.2,.7),burial=(.9,9,None),bed=(1.2,9,None),scribefear=(.95,9,None),hear=(.6,9,None),freeze=(.4,9,None),armagnac=(1.7,2.0,1.4))
+SAMEHEAD={'vintner'}                                       # second poses whose head is drawn exactly as in the first: keep turning and blinking
 class Pic(Sprite):
     """A drawing that is painted in, then lives: breathing, joints that move (puppet.py), blinking on its own clock, optional travel and action."""
     def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,free=False,**kw):
@@ -70,8 +71,8 @@ class Pic(Sprite):
                 sy=1+(.022*np.exp(-z/2.6)*np.cos(z*1.05) if z<14 else 0)-(.014*(4-y_)/4 if 0<y_<4 else 0);T2=np.array([[1,0,0],[0,sy,s.y*(1-sy)],[0,0,1.]])
                 if on:
                     kb=s.key+'_b'
-                    if s.rb is None: s.bb=art(kb,box=True);s.q2=s.bx[2]/s.bb[2];s.rb=puppet.Rig(kb,art(kb),s.bb,load(kb).shape[0],premult=False)
-                    p=s.rb.frame(max(0,v),seed=s.bt);k=s.w/s.aw;A=cam@s.matrix(f)@T2@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]])@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(s.bb[0]*s.q2-s.bx[0],s.bb[1]*s.q2-s.bx[1])@np.diag([s.q2,s.q2,1.])@mv(-s.rb.pad,-s.rb.pad);put(c,p,A);return
+                    if s.rb is None: s.bb=art(kb,box=True);s.q2=s.bx[2]/s.bb[2];kb in puppet.J or (s.key in SAMEHEAD and puppet.J.__setitem__(kb,puppet.J[s.key][:1]));s.rb=puppet.Rig(kb,art(kb),s.bb,load(kb).shape[0],premult=False)
+                    p=s.rb.frame(max(0,v),seed=s.bt,eyes=[(x-s.bb[0],y-s.bb[1],p_) for j_,(x,y,p_) in enumerate(blink.patches(s.key)) if blink.shut(s.bt+str(j_),f)] if s.key in SAMEHEAD and s.eyes else ());k=s.w/s.aw;A=cam@s.matrix(f)@T2@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]])@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(s.bb[0]*s.q2-s.bx[0],s.bb[1]*s.q2-s.bx[1])@np.diag([s.q2,s.q2,1.])@mv(-s.rb.pad,-s.rb.pad);put(c,p,A);return
                 cam=cam@T2
             if s.rg is None: s.rg=puppet.Rig(s.key,art(s.key),s.bx,load(s.key).shape[0],premult=False)
             E=[(x-s.bx[0],y-s.bx[1],p) for j,(x,y,p) in enumerate(blink.patches(s.key)) if s.eyes and blink.shut(s.bt+str(j),f)];p=s.rg.frame((f-s.t_on)/24,[(q-s.t_on)/24 for q in s.cues],seed=s.bt,eyes=E);k=s.w/s.aw;A=cam@s.matrix(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]])@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(-s.rg.pad,-s.rg.pad);put(c,p,A);return

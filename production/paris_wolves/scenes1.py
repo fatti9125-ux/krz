@@ -8,6 +8,12 @@ class Rider(Cyc):
 P=Pic
 def G(n,x,y,w,cols,dy): return [(x+(i%cols-(min(cols,n)-1)/2)*w,y+(i//cols)*dy) for i in range(n)]
 def fr(*t): return [F(q) for q in t]
+class Feather:
+    """The quill he lets go of: it drops, sways from side to side and settles on the floor."""
+    def __init__(s,a,b,w,t0,t1): s.a,s.b,s.t0,s.t1=np.array(a,float),np.array(b,float),F(t0),F(t1);s.o=tuple(show.O);s.sfx=[];s.p=pm(art('quillfall','ink'));s.k=w/s.p.shape[1]
+    def draw(s,c,f,cam):
+        if f<s.t0: return
+        u=min(1,(f-s.t0)/(s.t1-s.t0));g=1-u;q=np.sin(u*9.4);x,y=s.a+(s.b-s.a)*np.array([u,u**1.25]);x+=q*110*g*min(1,u*5);y-=abs(np.cos(u*9.4))*26*g*min(1,u*5);th=.15+.75*q*g+.95*u*u;h,w=s.p.shape[:2];put(c,s.p,cam@mv(x+s.o[0],y+s.o[1])@rot(th,0,0)@np.diag([s.k,s.k,1.])@mv(-w/2,-h/2))
 class Scribe(Pic):
     """Chronicler at his desk: the forearm, hand and quill travel along the line, hop back and start the next one."""
     PG=((.205,.55),(.30,.545),(.335,.565),(.40,.545),(.445,.535),(.425,.435),(.445,.435),(.49,.485),(.512,.545),(.555,.562),(.565,.612),(.535,.632),(.44,.638),(.39,.640),(.355,.648),(.29,.664),(.20,.672),(.17,.61))
@@ -225,7 +231,7 @@ def _(): return [Full('grass',377.4),Birds(378.3,382.5,10,at=(330,240),spread=(6
 @scene(381.3,[('sheep',382.8,.5),('howls',384.0,.5),('pack',384.6,.8),('snarl',385.4,.4)],cam=(0,0,1.0,0,0,1.02),go=(1,0))
 def _(): return [BG('#BFA0B8','#EADAE4',t=381.3,w=2500),P('flockbaffled',420,270,720,381.7,act=nod(385.4,386.6,amp=.03)),MG(Stroke([(-800,150),(-480,20),(-120,80)],F(382.6),14,18,INKC,head=True),*Cross(-420,60,120,F(384.0),22))]+[Cyc('rg',x,y,w,t,388.4,1,phase=p) for x,y,w,t,p in((-1150,510,700,384.5,0),(-1350,545,800,385.1,.35),(-1250,525,740,386.2,.7))]
 @scene(387.7,[('quill',388.6,.35),('gasp',389.8,.6)],go=(1,-1))
-def _(): return [BG('#4B3A4E','#9C829C',t=387.7),P('scribefear',0,540,900,388.0,act=nod(389.8,amp=-.04)),MG(Glow(-420,120,420,F(388.2),amp=.25))]
+def _(): return [BG('#4B3A4E','#9C829C',t=387.7),P('scribefear',0,540,900,388.0,act=nod(389.8,amp=-.04)),MG(Glow(-420,120,420,F(388.2),amp=.25)),Feather(spot('scribefear',0,540,900,.27,.14),(-330,505),150,389.95,391.35)]
 @scene(391.6,[('quill',392.4,.4),('quill',395.2,.4),('snarl',399.2,.6),('sheep',401.4,.45)],cam=(0,0,1.0,0,0,1.05),go=(1,0))
 def _():
     c_=(.16,.12,.20);e=None
