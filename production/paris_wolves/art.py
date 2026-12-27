@@ -103,7 +103,7 @@ P2=dict(burgund="he angrily raises his right fist beside his face, the other han
  vintner="she holds up one bunch of purple grapes in her raised right hand at shoulder height",
  washer="she lifts one wet white cloth high up in her raised right hand, the other arm still holds the wooden tub on her hip",
  shepherd="he stretches his right-side free arm straight out sideways and points into the distance with his index finger, his other hand keeps holding the tall wooden crook; exactly two arms, two hands",
- shepold="he raises one arm and points to the side with a stretched finger, the other hand stays the same",
+ shepold="his hand keeps holding the tall wooden crook standing on the ground exactly as before, he raises his other arm, the one without the crook, and points to the side with a stretched finger",
  shepboy="he raises one hand and waves with open fingers, the other hand stays the same",
  chartier="he lets the paper hang from one hand and holds the other hand against his forehead in horror",
  hungry="the old one now has empty hands folded together, the boy holds the loaf of bread with both hands in front of his mouth and bites into it, the girl presses both hands on her hungry belly; nobody touches anybody, every person has exactly two arms",
