@@ -46,7 +46,7 @@ def fit(k,y,w,kind='ink',a=None):
     return min(w,(y+475)/r) if kind=='ink' and y>0 else w
 # second drawn pose (k_b): seconds after the drawing is finished, how long it is held, how long until it comes again (None = it stays)
 POSE2=dict(burgund=(1.3,2.2,1.6),churchman=(.5,1.9,.9),farmer=(1.6,1.5,2.0),vintner=(1.2,2.4,1.6),washer=(1.0,1.6,1.4),shepherd=(1.6,3.0,1.6),shepold=(.7,1.6,1.),shepboy=(.9,2.0,1.2),chartier=(3.6,9,None),hungry=(.6,9,None),mirror=(2.2,2.6,1.),plaguedoor=(.5,1.2,.7),burial=(.9,9,None),bed=(1.2,9,None),scribefear=(.95,9,None),hear=(.6,9,None),freeze=(.7,9,None),armagnac=(1.7,2.0,1.4))
-SAMEHEAD={'vintner','plaguedoor','shepboy','freeze'}                                       # second poses whose head is drawn exactly as in the first: keep turning and blinking
+SAMEHEAD={'vintner','plaguedoor','shepold','shepherd','shepboy','freeze'}                                       # second poses whose head is drawn exactly as in the first: keep turning and blinking
 class Pic(Sprite):
     """A drawing that is painted in, then lives: breathing, joints that move (puppet.py), blinking on its own clock, optional travel and action."""
     def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,free=False,**kw):
