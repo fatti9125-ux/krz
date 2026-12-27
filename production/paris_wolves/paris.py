@@ -6,6 +6,7 @@ from fx import *
 from film import ov,flipx,pm,tint
 import fx,film,blink,wolfrig,puppet
 import mg
+from birds import Birds,CROW,DUSK,WHITE
 N=1500;Pp=paper('paris',(.885,.945,.975))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
 mv=lambda x,y:np.array([[1,0,x],[0,1,y],[0,0,1.]])
@@ -37,12 +38,37 @@ def alive(s,key=None,amp=1.):
         if n not in R: R[n]=puppet.Rig(key,s.then[n][1][0],(0,0,w),h)
         E=[(x,y,p) for j,(x,y,p) in enumerate(blink.patches(key)) if blink.shut(s.name+str(j),f)];p=R[n].frame((f-s.t1-2)/24,[(q-s.t1-2)/24 for q in CUES.get(s.name,())],seed=s.name,eyes=E);k=s.w/w;put(c,p,cam@m(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*h*k],[0,0,1.]])@mv(-R[n].pad,-R[n].pad))
     s.draw=draw
+# stone throwers: drawings of the wind-up, the release and the follow-through; (picture, x and y of the feet, body scale, x and y of the hand)
+THROW=dict(woman=dict(t=(1078,1106),k=('w0','w1','w2')),boy=dict(t=(1088,1114),k=('b0','b1','b1')))
+HAND={}
+def thrower(s):
+    """After the figure is painted it really throws: weight back, arm whips over, stone leaves the hand, arm swings through, next stone."""
+    K=THROW[s.name];base=s.draw;I=[];x0,y0,h0=s.x,s.y,None
+    for k in K['k']:
+        a=ink(k);A=a[...,3]>.5;ys=np.nonzero(A.max(1))[0];h=ys[-1]+1;fx_=np.nonzero(A[int(h*.94):h].max(0))[0];I.append((pm(a[:h+1]),(fx_[0]+fx_[-1])/2,h))
+    # one scale for all poses: taken from the body below the raised arm
+    H=THROW_H[s.name]
+    def draw(c,f,cam):
+        if f<s.t1+1: return base(c,f,cam)
+        if s.end and f>=s.end: return
+        n=0;lean=0.;sq=0.
+        for t in K['t']:
+            a=f-t
+            if a<-16: continue
+            if a<-1: lean=-.055*ramp(a,-14,-3);n=0;sq=-.018*ramp(a,-14,-3)
+            elif a<2: n=1;lean=.02;sq=.016
+            elif a<17: n=2;lean=.045*np.exp(-(a-2)/5.)*np.cos((a-2)*.55);sq=-.02*np.exp(-(a-2)/3.5)
+            else: n=0;lean=-.02*np.exp(-(a-17)/4.);sq=.02*np.exp(-(a-17)/2.5)*np.cos((a-17)*.9)
+        p,cx,h=I[n];k=H*THROW_K[K['k'][n]]/h;by=1+sq+.004*np.sin(f/10+x0);L=np.array([[1,-lean,lean*y0],[0,by,y0*(1-by)],[0,0,1.]])
+        put(c,p,cam@L@np.array([[k,0,x0-cx*k],[0,k,y0-h*k],[0,0,1.]]))
+    s.draw=draw
+THROW_H=dict(woman=1150.,boy=800.);THROW_K=dict(w0=1.,w1=1.,w2=1.,b0=1.,b1=1.)
 CUES=dict(woman=(1078,1092,1106),boy=(1086,1098))
 @functools.lru_cache(4)
 def gait(kind):
     from show import cycle
     return cycle(kind)[0]
-LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.2),snap=('snap',1.),gossip=('gossip',1.),woman=('woman',.6),boy=('boy2',.6),ringL=(None,1.),ringR=(None,1.))
+LIVE=dict(crowd=('crowd',.35),slip=('slip',.6),pack=('pack',1.2),snap=('snap',1.),gossip=('gossip',1.),ringL=(None,1.),ringR=(None,1.))
 # ---------------------------------------------------------------- forty candles
 CN=[(x,y,s) for r,(y,s) in enumerate(((330,.62),(500,.76),(700,.92),(930,1.10))) for x in [ (i-4.5)*150*s+(18 if r%2 else -18) for i in range(10)]]
 assert len(CN)==40
@@ -222,7 +248,16 @@ def mark(c,cam,f):
     if f<556: return
     u=min(1,(f-555)/13);q=np.linspace(-2.2,-2.2+6.7*u,60);P=np.stack([STUMP[0]+STUMP[2]*np.cos(q)*(1+.05*np.sin(q*1.5)),STUMP[1]+STUMP[2]*.86*np.sin(q)],1);T=(cam[:2,:2]@P.T).T+cam[:2,2]
     for i in range(len(T)-1): poly(c,T[i:i+2],(9+7*np.sin(i/59*np.pi))*cam[0,0],(.12,.10,.84),1)
-STUMP=(9436,706,128)
+STUMP=(9514,780,138)
+FLOCKS=None
+def flocks(c,cam,f):
+    """Birds over the opening: they follow the camera's own path, so each flock is laid out around where the camera looks at that moment."""
+    global FLOCKS
+    if FLOCKS is None:
+        FLOCKS=[]
+        for t0,t1,n,y,d,z,col,ink_ in((3,120,8,-350,1,20,CROW,None),(150,262,6,-395,-1,17,DUSK,None),(330,440,7,-370,1,17,CROW,None),(700,770,6,-330,-1,18,CROW,None),(990,1075,8,-400,1,18,CROW,None)):
+            q=np.linalg.inv(CAM.at((t0+t1)//2));k=q[0,0];o=q@np.array([W/2,H/2,1.]);b=Birds(t0/24,t1/24,n,y*k,d,z*k,col,ink_,x=-820*k*d,spread=(420*k,110*k),org=(o[0],o[1]));FLOCKS.append(b)
+    for b in FLOCKS: b.draw(c,f,cam)
 def scene(f,cam):
     c=lay_paper(Pp,cam).copy()
     for s in WORLD:
@@ -241,6 +276,7 @@ def scene(f,cam):
         if s.name=='fall4': flakes(c,cam,f,TX-1200,TX+1300,'tw',.35)
         if s.name=='boy': stones(c,cam,f)
         if s.name=='snap': spray(c,cam,f)
+    flocks(c,cam,f)
     if 868<f<950: FORTY.draw(c,f,cam,(0.,0.))
     ribbon(c,cam,f,'1450',2700,60,430,112,1e6,(38,110,176),(20,66,118),(250,246,236))
     ribbon(c,cam,f,'COURTAUD',12500,1050,700,704,1e6,(240,168,24),(170,104,12))
@@ -252,6 +288,7 @@ def setup():
     CB=candles();RING=Ring();SL=[pm(sil(k,tint=(.05,.03,.03))) for k in('slinkA','slinkC')];WORLD=world();PH=phone()
     for s in WORLD:
         if s.name in LIVE: alive(s,*LIVE[s.name])
+        if s.name in THROW and all(os.path.exists(f'{fx.RAW}/{k}.png') for k in THROW[s.name]['k']): thrower(s)
 # ---------------------------------------------------------------- 17 the phone
 def phone():
     a=ink('phone',gap=5);h,w=a.shape[:2];i=load('phone');m=(i.min(2)>.90).astype(np.uint8);n,l,st,ce=cv2.connectedComponentsWithStats(m,connectivity=4)

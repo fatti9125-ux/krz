@@ -61,11 +61,11 @@ def pose(ph,gait='gallop',jaw=0.,tail=1.):
         else:
             t=.42+.75*min(q,1.25);up=np.array([-np.sin(t),-np.cos(t)]);hk=toe+up*27;a=j+Fh@np.array([2.,4.]);kn,hk=ik(a,hk,36,37,-1);toe=hk-up*27
             legs.append((far,fr,limb([j+Fh@np.array([-1.,-3.]),a+(kn-a)*.45,kn,(kn+hk)/2,hk,(hk+toe)/2,toe+np.array([0,-3])],[13,19,13.5,7.4,5.2,4.6,4.6]),paw(toe,min(q,1.2)*.9)));toes.append((toe,min(q,1.2)*.9))
-    r=hip+Fh@np.array([-12.,-6.]);sw=np.sin(w*(ph-.2));a0=rad(172 if gl else 163 if tail>1.5 else 128)+rad(9)*sw;T=[r]
+    r=hip+Fh@np.array([-12.,-6.]);sw=np.sin(w*(ph-.2));a0=rad(172 if gl else 163 if tail>1.5 else 148)+rad(9)*sw;T=[r]
     for i in range(4): T.append(T[-1]+15*np.array([np.cos(a0),np.sin(a0)]));a0+=rad(-7 if gl else -9)+rad(8)*np.sin(w*(ph-.2)-i*.7)
     tl=limb(T,[5,8.5,10,7.5,1.2]) if tail>.5 else limb([r,r+(T[1]-r)*.75],[6,4])
     jw=H[[8,9,10]] ;hd=lambda P:hp+(np.asarray(P,float)@Fd.T)
-    return dict(sk=sk,hp=hp,toes=toes,rig=(hip,sho,Fh,Fs),tor=tor,head=hd(H),ear=hd(EAR),ear2=hd(np.array(EAR,float)+(-6,1)),eye=hd([(18.5,-3.5)])[0],eyed=Fd,nose=hd([(42,2.5)])[0],mouth=hd([(41,8),(32,7.5),(23,7),(17,4.5)]),brow=hd([(13,-7),(19,-6.5),(24,-3)]),legs=legs,tail=tl,cheek=hd([(4,16),(0,4),(-2,-6)]))
+    return dict(td=0 if gl else 20,sk=sk,hp=hp,toes=toes,rig=(hip,sho,Fh,Fs),tor=tor,head=hd(H),ear=hd(EAR),ear2=hd(np.array(EAR,float)+(-6,1)),eye=hd([(18.5,-3.5)])[0],eyed=Fd,nose=hd([(42,2.5)])[0],mouth=hd([(41,8),(32,7.5),(23,7),(17,4.5)]),brow=hd([(13,-7),(19,-6.5),(24,-3)]),legs=legs,tail=tl,cheek=hd([(4,16),(0,4),(-2,-6)]))
 def _m(P,wd=0):
     if isinstance(P,tuple):                                  # limb: union of discs and quads, never self-cancelling
         C,w=P;m=np.zeros((HH,WW),np.uint8);X=C*S+ORG

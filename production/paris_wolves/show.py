@@ -7,6 +7,7 @@ from mg import *
 from film import flipx,pm
 import wolfrig,manrig,skin
 import blink,puppet
+from birds import Birds,CROW,DUSK,WHITE
 WORDS=json.load(open(f'{D}/vo/words.json'))
 F=lambda t:int(round(t*24))
 rot=lambda a,x,y:np.array([[np.cos(a),-np.sin(a),x-x*np.cos(a)+y*np.sin(a)],[np.sin(a),np.cos(a),y-x*np.sin(a)-y*np.cos(a)],[0,0,1.]])
@@ -43,6 +44,8 @@ def fit(k,y,w,kind='ink',a=None):
     """Width that keeps a standing drawing inside the picture; a negative width asks for a height."""
     a=art(k,kind) if a is None else a;r=a.shape[0]/a.shape[1];w=-w/r if w<0 else w
     return min(w,(y+475)/r) if kind=='ink' and y>0 else w
+# second drawn pose (k_b): seconds after the drawing is finished, how long it is held, how long until it comes again (None = it stays)
+POSE2=dict(burgund=(1.3,2.2,1.6),churchman=(.5,1.9,.9),farmer=(1.6,1.5,2.0),vintner=(1.2,2.4,1.6),washer=(1.0,1.6,1.4),shepherd=(1.6,3.0,1.6),shepold=(.7,1.6,1.),shepboy=(.9,2.0,1.2),chartier=(3.6,9,None),hungry=(.6,9,None),mirror=(2.2,2.6,1.),plaguedoor=(.5,1.2,.7),burial=(.9,9,None),bed=(1.2,9,None),scribefear=(.95,9,None),hear=(.6,9,None),freeze=(.4,9,None),armagnac=(1.7,2.0,1.4))
 class Pic(Sprite):
     """A drawing that is painted in, then lives: breathing, joints that move (puppet.py), blinking on its own clock, optional travel and action."""
     def __init__(s,k,x,y,w,t,dur=.85,flip=False,kind='ink',cut=(),live=1.,move=(),act=None,fade=None,tint=(.08,.05,.07),until=None,blink_on=True,anchor=(.5,1.),then=(),quiet=False,op=1.,free=False,**kw):
@@ -50,7 +53,7 @@ class Pic(Sprite):
         fl=(lambda q:q[:,::-1]) if flip else (lambda q:q)
         kw.setdefault('seeds',4);super().__init__(k+str(t),fl(a),O[0]+x,O[1]+y,w,f0,f0+int(dur*24)+4,anchor=anchor,end=F(until) if until else None,then=[(F(tt),fl(art(kk,kind,cut,tint,fade))) for tt,kk in then],**kw)
         s.sfx=[] if quiet else [('brush',t-.12,.10)];s.fl=flip;s.eyes=blink_on and kind=='ink' and k in blink.EYES and os.path.exists(f'{fx.RAW}/{k}.png');s.bt=k+str(t);s.t_on=f0+int(dur*24)+4
-        s.rg=None;s.jt=kind=='ink' and k in puppet.J and not then and os.path.exists(f'{fx.RAW}/{k}.png');s.cues=[t_*24 for t_ in getattr(act,'cues',())]
+        s.rg=None;s.jt=kind=='ink' and k in puppet.J and not then and os.path.exists(f'{fx.RAW}/{k}.png');s.cues=[t_*24 for t_ in getattr(act,'cues',())];s.p2=POSE2.get(k) if s.jt and os.path.exists(f'{fx.RAW}/{k}_b.png') else None;s.rb=None
         if s.eyes or s.jt: s.bx=art(k,kind,cut,tint,fade,box=True);s.aw=a.shape[1];s.ah=a.shape[0]
     def matrix(s,f):
         A=np.eye(3)
@@ -62,6 +65,14 @@ class Pic(Sprite):
     def draw(s,c,f,cam):
         s.fx=s.matrix
         if s.jt and f>=s.t_on and not (s.end and f>=s.end) and not STUB:
+            if s.p2:                                        # change of pose: a small wind-up, the new drawing, a short settle
+                d0,ho,gap=s.p2;t=(f-s.t_on)/24-d0;n=ho+(gap or 1e6);v=t%n if t>=0 else t;on=t>=0 and (gap is None or v<ho);z=(v if on else v-ho if t>=0 else 99)*24;y_=(-v if t<0 else (ho-v if on and gap else n-v if gap else 99))*24
+                sy=1+(.022*np.exp(-z/2.6)*np.cos(z*1.05) if z<14 else 0)-(.014*(4-y_)/4 if 0<y_<4 else 0);T2=np.array([[1,0,0],[0,sy,s.y*(1-sy)],[0,0,1.]])
+                if on:
+                    kb=s.key+'_b'
+                    if s.rb is None: s.bb=art(kb,box=True);s.q2=s.bx[2]/s.bb[2];s.rb=puppet.Rig(kb,art(kb),s.bb,load(kb).shape[0],premult=False)
+                    p=s.rb.frame(max(0,v),seed=s.bt);k=s.w/s.aw;A=cam@s.matrix(f)@T2@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]])@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(s.bb[0]*s.q2-s.bx[0],s.bb[1]*s.q2-s.bx[1])@np.diag([s.q2,s.q2,1.])@mv(-s.rb.pad,-s.rb.pad);put(c,p,A);return
+                cam=cam@T2
             if s.rg is None: s.rg=puppet.Rig(s.key,art(s.key),s.bx,load(s.key).shape[0],premult=False)
             E=[(x-s.bx[0],y-s.bx[1],p) for j,(x,y,p) in enumerate(blink.patches(s.key)) if s.eyes and blink.shut(s.bt+str(j),f)];p=s.rg.frame((f-s.t_on)/24,[(q-s.t_on)/24 for q in s.cues],seed=s.bt,eyes=E);k=s.w/s.aw;A=cam@s.matrix(f)@np.array([[k,0,s.x-s.anchor[0]*s.w],[0,k,s.y-s.anchor[1]*s.ah*k],[0,0,1.]])@(np.array([[-1,0,s.aw],[0,1,0],[0,0,1.]]) if s.fl else np.eye(3))@mv(-s.rg.pad,-s.rg.pad);put(c,p,A);return
         super().draw(c,f,cam)
@@ -74,18 +85,29 @@ def spot(k,x,y,w,u,v,flip=False,kind='ink'):
     a=art(k,kind);w=fit(k,y,w,kind,a);x0,y0,W0=art(k,kind,box=True);i=load(k);h0,w0=i.shape[:2];q=w/a.shape[1];X=(u*w0-x0)*q
     return x-w/2+(w-X if flip else X),y-a.shape[0]*q+(v*h0-y0)*q
 class Pen:
-    """A hand whose nib really follows a Script: it writes the line, lifts and glides back for the next one. The sleeve runs on out of frame."""
-    def __init__(s,k,sc,w,nib,cuff,t0,t1):
-        s.t0,s.t1=F(t0),F(t1);s.o=tuple(O);s.a,s.b,s.w,s.sfx=sc,art(k,'ink'),w,[];x0,y0,_=art(k,'ink',box=True);s.b=s.b*cv2.GaussianBlur(cv2.dilate((s.b[...,3]>.3).astype(np.float32),np.ones((3,3))),(0,0),.7)[...,None];h,W0=load(k).shape[:2];q=w/s.b.shape[1];s.q=q
-        s.n=((nib[0]*W0-x0)*q,(nib[1]*h-y0)*q);s.c=[((u*W0-x0)*q-3,(v*h-y0)*q) for u,v in cuff];s.p=[]
-        for f in range(s.t0-20,s.t1+40):
-            u=np.clip((f-sc.on)/(sc.end-sc.on),0,.9999)*len(sc.L);i=int(u);P=sc.L[i];m=min(int(len(P)*(u-i)),len(P)-1);s.p.append(P[m])
-        s.p=np.array(s.p,float);d=np.arange(-7,8);g=np.exp(-d*d/8.);g/=g.sum();s.p=np.stack([np.convolve(np.pad(s.p[:,j],7,'edge'),g,'valid') for j in(0,1)],1)
+    """A writing arm: the nib follows the Script letter by letter, the fingers push the quill, the wrist bends and the forearm turns about an elbow outside the picture."""
+    def __init__(s,k,sc,w,t0,t1,nib,wrist,elbow,knuckle,arm=1.,ext=0.):
+        s.t0,s.t1=F(t0),F(t1);s.o=tuple(O);s.sfx=[];a=art(k,'ink');x0,y0,W0=art(k,'ink',box=True);h0=load(k).shape[0];s.q=w/a.shape[1];Z=lambda p:np.array([p[0]*W0-x0,p[1]*h0-y0]);s.n,s.wr,s.el,s.kn=Z(nib),Z(wrist),Z(elbow),Z(knuckle);P=s.P=60;a=pm(a);e_=int(a.shape[1]*ext);a=np.concatenate([a[:,:-3],a[:,-4-e_:-3][:,::-1]],1) if ext else a;R=int(a.shape[1]*arm)
+        s.a=np.zeros((a.shape[0]+2*P+520,R+2*P,4),np.float32);s.a[P:P+a.shape[0],P:P+min(R,a.shape[1])]=a[:,:R]
+        for v in(s.n,s.wr,s.el,s.kn): v+=P
+        T=[];Y=[]
+        for f in range(s.t0-24,s.t1+60):
+            u=np.clip((f-sc.on)/(sc.end-sc.on),0,.99999)*len(sc.L);i=int(u);L=sc.L[i];T.append(L[min(int(len(L)*(u-i)),len(L)-1)]);Y.append(np.median(L[:,1]))
+        s.p=np.array(T,float);d=np.arange(-2,3);g=np.exp(-d*d/2.);g/=g.sum();s.p=np.stack([np.convolve(np.pad(s.p[:,j],2,'edge'),g,'valid') for j in(0,1)],1);d=np.arange(-9,10);g=np.exp(-d*d/30.);g/=g.sum();b=np.stack([s.p[:,0],np.array(Y)],1);s.m=np.stack([np.convolve(np.pad(b[:,j],9,'edge'),g,'valid') for j in(0,1)],1)
     def draw(s,c,f,cam):
-        if not s.t0<=f<s.t1+30: return
-        x,y=s.p[min(f-s.t0+20,len(s.p)-1)];e=1-ramp(f,s.t0,s.t0+14);x+=e*1500+s.o[0]-s.n[0];y+=e*500+s.o[1]-s.n[1];(ax,ay),(bx,by)=s.c
-        Q=np.array([(ax,ay),(ax+1500,ay+560),(bx+1500,by+1000),(bx,by)])+(x,y);Z=np.int32(np.round((np.c_[Q,np.ones(4)]@cam.T)[:,:2]*16));cv2.fillPoly(c,[Z],(.035,.03,.04,1.)[:c.shape[2]],cv2.LINE_AA,4)
-        put(c,s.b,cam@np.array([[s.q,0,x],[0,s.q,y],[0,0,1.]]))
+        if not s.t0<=f<s.t1+40: return
+        i=min(f-s.t0+24,len(s.p)-1);tip,rest=s.p[i],s.m[i];e=1-ramp(f,s.t0,s.t0+13);far=np.hypot(*(tip-rest));lift=min(1,max(0,far-60)/140)*26;o=np.array(s.o);tip=tip+o+(e*900,e*420-lift);rest=rest+o+(e*900,e*420-lift)
+        q=s.q;E=o+s.Eh
+        # forearm: from the elbow towards the hand's resting place; hand: nib exactly on the letter
+        v0=(s.wr-s.el);w0=rest+(s.wr-s.n)*q;v1=w0-(E+(e*900,e*420));a1=np.clip(np.arctan2(v1[1],v1[0])-np.arctan2(v0[1],v0[0]),-.6,.6);a1=(a1+np.pi)%(2*np.pi)-np.pi;a2=a1*.45+np.clip((tip-rest)[1]/900.,-.08,.08)-np.clip((tip-rest)[0]/1500.,-.05,.05)+((.030*np.sin(f*1.25)+.018*np.sin(f*2.3)) if e<.05 and lift<4 else 0.)   # the hand rocks on the nib
+        Rm=lambda t:np.array([[np.cos(t),-np.sin(t)],[np.sin(t),np.cos(t)]])
+        wp=tip+Rm(a2)@((s.wr-s.n)*q)                          # wrist in the scene
+        h,w=s.a.shape[:2];ax=v0/np.hypot(*v0)
+        if not hasattr(s,'yx'): yy,xx=np.mgrid[0:h,0:w].astype(np.float32);s.yx=(xx,yy)
+        # one picture, bent smoothly at the wrist: turn = a2 on the hand, a1 on the sleeve
+        T=cam@np.vstack([np.c_[Rm(a2)*q,wp-Rm(a2)@s.wr*q],[0,0,1]]);xx,yy=s.yx;dx,dy=xx-s.wr[0],yy-s.wr[1];al=-(dx*ax[0]+dy*ax[1]);L_=.16*np.hypot(*v0);u=np.clip(al/L_+.5,0,1);u=u*u*(3-2*u);th=(u*(a1-a2)).astype(np.float32);cs,sn=np.cos(th),np.sin(th)
+        X=(cs*dx+sn*dy+s.wr[0]).astype(np.float32);Y=(-sn*dx+cs*dy+s.wr[1]).astype(np.float32);put(c,cv2.remap(s.a,X,Y,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0),T)
+    Eh=np.array([1500.,900.])
 class Page:
     """Draws a motion graphic made for a 1000x1000 square onto a tilted page: corners top-left, top-right, bottom-left."""
     def __init__(s,it,tl,trr,bl): s.i=it;s.A=np.array([[ (trr[0]-tl[0])/1000,(bl[0]-tl[0])/1000,O[0]+tl[0]],[(trr[1]-tl[1])/1000,(bl[1]-tl[1])/1000,O[1]+tl[1]],[0,0,1.]]);s.sfx=[]

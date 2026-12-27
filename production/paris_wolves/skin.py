@@ -110,6 +110,25 @@ def rump(c,D):
     yy,xx=np.mgrid[0:h,0:w];v=np.clip(yy/(6*S),0,1)*np.clip((h-1-yy)/(9*S),0,1)*np.clip((w-1-xx)/(9*S),0,1);t=q[...,3]*(1-v)+m*v
     bad=((q[...,3]<.97)&(t>.02)).astype(np.uint8);bad=cv2.dilate(bad,el(3));f=cv2.inpaint((q[...,:3]/np.maximum(q[...,3:],.05)*255).clip(0,255).astype(np.uint8),bad,5,cv2.INPAINT_TELEA).astype(np.float32)/255
     e=np.clip(t-cv2.erode(t.astype(np.float32),el(int(1.5*S)|1)),0,1);e=cv2.GaussianBlur(e.astype(np.float32),(0,0),.8)*v;f=f*(1-e[...,None]*.95)+np.array((.07,.07,.08),np.float32)*e[...,None]*.95;t=t.astype(np.float32)[...,None];q[...]=np.dstack([f*t,t])
+def stump(c,D):
+    """What is left of Courtaud's tail: a short, blunt, tufted stub growing out of the back line, painted like the body."""
+    hip,_,Fh,_2=D['rig'];a0=np.array(D['tail'][0])[:8];d=a0[-1]-a0[0];d=d/np.hypot(*d);q_=np.deg2rad(-D.get('td',0));d=np.array([d[0]*np.cos(q_)-d[1]*np.sin(q_),d[0]*np.sin(q_)+d[1]*np.cos(q_)]);d=d+np.array([-.55,.12]);d/=np.hypot(*d);nrm=np.array([-d[1],d[0]])
+    C0=hip+Fh@np.array([-8.,-5.]);TIP=33.;yy,xx=np.mgrid[0:c.shape[0],0:WW];U=np.stack([(xx-ORG[0])/S,(yy-PAD[0]-ORG[1])/S],-1)-C0;u=U@d;v=U@nrm;v=v+.0065*u*u                      # nrm points up-left: v>0 is the lower side here
+    if nrm[1]<0: v=-v
+    # outline: thick root, blunt end with four uneven tufts
+    P=np.array([(-6,-10.5),(6,-10),(16,-9.4),(24,-8.6),(29,-7),(33.5,-6.6),(31,-3.6),(36,-1.2),(32,1.4),(34.5,4.8),(29.6,5.2),(28,8.6),(20,9.6),(10,11),(2,12.5),(-6,13)],float)
+    PQ=np.vstack([wr.spl(P[:5],6,False),wr.spl(P[4:12],3,False),wr.spl(P[11:],6,False)]);G=C0+PQ[:,:1]*d+(PQ[:,1:]-.0065*PQ[:,:1]**2)*(nrm if nrm[1]>=0 else -nrm)
+    big=np.zeros(c.shape[:2],np.uint8);pp=px(G)+(0,PAD[0]);cv2.fillPoly(big,[np.round(pp*16).astype(np.int32)],255,cv2.LINE_AA,4);m=big.astype(np.float32)/255
+    ys,xs=np.nonzero(m>.01);R_=(slice(max(ys.min()-8,0),ys.max()+9),slice(max(xs.min()-8,0),xs.max()+9));m,u,v=m[R_],u[R_],v[R_]
+    q=c[R_];x,y=px(hip+Fh@np.array([4.,2.]))+(0,PAD[0]);z=c[int(y)-14:int(y)+14,int(x)-14:int(x)+14];base=np.median((z[...,:3]/np.maximum(z[...,3:],.05)).reshape(-1,3),0)
+    n=cv2.resize(np.random.default_rng(5).random((7,9)).astype(np.float32),(m.shape[1],m.shape[0]),interpolation=cv2.INTER_CUBIC);col=np.ones(m.shape+(3,),np.float32)*base*(1.03+.10*(n-.5))[...,None]
+    edge=v+1.2*np.sin(u*.55);col*=np.where(edge>3.5,.78,1.)[...,None];col*=np.where((edge<-5.)&(u<27),.90,1.)[...,None]      # wash: darker back, one shadow plane below
+    li=np.zeros_like(m)
+    for q0,q1,vv,sl in((8,14,-6,.16),(14,21,-3.5,.18),(19,26,-6.2,.10),(10,17,.6,.2),(20,27,1.4,.12),(13,19,5.6,.16),(23,29,-1.6,.05),(22,27,5.2,.1)):
+        t=np.clip((u-q0)/(q1-q0),0,1);li=np.maximum(li,np.clip((.62*(1-t*.75)-abs(v-vv-sl*(u-q0)))*S*.9+.5,0,1)*((u>q0)&(u<q1)))
+    col*=(1-.85*li)[...,None]
+    e=np.clip(m-cv2.erode(m,el(int(1.1*S)|1)),0,1);col=col*(1-e[...,None]*.94)+np.array((.06,.06,.07),np.float32)*e[...,None]*.94
+    w=m*np.clip((u+3.+1.5*np.sin(v*.9))/6,0,1);w=w[...,None];q[...]=q*(1-w)+np.dstack([col,np.ones(m.shape,np.float32)])*w
 def draw(D,tail=True,far=.62,rib=False,sc=False,mouth=False):
     """The painted wolf in the pose D (a wolfrig pose)."""
     Z=parts();c=np.zeros((HH+PAD[0],WW,4),np.float32)
@@ -124,6 +143,7 @@ def draw(D,tail=True,far=.62,rib=False,sc=False,mouth=False):
     tx,o0,F0=head(mouth,sc);M=D['eyed']@F0.T;t=px(D['hp'])-M@(px(o0)+(0,tx.shape[0]-HH))+(0,PAD[0]);over(c,cv2.warpAffine(tx,np.c_[M,t],(WW,HH+PAD[0]),flags=cv2.INTER_LINEAR))
     if not tail: rump(c,D)
     crumbs(c,D)
+    if not tail: stump(c,D)
     c=np.clip(c,0,1);n,l,st,_=cv2.connectedComponentsWithStats((c[...,3]<.9).astype(np.uint8));ok=(st[:,4]<(4*S)**2);ok[0]=False;pin=ok[l]
     if pin.any():                                           # pinholes
         pin=cv2.dilate(pin.astype(np.uint8),el(3));f=cv2.inpaint((c[...,:3]/np.maximum(c[...,3:],.05)*255).clip(0,255).astype(np.uint8),pin,3,cv2.INPAINT_TELEA).astype(np.float32)/255;c[pin>0]=np.dstack([f,np.ones(f.shape[:2],np.float32)])[pin>0]
@@ -134,7 +154,7 @@ def draw(D,tail=True,far=.62,rib=False,sc=False,mouth=False):
     return c
 # ---------------------------------------------------------------- free poses
 rad=np.deg2rad
-def body(hip,sho,feet,neck=8,head=4,flex=0.,tail=(128,-9,0.)):
+def body(hip,sho,feet,neck=8,head=4,flex=0.,tail=(128,-9,0.),td=0):
     """Pose from joint positions: hip and shoulder (x,y), feet=(near hind, far hind, near fore, far fore) each (x,y,fold 0..1)."""
     hip,sho=np.array(hip,float),np.array(sho,float);d=sho-hip;pit=np.arctan2(d[1]+2,d[0]);Fh,Fs=R(pit-flex),R(pit+flex);nk=rad(neck);Fn=R(pit*.4+nk);nb=np.array([60.,-104.])
     def sk(x,y_,t):
@@ -151,7 +171,7 @@ def body(hip,sho,feet,neck=8,head=4,flex=0.,tail=(128,-9,0.)):
     T=[hip+Fh@np.array([-12.,-6.])];a0=rad(tail[0])
     for i in range(4): T.append(T[-1]+15*np.array([np.cos(a0),np.sin(a0)]));a0+=rad(tail[1])+rad(8)*np.sin(tail[2]-i*.7)
     H=lambda P:hp+np.asarray(P,float)@Fd.T
-    return dict(sk=sk,hp=hp,toes=toes,rig=(hip,sho,Fh,Fs),tor=np.array([sk(*p) for p in wr.TORSO]),head=H(HEAD),ear=H(EAR),ear2=H(np.array(EAR,float)+(-6,1)),eyed=Fd,legs=legs,tail=wr.limb(T,[5,8.5,10,7.5,1.2]))
+    return dict(td=td,sk=sk,hp=hp,toes=toes,rig=(hip,sho,Fh,Fs),tor=np.array([sk(*p) for p in wr.TORSO]),head=H(HEAD),ear=H(EAR),ear2=H(np.array(EAR,float)+(-6,1)),eyed=Fd,legs=legs,tail=wr.limb(T,[5,8.5,10,7.5,1.2]))
 def dig(p):
     """Front paws scrape in turn, nose close to the hole, shoulders rocking, hind legs braced. p = 0..1"""
     w=2*np.pi;f=[]
@@ -164,7 +184,7 @@ def dig(p):
 def howl(u,b=0.):
     """u: 0 = standing, 1 = head thrown back; b = slow breath -1..1"""
     return body((-50,-87),(46,-90+1.2*u+.7*b),[(-54,0,0),(-30,0,0),(52,0,0),(38,0,0)],neck=8-52*u+1.5*b,head=4-20*u,tail=(122+6*u,-9,b))
-def look(q): return body((-50,-87),(46,-90),[(-54,0,0),(-30,0,0),(52,0,0),(38,0,0)],neck=2+10*np.sin(q),head=2+5*np.sin(q+.6),tail=(124,-9,q))
+def look(q): return body((-50,-87),(46,-90),[(-54,0,0),(-30,0,0),(52,0,0),(38,0,0)],neck=2+10*np.sin(q),head=2+5*np.sin(q+.6),tail=(144,-9,q),td=20)
 SHOW=dict(walk=lambda u:wr.pose(u,'walk'),gallop=lambda u:dict(wr.pose(u,'gallop'),tk=1.12),trot=lambda u:wr.pose(u,'trot'),creep=lambda u:wr.pose(u,'creep'),dig=dig,howl=lambda u:howl(min(1,u*1.4),np.sin(u*9)),look=lambda u:look(u*6.283))
 # ---------------------------------------------------------------- the wolves of the film: name -> pose list, coat
 COAT=dict(pack=(1.,(1,1,1)),court=(.35,(.74,.77,.79)),night=(.55,(.86,.66,.55)),hound=(1.25,(.62,.86,1.12)))

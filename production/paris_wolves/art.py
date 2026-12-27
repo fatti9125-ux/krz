@@ -85,3 +85,42 @@ for j_,(k_,t_) in enumerate(C_.items()):
     A[k_+'1']=(512,832,SAME+"the arms are now bent, both fists beside the shoulders, knees slightly bent, mouth open.",k_+'0',95+j_)
     A[k_+'2']=(512,832,SAME+"the person is now clapping, both hands together in front of the chest, big smile.",k_+'0',100+j_)
 A['hwl']=(1040,832,"Redraw this wolf in exactly the same pose, same size, same place, same colours, same ink and watercolour style. Change only the mouth: it is howling at the sky, jaws open, round lips, small dark open mouth with a few teeth. Clean closed black ink outline, plain flat white background, no ground, no shadow.",'guide/hwl',106)
+
+# ---- throwing and writing in real drawn poses
+TH_="An angry medieval washerwoman in a white linen veil, white rolled-up sleeves, plum dress and pale apron, seen from the side facing right, "
+A['w0']=(832,1024,SAME.replace("feet in the same place","feet in the same place, same white veil and plum dress")+"she winds up to throw: her right arm is drawn far back behind her, elbow bent, the whole hand with all fingers wrapped around one rough grey stone the size of a fist, the body leans back, her left arm points forward.",'woman',120)
+A['w1']=(832,1024,SAME+"she is in the middle of throwing: her right arm is stretched up high above and in front of her head, open empty hand with spread fingers, the body leans forward, her left arm is pulled back to her side, no stone.",'woman',121)
+A['w2']=(832,1024,SAME+"she has just thrown: her right arm is stretched out straight forward and down to the right at waist height with an open empty hand, upper body bent forward, her left arm behind her back, mouth open shouting, no stone.",'woman',122)
+A['b0']=(832,896,SAME+"he winds up to throw: his right arm is drawn far back to the left behind his head, elbow bent, his hand grips one rough grey stone the size of a fist, his other arm points forward to the right, the body leans back.",'boy2',123)
+A['b1']=(832,896,SAME+"he has just thrown: his right arm is stretched straight forward to the right at shoulder height, open empty hand with spread fingers, his left arm swings back to the left, the body leans far forward, no stone.",'boy2',124)
+A['qh']=(1408,768,MAN+"Close-up of one right hand writing with a white goose feather quill, seen from above, tip of the quill at the far left of the picture pointing down-left, fingers and thumb pinching the shaft just above the inky tip, the whole long forearm in a wide black wool sleeve with soft folds and ink outline runs from the hand diagonally across the picture and leaves it at the right edge, only one hand, only one feather, "+PAPER,None,125)
+A['scw']=(944,800,"Keep exactly the same drawing style, same old clergyman, same black robe, same cap, same desk, same book, same size, same place in the picture, plain flat white background. Change only this: his head is bent down and his eyes look down at the open book while he writes with the goose quill, and there is no candle and no flame on the desk.",'scribe',126)
+# ---- second drawn pose for people who only turned their heads: k -> k_b
+IM={k:None for k in('burgund','churchman','farmer','vintner','washer','shepherd','shepold','shepboy','chartier','hungry','mirror','plaguedoor','burial','bed','scribefear','hear','freeze','armagnac')}
+P2=dict(burgund="he angrily raises his right fist beside his face, the other hand stays on the sword hilt",
+ churchman="he raises both hands in front of his chest, palms open, in a questioning gesture, sleeves falling back from the wrists",
+ farmer="he wipes the sweat from his forehead with the back of his free right hand, the other hand still holds the tool on his shoulder",
+ vintner="she holds up one bunch of purple grapes in her raised right hand at shoulder height",
+ washer="she lifts one wet white cloth high up in her raised right hand, the other arm still holds the wooden tub on her hip",
+ shepherd="he raises his free hand to his forehead to shade his eyes and looks into the distance, the other hand still holds the tall crook",
+ shepold="he raises one arm and points to the side with a stretched finger, the other hand stays the same",
+ shepboy="he raises one hand and waves with open fingers, the other hand stays the same",
+ chartier="he lets the paper hang from one hand and holds the other hand against his forehead in horror",
+ hungry="the woman stretches out both arms and gives the loaf of bread to the boy, the boy stretches both hands up and takes the bread, the girl holds both hands on her belly",
+ mirror="the man raises one arm and touches the mirror glass with his open hand",
+ plaguedoor="the man raises one arm and knocks on the door with his fist",
+ burial="the man on the left and the woman on the right have folded their hands in prayer in front of the chest, the priest raises one hand in blessing over the coffin",
+ bed="the person has pulled the white blanket up to the chin with both hands, only eyes and nose look out over it",
+ scribefear="he holds both hands against his cheeks in shock, the quill is falling through the air beside him",
+ hear="one hand is raised and held behind the ear, listening",
+ freeze="the arms are crossed tightly over the chest, both hands rub the upper arms, shivering with cold",
+ armagnac="he points forward to the right with a stretched arm and finger, shouting")
+for i_,(k_,t_) in enumerate(P2.items()): A[k_+'_b']=('raw',0,SAME+t_+".",k_,140+i_)
+def _wh(k):
+    """Size of the picture that is redrawn, rounded to what the painter accepts."""
+    import cv2,os
+    p=os.path.join(os.environ.get('KRZ_RAW',os.path.join(os.path.dirname(os.path.abspath(__file__)),'art')),k+'.png')
+    if not os.path.exists(p): return 832,832
+    h,w=cv2.imread(p).shape[:2];return w//16*16,h//16*16
+for k_ in P2: A[k_+'_b']=(*_wh(k_),*A[k_+'_b'][2:])
+del IM

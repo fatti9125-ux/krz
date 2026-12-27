@@ -88,8 +88,12 @@ class Script:
         r=rng(f'scr{x}{y}');s.L=[];s.on,s.end,s.col=on,end,col
         for i in range(n):
             q=0;l=w*(1 if i<n-1 else .55)
-            while q<l:
-                m=r.uniform(30,95);t=np.linspace(0,1,int(m/5)+3);X=x-w/2+q+t*m;Y=y+i*gap+amp*np.sin(t*m/7.5+r.random()*6)*r.uniform(.5,1,len(t))-amp*1.4*(r.random(len(t))>.9);s.L.append(np.stack([X+skew*(Y-y),Y],1));q+=m+17
+            while q<l:                                      # one word: joined letters with small loops, tall strokes and tails
+                N_=int(r.integers(2,7));lw=amp*1.15;t=np.linspace(0,1,9)[:-1];X=[];Y=[];px_=q
+                for j in range(N_):
+                    k=r.random();W_=lw*r.uniform(.8,1.25);h=amp*(2.5 if k<.16 else 1.15)*r.uniform(.85,1.1);d=amp*1.5 if .16<=k<.27 else 0.;lp=.42 if k<.62 else -.10
+                    X.append(px_+W_*t+lp*W_*np.sin(2*np.pi*t));Y.append(-h*(1-np.cos(2*np.pi*t))/2+d*np.clip(np.sin(2*np.pi*t-2.2),0,1));px_+=W_
+                X=np.r_[np.concatenate(X),px_+lw*.4];Y=np.r_[np.concatenate(Y),-amp*.35]+y+i*gap+amp*.5;X=x-w/2+X+.22*(y+i*gap-Y);s.L.append(np.stack([X+skew*(Y-y),Y],1));q=px_+amp*1.5
     def draw(s,c,f,cam,O):
         u=np.clip((f-s.on)/(s.end-s.on),0,1)*len(s.L)
         for i,P in enumerate(s.L):
