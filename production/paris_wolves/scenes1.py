@@ -30,7 +30,7 @@ class Scribe(Pic):
             b=R.b;rgb=(np.clip(b[...,:3]/np.maximum(b[...,3:],.02),0,1)*255).astype(np.uint8);big=cv2.dilate(m,np.ones((13,13)));X,Y,A,B=cv2.boundingRect(big);X-=30;Y-=30;A+=110;B+=60;sl=np.s_[Y:Y+B,X:X+A];fil=(cv2.inpaint(rgb[sl],big[sl],7,cv2.INPAINT_TELEA)/255.).astype(np.float32);fil=np.dstack([fil,np.ones(fil.shape[:2],np.float32)]);e=e[sl]
             yy,xx=np.mgrid[0:B,0:A].astype(np.float32);u=np.clip(((xx+X-P+x0)/W0-.22)/.13,0,1);wt=u*u*(3-2*u);fil=fil*R.b[sl][...,3:]
             def frame_(*a,**k):
-                o=fr_(*a,**k);dx,dy=s.now;S=o[sl];part=cv2.remap(S*e,xx-wt*np.float32(dx*W0),yy-wt*np.float32(dy*W0),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0);o=o.copy();o[sl]=(S*(1-e)+fil*e)*(1-part[...,3:])+part;return o
+                o=fr_(*a,**k);dx,dy=s.now;S=o[sl];part=cv2.remap(S*e,(xx-wt*float(dx*W0)).astype(np.float32),(yy-wt*float(dy*W0)).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT,borderValue=0);o=o.copy();o[sl]=(S*(1-e)+fil*e)*(1-part[...,3:])+part;return o
             R.frame=frame_
         s.now=s.swing(f);super().draw(c,f,cam)
 # ---- the witness -------------------------------------------------------------------------------

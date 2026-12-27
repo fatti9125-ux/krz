@@ -13,6 +13,8 @@ Painted-history animation cut to the user's own voiceover, 1920x1080, 24 fps.
 - `horserig.py` horse and rider guides (`kg` raider gallop, `hg` royal hunters, `kw` knight at a walk) and the plough ox (`ox`)
 - `walkers.py` painted groups that really step (own legs swapped for walking ones, wheels turn), the flag, the torch marchers and the front gate that opens (`Door`)
 - `halfstep.sh`, `mklegs.py`, `mktail.py`, `mkpaw.py` small helpers that finish the painted steps
+- `birds.py` flocks: every bird is drawn anew each frame with two jointed wings that beat and glide; they cross the sky or take off from the ground
+- second drawings `art/*_b.png` (`POSE2` in `show.py`): people change their pose with arms and hands; `w0-w2`, `b0-b1` the stone throwers (`thrower` in `paris.py`), `Pen` the writing arm, `Scribe` and `Feather` in `scenes1.py`
 - `mg.py` motion graphics: maps, counters, grids, calendars, timeline, graphs, brush titles
 - `sfx.py` sound effects (made in code, plus public-domain and CC0 recordings listed in `sfx/SOURCES.md`; every animal, horse, door and crowd is a recording) · `mix.py` places them under the voice
 - `vo/` voiceover, word times, transcript
