@@ -97,7 +97,7 @@ def hammer_(cx,wr,ti):
 @scene(23.3,sfx=[('hammer',24.6,.4),('cart',25.0,.45),('hammer',27.0,.4),('creak',27.6,.3),('shout',26.2,.18),('hammer',29.0,.35)],cam=(-160,40,1.05,190,-20,.96))
 def s5():
     vb=88;x0=-1130
-    push=gait(23.6,vb,560,armN=(38,52,60),armF=(40,54,60),lean=13,head=-8)
+    push=gait(23.6,vb,560,armN=(16,30,42),armF=(18,32,44),lean=20,head=-14)
     def ham(t):
         u=((t-24.6)/.62)%1;q=1-u/.72 if u<.0 else 0;e=math.sin(math.pi*min(1,u/.7))**2 if u<.7 else 0;return dict(armN=(60+95*e,85+110*e,95+105*e),armF=(48,80,90),lean=8-7*e,head=6,look=(.8,.6))
     def lay(t):
@@ -115,10 +115,10 @@ def s5():
 def barrow(c,f,cam,o,x0,vb):
     t=f/24
     if t<23.6 or show.STUB: return
-    a=pm(art('barrow'));w=390;k=w/a.shape[1];x=x0+vb*(t-23.6)+255;y=458-3*abs(math.sin(t*11));put(c,a,cam@mv(o[0]+x,o[1]+y)@M(0,0,1,.012*math.sin(t*11))@np.array([[k,0,-w/2],[0,k,-a.shape[0]*k],[0,0,1.]]),min(1,(t-23.6)*3))
+    a=pm(art('barrow'));w=480;k=w/a.shape[1];x=x0+vb*(t-23.6)+262;y=458-3*abs(math.sin(t*11));put(c,a,cam@mv(o[0]+x,o[1]+y)@M(0,0,1,.012*math.sin(t*11))@np.array([[k,0,-w/2],[0,k,-a.shape[0]*k],[0,0,1.]]),min(1,(t-23.6)*3))
 @scene(30.3,sfx=[('brush',30.5,.3),('brush',32.6,.3),('stamp',33.0,.35),('stamp',34.2,.35),('birds',33.5,.25)],cam=(0,150,1.18,0,-150,.96))
 def s6():
-    def up(t): e=float(sm((t-32.8)/.6));return dict(armN=(6+100*e,12+118*e,115),armF=(8,16,20),head=-4-12*e,look=(.5,-.9*e),lean=-3*e)
+    def up(t): e=float(sm((t-32.8)/.6));return dict(armN=(6+78*e,12+98*e,20+92*e),armF=(8,16,20),head=-4-12*e,look=(.5,-.9*e),lean=-3*e)
     return [BG('#D9E3E0','#AFC4C6',2300,0,-60,30.3,1050),P('yard',60,440,1330,30.45,dur=2.2,seeds=5,anchor=(.5,1.)),Cx(smoke([(-350,-440),(330,-455)],34.0),34.0),
         Act('gent',-690,470,560,up,31.4,None),MG(Stroke([(-420,-120),(-230,-180)],F(33.0),8,9,head=True),Text('turrets',-560,-110,64,F(32.9),col=RED),Stroke([(560,-420),(400,-400)],F(34.1),8,9,head=True),Text('chimneys',700,-430,64,F(34.0),col=RED)),
         Birds(32,37,7,-470,1,17,CROW)]
@@ -144,13 +144,23 @@ def s7():
 # ================================================================ 4. down in the cellars
 def face(k,dx,dy,t,hand,bend=1): j=at(k,'jaw');return hold(k,t,(j[0]+dx,j[1]+dy),hand,bend)
 SAL=lambda:face('pc',-5,-108,'N',110,-1)
+def drips(P_):
+    def g(cx,t):
+        cx.set_line_cap(1)
+        for i,(x,y0,y1) in enumerate(P_):
+            u=(t*.55+i*.37)%1
+            if u<.42: y=y0+(y1-y0)*(u/.42)**2;cx.set_source_rgba(.72,.88,.90,.75);cx.set_line_width(5);cx.move_to(x,y-22*u-4);cx.line_to(x,y);cx.stroke()
+            elif u<.9:
+                v=(u-.42)/.48;cx.set_line_width(4);cx.set_source_rgba(.62,.82,.84,.7*(1-v))
+                for r in(1,.55): cx.save();cx.translate(x,y1);cx.scale(1,.26);cx.arc(0,0,8+80*v*r,0,7);cx.restore();cx.stroke()
+    return g
 def candl(x0,v,y,t0,r=520,xo=150): return lambda t:[(x0+v*(t-t0)+xo,y+14*math.sin(t*7),r*(1+.03*math.sin(t*13)+.02*math.sin(t*29)),1.)]
 @scene(43.0,sfx=[('wind',43.2,.35),('flame',43.6,.4),('steps',44.4,.35),('steps',47.0,.35),('steps',49.6,.35),('water',46,.12),('creak',50.6,.2)],cam=(-260,0,1.0,300,10,1.14),go=(0,1))
 def s8():
     vx=72
     def grope(t):
         z=walk((t-43.2)/1.7,.62);q=math.sin(t*2.1);z.update(armN=(62,96,95),armF=(72+16*q,88+20*math.sin(t*2.1+.8),95+18*q),lean=9,head=5*math.sin(t*1.1),look=(math.sin(t*1.3),.2),open=1.18,brow=.4);return z
-    return [Tick(),Full('vault',42.9,w=2800),Act('carp',-640,420,640,grope,43.1,None,path=lambda t:(vx*(t-43.2),0,1),held={'N0':candle}),Dark(candl(-640,vx,-60,43.2,620,190),.90,42.9),
+    return [Tick(),Full('vault',42.9,w=2800),Cx(drips([(330,-430,330),(-60,-470,250),(620,-420,430)]),43.4),Act('carp',-640,420,640,grope,43.1,None,path=lambda t:(vx*(t-43.2),0,1),held={'N0':candle}),Dark(candl(-640,vx,-60,43.2,620,190),.90,42.9),
         MG(Text('half-built',-330,-400,70,F(45.0),F(47.4),col=(.72,.88,.95),edge=(.1,.08,.08))),Tag('FREDERICK WILDBORE',330,-350,600,48.4,'gold')]
 @scene(51.9,sfx=[('pop',53.7,.4),('clang',54.1,.25),('creak',55.6,.25),('steps',52.6,.3)],cam=(-60,0,1.04,60,0,1.10))
 def s9():
@@ -165,7 +175,7 @@ def s9():
             cx.save();cx.translate(270,-215);cx.scale(e,e);n=14
             for i in range(n+1): a=i/n*2*math.pi;x,y=370*math.cos(a),225*math.sin(a);cx.line_to(x,y) if i==0 else cx.curve_to(410*math.cos(a-.33)*1.06,250*math.sin(a-.33)*1.10,410*math.cos(a-.12)*1.06,250*math.sin(a-.12)*1.10,x,y)
             cx.close_path();cx.set_source_rgb(.96,.94,.87);cx.fill_preserve();cx.set_source_rgb(*INK);cx.set_line_width(7);cx.stroke();cx.restore()
-    return [Tick(),Full('vault',51.8,w=3600,x=-500,y=-60),Act('carp',-420,440,680,srch,52.0,None,held={'N0':candle}),Dark(lambda t:[(-250,-60,640+12*math.sin(t*13),1.),(270,-215,640*float(sm((t-53.6)/.4)),1.)],.88,51.8),Cx(bub,53.4),P('tools',270,-60,430,53.95,dur=.4,seeds=2)]
+    return [Tick(),Full('vault',51.8,w=4200,x=-1040,y=-90),Act('carp',-420,440,680,srch,52.0,None,held={'N0':candle}),Dark(lambda t:[(-250,-60,640+12*math.sin(t*13),1.),(270,-215,640*float(sm((t-53.6)/.4)),1.)],.88,51.8),Cx(bub,53.4),P('tools',270,-60,430,53.95,dur=.4,seeds=2)]
 @scene(57.9,sfx=[('heart',58.6,.5),('heart',60.2,.45),('whisper',61.4,.4),('heart',63.6,.5),('heart',65.2,.5),('gasp',65.6,.25)],cam=(0,0,1.0,30,0,1.08))
 def s10():
     def smell(t):
@@ -177,7 +187,8 @@ def s10():
             cx.move_to(960,250+j*56)
             pts=[(960-i*42,260+j*56-i*13*(1+.12*j)+34*math.sin(i*.55+t*2.2+j*1.7)*(.4+i/22)) for i in range(int(min(21,u0*9)))]
             for a,b in zip(pts[:-1],pts[1:]): cx.line_to(*b)
-            cx.set_source_rgba(.42+.05*j,.56,.30,.40);cx.set_line_width(20+5*(j%3));cx.set_line_cap(1);cx.set_line_join(1);cx.stroke()
+            Q=cx.copy_path()
+            for w_ in (74,54,36,20,9): cx.new_path();cx.append_path(Q);cx.set_source_rgba(.46+.05*j,.62,.34,.085);cx.set_line_width(w_+5*(j%3));cx.set_line_cap(1);cx.set_line_join(1);cx.stroke()
     return [Tick(),BG('#241A16','#130E0D',2900,0,0,57.8,1650,rough=.3),Act('carp',-170,1330,1900,smell,58.0,None,held={'N0':candle}),Dark(lambda t:[(80,60,900*(1+.02*math.sin(t*13)),1.)],.72,57.8),Cx(wisps,61.2),
         MG(Text('wet earth',590,-330,86,F(61.8),F(64.2),col=(.62,.82,.80),edge=(.08,.07,.07)),Text('sweet...',560,-330,92,F(65.0),F(66.3),col=(.55,.85,.72),edge=(.08,.07,.07)),Text('rotten',600,-210,120,F(66.3),col=(.40,.72,.55),edge=(.08,.07,.07)))]
 @scene(67.4,sfx=[('steps',67.8,.35),('flame',69.7,.4),('boom',70.6,.45),('heart',72.0,.5)],cam=(-60,0,1.0,60,40,1.12))
@@ -196,7 +207,7 @@ def s12():
         for i in range(3):
             a=t-(76.7+.42+1.25*i)
             if 0<a<.62:
-                x,y=420+430*a,-190-330*a+780*a*a
+                x,y=475+375*a,-170-330*a+750*a*a
             elif a>=.62: x,y=420+267+i*26,95-i*20
             else: continue
             q=a*5 if a<.62 else i*.8;c=((.55,.35,.42),(.40,.46,.40),(.62,.52,.36))[i];n=np.linspace(0,6.28,10)[:-1];lines(cx,[(x+(52+13*math.sin(3*k+i))*math.cos(k+q),y+(30+9*math.cos(2*k))*math.sin(k+q)) for k in n],6,INK,True,c)
@@ -230,7 +241,7 @@ class Chalk:
             def lay(fn):
                 a=np.zeros((1080,1080,4),np.uint8);sf=cairo.ImageSurface.create_for_data(a,cairo.FORMAT_ARGB32,1080,1080);cx=cairo.Context(sf);cx.scale(S_,S_);fn(cx);sf.flush();return a[...,3].astype(np.float32)/255
             z=dict(armN=(-32,-24,-20),armF=(32,24,20));p.draw_only=None;full=lay(lambda cx:p.draw(cx,z,(1,1,1)));G=p.G;arm=lay(lambda cx:p.draw(cx,z,(1,1,1)))
-            keep=dict(G);p.G={q:v for q,v in G.items() if q=='body'};bod=lay(lambda cx:p.draw(cx,z,(1,1,1)));p.G=keep;Y=np.arange(1080)[:,None]/S_;hd=(Y<p.p['neck'][1]+6)*bod;lg=(Y>s.hipY(p))*bod;to=bod-hd-lg;ar=np.clip(full-bod,0,1);s.m=dict(torso=to,head=hd,legs=lg,arms=ar);s.S=S_;r=rng('chalk');n=noise(1080,1080,9,r,3);n2=noise(1080,1080,120,r,3);s.n=n;s.n2=ranked(n2,np.ones_like(n2,bool));s.u=full;X_=np.arange(1080)[None];Y_=np.arange(1080)[:,None];s.hat=np.clip((np.sin((X_+Y_*.8)*.33+5*s.n2)+.1)*1.6,0,1)*(.45+.55*(s.n>.42))
+            keep=dict(G);p.G={q:v for q,v in G.items() if q=='body'};bod=lay(lambda cx:p.draw(cx,z,(1,1,1)));p.G=keep;Y=np.arange(1080)[:,None]/S_;ny=p.p['neck'][1]+6;hd=(Y<ny)*np.maximum(full,arm);bod=bod*(Y>=ny);bod=cv2.morphologyEx(bod,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(75,75)))*(Y<s.hipY(p))+bod*(Y>=s.hipY(p));lg=(Y>s.hipY(p))*bod;to=bod-lg;ar=np.clip(full-bod,0,1)*(Y>=ny);s.m=dict(torso=to,head=hd,legs=lg,arms=ar);s.S=S_;r=rng('chalk');n=noise(1080,1080,9,r,3);n2=noise(1080,1080,120,r,3);s.n=n;s.n2=ranked(n2,np.ones_like(n2,bool));s.u=full;X_=np.arange(1080)[None];Y_=np.arange(1080)[:,None];s.hat=np.clip((np.sin((X_+Y_*.8)*.33+5*s.n2)+.1)*1.6,0,1)*(.45+.55*(s.n>.42))
         tot=np.zeros((1080,1080),np.float32);fa=float(sm((t-t0)/.9))
         for q,m in s.m.items():
             g=1.
@@ -264,22 +275,23 @@ def s16():
             if t>93: cx.arc(10,205,90+230*u,0,7);cx.set_source_rgba(.82,.12,.10,.6*(1-u));cx.set_line_width(9);cx.stroke()
     return [BG('#C9D5DA','#9FB2BC',2300,0,-560,91.7,900),P('yard',0,-140,900,91.8,dur=.35),P('found',0,362,1750,91.9,dur=.5),Cx(fallb,91.9),Cx(pulse,93),Birds(92,95,6,-900,1,17,CROW)]
 # ================================================================ 6. two days earlier
-@scene(97.0,sfx=[('tick',98.6,.4),('stamp',99.5,.4),('page',103.2,.5),('page',103.8,.5),('page',104.2,.4)],cam=(0,0,1.0,40,0,1.08))
+@scene(97.0,sfx=[('tick',98.6,.4),('stamp',99.5,.4),('page',102.7,.5),('page',103.2,.5),('stamp',103.5,.35)],cam=(0,0,1.0,40,0,1.08))
 def s17():
     def worry(t):
-        e=float(sm((t-100.1)/.4));q=2*math.sin(t*8);return dict(armN=blend((8,14,18),face('insp',-14,34+q,'N',118,1),e),armF=(16,34,40),head=11*e+2*math.sin(t*2.4),lean=5*e,look=(-.3,.5*e),lid=.0 if t<100.3 or t>102.2 else 1.,worry=1)
+        if t<99.75: z=gait(97.2,95,700,amp=.8)(t);z.update(look=(.6,0),worry=.6);return z
+        e=float(sm((t-100.1)/.4));q=2*math.sin(t*8);return dict(armN=blend((8,14,18),face('insp',-14,34+q,'N',118,1),e),armF=(16,34,40),head=11*e+2*math.sin(t*2.4),lean=5*e,look=(-.3,.5*e),lid=.0 if t<100.3 or t>102.0 else 1.,worry=1)
     def cal(cx,t):
-        n=0 if t<103.2 else 1 if t<103.75 else 2;D=['2','1','30'];Mo=['OCT','OCT','SEPT']
+        n=0 if t<102.7 else 1 if t<103.2 else 2;D=['2','1','30'];Mo=['OCT','OCT','SEPT']
         def leaf(i,a=0,al=1):
             cx.save();cx.translate(420,-250);cx.transform(cairo.Matrix(1,0,a*.35,1-abs(a),0,0));lines(cx,[(-190,0),(190,0),(190,400),(-190,400)],7,INK,True,(.97,.95,.88));cx.rectangle(-187,4,374,86);cx.set_source_rgb(.72,.16,.14);cx.fill();cx.select_font_face('Permanent Marker');cx.restore()
         leaf(n)
-        for i,tt in enumerate((103.2,103.75)):
+        for i,tt in enumerate((102.7,103.2)):
             u=(t-tt)/.4
             if 0<=u<1: leaf(i,float(u)*.96)
         lines(cx,[(320,-275),(320,-225)],16,INK);lines(cx,[(520,-275),(520,-225)],16,INK)
     T=[]
-    for i,(d,m,a,b) in enumerate((('2','OCTOBER',97.6,103.35),('1','OCTOBER',103.45,103.9),('30','SEPTEMBER',104.0,None))): T+=[Text(d,420,15,250,F(a),F(b) if b else None,col=INKC),Text(m,420,-204,62,F(a),F(b) if b else None,col=(.88,.95,.97),edge=None)]
-    return [BG('#DDCDB0','#B89D78',2300,0,40,96.9,1000),Act('insp',-430,460,700,worry,97.2,None),Cx(cal,97.4),MG(*T)]
+    for i,(d,m,a,b) in enumerate((('2','OCTOBER',97.6,102.62),('1','OCTOBER',102.9,103.14),('30','SEPTEMBER',103.4,None))): T+=[Text(d,420,15,250,F(a),F(b) if b else None,col=INKC),Text(m,420,-204,62,F(a),F(b) if b else None,col=(.88,.95,.97),edge=None)]
+    return [BG('#DDCDB0','#B89D78',2300,0,40,96.9,1000),Act('insp',-672,460,700,worry,97.2,None,path=lambda t:(95*(min(t,99.75)-97.2),0,1)),Cx(cal,97.4),MG(*T)]
 @scene(104.8,sfx=[('wind',104.8,.45),('steps',105.0,.4),('snuff',106.3,.7),('snuff',107.4,.7),('heart',106.2,.5),('boom',107.4,.45)],cam=(-60,0,1.0,90,0,1.10))
 def s18():
     lit=lambda t:[(-640,60,520*(1-float(sm((t-106.2)/.18))),1.),(110,60,540*(1-float(sm((t-107.3)/.18))),1.),(690,60,500,.95)]
@@ -292,7 +304,7 @@ def s19():
     def shut(t): e=float(sm((t-110.2)/.45));q=3*math.sin(t*10);return dict(armN=(92-34*e,96-10*e,95),armF=(92-20*e,95-4*e,92),head=4+q*.3,look=(math.sin(t*4),0),worry=1.3,open=1.3,lean=6-8*e)
     def door(cx,t):
         e=float(sm((t-110.2)/.45));x0,w,y0,y1=392,150*(1-e)+10,-70,268;lines(cx,[(x0,y0),(x0+6,y0-26*(1-e)) if 0 else (x0+w*1.,y0-34*(1-e)),(x0+w*1.,y1+30*(1-e)),(x0,y1)],7,INK,True,(.30,.36,.34))
-    return [BG('#C6CDB8','#8F9C88',2500,0,40,108.9,1000),P('doors',60,330,2000,109.0,dur=.6),Act('maid',560,400,470,shut,109.3,None,dir=-1),Act('wom',-920,470,540,scared,109.1,None,path=lambda t:(230*(t-109.1),0,1)),runner('gent',1250,440,520,330,109.2,113,dir=-1,worry=1.,open=1.3,armF=(120,190,190)),
+    return [BG('#C6CDB8','#8F9C88',2500,0,40,108.9,1000),P('doors',60,330,2000,109.0,dur=.6),Act('maid',560,400,470,shut,109.3,None,dir=-1),Act('wom',-920,470,540,scared,109.1,None,path=lambda t:(230*(t-109.1),0,1)),runner('gent',1250,440,520,500,109.2,113,dir=-1,worry=1.,open=1.3,armF=(120,190,190)),
         MG(Text('TERROR',0,-400,170,F(110.7),col=RED)),Birds(110,113,8,-330,1,18,CROW)]
 @scene(111.9,sfx=[('shout',112.2,.45,-.2),('page',112.5,.5),('page',113.0,.4),('murmur',112,.5),('shout',114.0,.35,.2),('bell',113.8,.25)],cam=(-40,0,1.0,60,0,1.09))
 def s20():
@@ -326,7 +338,7 @@ def s22():
     def out(t): e=float(sm((t-125.7)/.7));return dict(armN=(4,8,10),armF=(4,10,10),look=(-.8,.2),head=4*e,lean=3,brow=-.5)
     return [Tick(),BG('#B9B0A6','#857B77',2500,0,0,122.2,1150),Act('kil',330,480,900,out,125.55,None,path=lambda t:(330*float(sm((t-125.6)/.8)),0,1),shade=grade((.62,.56,.56))),Cx(poster,122.3),MG(Text('JACK THE RIPPER',-120,-345,54,F(122.6),col=INKC,edge=None),Text('GUILTY?',-120,315,92,F(124.2),col=RED,edge=None)),
         Act('rip',-120,270,520,lambda t:dict(armN=(-10,20,30),armF=(24,60,40),look=(-.3+.8*(t>125.7),0),head=1.5*math.sin(t*1.5)),122.45,None),
-        Act('gent',-900,560,640,pt(0,98),122.6,None),Act('maid',-660,600,600,pt(2,104),122.8,None),MG(*Cross(-120,20,290,F(125.75),34))]
+        Act('gent',-735,470,590,pt(0,80),122.6,None),Act('maid',-545,490,545,pt(2,84),122.8,None),MG(*Cross(-120,20,290,F(125.75),34))]
 layout(0,0,TEND);FM=Film(0,0,TEND)
 def frame(f): return FM.frame(f)
 import film
