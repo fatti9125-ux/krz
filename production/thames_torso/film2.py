@@ -24,9 +24,18 @@ def s3():
 # ================================================================ 2. Westminster
 @scene(15.7,sfx=[('bell',16.4,.6),('water',16,.4),('bell',18.2,.45),('birds',19.5,.2),('water',20.5,.35)],cam=(-60,-20,1.0,90,10,1.08))
 def s4():
-    pth=lambda t:(42*(t-16),5*math.sin(t*2.1));r=Man([(17.0,'rower')],-330,520,560,path=pth)
-    return [BG('#BFD6DA','#DDE6E0',2500,0,350,15.7,560),Cx(waves(190,590,t0=15.8),15.8),P('parl',110,195,1900,15.8,fade=(('b',.05),),live=0),r,Cx(ripple(-330,500,pth),17.6),
+    pth=lambda t:(42*(t-16),5*math.sin(t*2.1));r=Man([(17.0,'rower')],-330,505,560,path=pth)
+    return [BG('#BFD6DA','#DDE6E0',2500,0,350,15.7,560),Cx(waves(190,590,t0=15.8),15.8),P('parl',110,195,1900,15.8,fade=(('b',.05),),live=0),r,Cx(sea(-330,505,pth),17.0),Cx(ripple(-330,440,pth),17.6),
         Birds(17.0,24.,9,-300,1,20,WHITE,ink=(.25,.22,.2)),Birds(20.,26,5,-190,-1,15,WHITE,ink=(.25,.22,.2),seed='g2'),Tag('2 OCTOBER 1888',-560,-380,470,16.8,'red'),Tag('WESTMINSTER, LONDON',-420,-250,620,20.3,'blue')]
+def sea(x,y,pth):                                             # the hull sits in the water, not on it
+    import cairo
+    def g(cx,t):
+        dx,_=pth(t);a=min(1,(t-17.0)/.5);cx.push_group();q=cairo.LinearGradient(0,y-108,0,y+70)
+        for o,v in((0,0),(.16,.62),(.6,.80),(1,0)): q.add_color_stop_rgba(o,.76,.85,.87,v*a)
+        cx.set_source(q);cx.rectangle(x+dx-900,y-120,1800,200);cx.fill();p=cx.pop_group();m=cairo.LinearGradient(x+dx-820,0,x+dx+820,0)
+        for o,v in((0,0),(.2,1),(.8,1),(1,0)): m.add_color_stop_rgba(o,0,0,0,v)
+        cx.set_source(p);cx.mask(m)
+    return g
 def ripple(x,y,pth):
     def g(cx,t):
         dx,_=pth(t)
@@ -97,17 +106,12 @@ def s10():
 def s11():
     e=lambda t:float(sm((t-68.6)/1.8));pth=lambda t:(-700*(1-e(t))+7*math.sin(t*1.7),60*(1-e(t))+6*math.sin(t*2.3));X=lambda t:-560+pth(t)[0]
     return [Full('corner',67.3,w=2700),P('bundle',400,420,560,67.4,dur=.1,live=0),Dark(lambda t:[(X(t)+150,40,380+260*float(sm((t-69.6)/.9))+10*math.sin(t*13),1.),(400,240,460*float(sm((t-70.3)/.5)),.95)],.90,67.3),Man([(67.6,'candle')],-560,430,640,path=pth,dur=.1),]
-@scene(73.6,sfx=[('pop',75.1,.3),('swish',77.1,.3),('thud',78.0,.25)],cam=(-60,0,1.02,90,0,1.06))
+@scene(73.6,sfx=[('pop',75.1,.3),('swish',77.1,.3)],cam=(-60,0,1.02,90,0,1.06))
 def s12():
-    def rag(cx,t):
-        for i in range(2):
-            a=t-(77.5+.9*i)
-            if a<0: continue
-            u=min(a,.62);x,y=690+230*u,-120-60*u+900*u*u;q=u*5+i;c=((.55,.35,.42),(.40,.46,.40))[i];n=np.linspace(0,6.28,10)[:-1];lines(cx,[(x+(46+13*math.sin(3*k+i))*math.cos(k+q),y+(26+9*math.cos(2*k))*math.sin(k+q)) for k in n],6,INK,True,c)
     return [BG('#C9AE7E','#E3D2AE',1500,-480,60,73.6,1080),Man([(73.8,'think'),(75.5,'think_b'),(77.3,'think')],-620,480,800),P('bundle',-190,480,360,74.0,live=0),MG(Text('?',-260,-300,190,F(75.1),F(77),col=RED)),
-        BG('#8FA6A0','#C6D2C8',1050,570,-20,76.4,900),Man([(76.7,'rags')],440,330,620),Cx(rag,77.5),MG(Text('just rags?',560,-420,90,F(76.9),col=INKC))]
+        BG('#8FA6A0','#C6D2C8',1050,570,-20,76.4,900),Man([(76.7,'rags')],440,330,620),MG(Text('just rags?',560,-420,90,F(76.9),col=INKC))]
 @scene(79.4,sfx=[('creak',80.2,.15),('paper',80.7,.4),('heart',81.2,.4)],cam=(0,0,1.0,0,20,1.10))
-def s13(): return [BG('#3A2C3E','#6C5468',2300,0,20,79.3,1080),Man([(79.6,'untie'),(80.75,'untie_b')],0,500,980,dur=.45)]
+def s13(): return [BG('#3A2C3E','#6C5468',2300,0,20,79.3,1080),Man([(79.6,'untie'),(80.75,'untie_b')],0,690,1420,dur=.45)]
 # ================================================================ 5. the body: told with chalk, never shown
 @scene(81.7,sfx=[('boom',83.1,.4),('swish',84.8,.3),('swish',85.9,.3),('swish',86.9,.3)],cam=(30,0,1.0,50,0,1.08))
 def s14():
@@ -115,13 +119,7 @@ def s14():
     return [BG('#2A2230','#17131C',2350,60,0,81.6,1080,rough=.45),Man([(81.95,'recoil')],-560,490,840,dur=.5),Chalk(230,455,860,83.1,dict(head=84.7,arms=85.8,legs=86.8)),MG(Text('no head',700,-330,78,F(84.8),col=C,edge=E),Text('no arms',705,-60,78,F(85.8),col=C,edge=E),Text('no legs',700,230,78,F(86.8),col=C,edge=E))]
 @scene(88.0,sfx=[('boom',88.6,.3),('swish',89.7,.3),('page',90.4,.3)],cam=(-60,0,1.0,60,-10,1.10))
 def s15():
-    def wrap(cx,t):
-        for i in range(6):
-            u=float(np.clip((t-89.2-i*.22)/.5,0,1))
-            if u<=0: continue
-            y=-170+i*62;n=24;m=int(n*u)+1;up=[(-(150+7*i)+(300+14*i)*j/n,y+46*math.sin(j/n*math.pi)+5*math.sin(j*.9+t*2+i)+(-10 if i%2 else 10)*(j/n-.5)) for j in range(m)];lo=[(x,yy+66) for x,yy in up[::-1]];lines(cx,up+lo,6,INK,True,((.38,.24,.36),(.44,.29,.41))[i%2]);cx.set_source_rgb(.68,.55,.60)
-            for j in range(2,m-1,3): X,Y=up[j];cx.arc(X,Y+33,5.5,0,7);cx.fill()
-    return [BG('#B79AA8','#DCCBD0',2100,0,20,87.9,1050),P('form',0,455,560,88.1,dur=.6,live=0),Cx(wrap,89.7),MG(Text('a piece of',500,-400,74,F(89.75),col=INKC),Text('an old dress',520,-310,74,F(90.2),col=INKC),Stroke([(430,-250),(235,-120)],F(90.6),8,9,head=True))]
+    return [BG('#B79AA8','#DCCBD0',2100,0,20,87.9,1050),Man([(88.1,'form'),(89.75,'form_b')],0,480,900,dur=.6),MG(Text('a piece of',500,-400,74,F(89.75),col=INKC),Text('an old dress',520,-310,74,F(90.2),col=INKC),Stroke([(430,-250),(235,-120)],F(90.6),8,9,head=True))]
 @scene(91.8,sfx=[('thud',92.4,.4),('rumble',93.0,.3),('drum',96.8,.2)],cam=(0,-400,1.0,0,260,1.16),go=(1,1))
 def s16():
     def fallb(cx,t): u=np.clip((t-91.9)/.75,0,1);y=-260+520*u*u;blit(cx,'bundle',.5,1.,170,(10,y+20),.9*(1-u))
@@ -146,8 +144,8 @@ def s17():
     return [BG('#5F7F78','#A9BFB4',2300,0,40,99.6,1050),Man([(99.9,'worry'),(101.9,'worry_b'),(103.6,'worry')],-450,480,830),Cx(cal,100.0),MG(*T)]
 @scene(104.8,sfx=[('wind',104.8,.35),('snuff',106.3,.5),('snuff',107.3,.5),('heart',106.2,.4),('boom',107.7,.3)],cam=(-60,0,1.0,70,0,1.10))
 def s18():
-    lit=lambda t:[(-560,60,520*(1-float(sm((t-106.2)/.18))),1.),(20,60,540*(1-float(sm((t-107.2)/.18))),1.),(690,40,520,.95)]
-    return [Full('alley',104.7,w=2700),Man([(104.9,'womlamp'),(105.75,'womlamp_b')],-560,470,560,t1=106.6,shade=NIGHT,dur=.3),Man([(104.95,'maidlamp')],20,475,550,t1=107.6,shade=NIGHT,dur=.3),Man([(107.5,'ripst')],690,480,760,kind='sil',dur=.35),Dark(lit,.86,104.6)]
+    lit=lambda t:[(-560,60,520*(1-float(sm((t-106.2)/.18))),1.),(-170,60,540*(1-float(sm((t-107.2)/.18))),1.),(690,40,520,.95)]
+    return [Full('alley',104.7,w=2700),Man([(104.9,'womlamp'),(105.75,'womlamp_b')],-560,470,560,t1=106.6,shade=NIGHT,dur=.3),Man([(104.95,'maidlamp')],-170,475,550,t1=107.6,shade=NIGHT,dur=.3),Man([(107.5,'ripst')],690,480,760,kind='sil',dur=.35),Dark(lit,.86,104.6)]
 @scene(109.0,sfx=[('runcrowd',109.3,.35),('knock',110.3,.25),('bellfar',110.0,.35)],cam=(-60,0,1.02,90,0,1.08))
 def s19():
     return [BG('#8F9C88','#C6CDB8',2500,0,40,108.9,1000),P('doors',60,300,2000,109.0,dur=.6,live=0),Walk('mc',-1150,470,560,109.0,114),Walk('mr',-1560,480,620,109.0,114,ph=.3),Walk('mr',1350,430,560,109.4,114,dir=-1,ph=.6,shade=tone((.95,.88,1.12))),Walk('mc',-2150,455,540,109.0,114,ph=.5,shade=tone((1.1,1.0,.86))),MG(Text('TERROR',0,-400,170,F(110.7),col=RED)),Birds(110,113,8,-330,1,18,CROW)]
