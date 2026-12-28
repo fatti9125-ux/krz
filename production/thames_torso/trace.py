@@ -53,7 +53,9 @@ def leg_ext(rgb,m,hip,knee,top,r,j_={}):
 def build(k):
     j=J[k];a=ink(k,cut=j.get('cut',()));rgb=(np.clip(a[...,:3],0,1)*255).astype(np.uint8);A=a[...,3]>.5;n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));S=A.shape;v=load(k);lo,hi=v.min(2),v.max(2);yy=np.mgrid[0:S[0],0:S[1]][0];HM=np.interp(np.arange(S[1]),*zip(*j['hem']))[None] if isinstance(j.get('hem'),list) else j.get('hem',9999)
     if 'hem' in j or 'pale' in j:                                       # paper and grey floor shadow caught between the legs
-        q=(lo>.70)&(hi-lo<.075)&(yy>j.get('pale',HM))|(lo>.40)&(v[...,0]-v[...,2]>.012)&(yy>j.get('shy',9999))|(lo>.48)&(hi-lo<.05)&(yy>j.get('shg',9999));n,l,st,_=cv2.connectedComponentsWithStats(q.astype(np.uint8));big=st[:,4]>220;big[0]=False;A&=~(cv2.dilate(big[l].astype(np.uint8),np.ones((3,3)))>0)&(1>0)
+        q=(lo>.70)&(hi-lo<.075)&(yy>j.get('pale',HM))|(lo>.40)&(v[...,0]-v[...,2]>.012)&(yy>j.get('shy',9999))|(lo>.48)&(hi-lo<.05)&(yy>j.get('shg',9999))
+        for x0,y0,x1,y1 in j.get('keep',()): q[y0:y1,x0:x1]=False              # white socks
+        n,l,st,_=cv2.connectedComponentsWithStats(q.astype(np.uint8));big=st[:,4]>220;big[0]=False;A&=~(cv2.dilate(big[l].astype(np.uint8),np.ones((3,3)))>0)&(1>0)
     n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));A&=l==1+np.argmax(st[1:,4]);p={q:np.array(v,float) for q,v in j['p'].items()};G={};ART={};ED=[];SK=[];SH=[0]
     for t in 'NF':                                                      # paper seen between the fingers
         if 'ti'+t in p:
@@ -84,7 +86,7 @@ def build(k):
                 e=np.full(S,1e9,np.float32)
                 for u,v in zip(Q[:-1],Q[1:]): w=v-u;t=np.clip(((x-u[0])*w[0]+(y-u[1])*w[1])/(w@w),0,1);e=np.minimum(e,np.hypot(x-u[0]-t*w[0],y-u[1]-t*w[1]))
                 return e
-            m=A&(y>HM)&(dist([hp,kn,an,ti])<=dist(list(o)));G['leg'+s]=(m,'' if j.get('noext') else leg_ext(rgb,m,hp,kn,0,30,j))
+            m=A&(y>HM)&(dist([hp,kn,an,ti])<=dist(list(o)));n_,l_,s_,_c=cv2.connectedComponentsWithStats(m.astype(np.uint8));m=l_==1+np.argmax(s_[1:,4]);G['leg'+s]=(m,'' if j.get('noext') else leg_ext(rgb,m,hp,kn,0,30,j))
     rest0=rest.copy()
     for s in 'FN':
         if 'leg'+s in G: rest&=~G['leg'+s][0]
