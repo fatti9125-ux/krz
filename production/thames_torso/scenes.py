@@ -139,7 +139,7 @@ def s7():
         return g
     pth=lambda i:(lambda t:(150*(min(t,39.6+.12*i)-37.0),0,1))
     return [Tick(),BG('#CFD9E6','#9FB4CC',2400,0,60,36.5,1000),P('gate',330,430,860,36.6,dur=1.),*[Act('pc',-1120+i*265,455+(i%2)*14,590,sal(i),36.9,None,path=pth(i),dur=.05) for i in (2,1,0)],
-        Tag('NEW SCOTLAND YARD',330,-470,720,41.2,'blue')]
+        Tag('NEW SCOTLAND YARD',-330,-330,700,41.0,'blue')]
 # ================================================================ 4. down in the cellars
 def face(k,dx,dy,t,hand,bend=1): j=at(k,'jaw');return hold(k,t,(j[0]+dx,j[1]+dy),hand,bend)
 SAL=lambda:face('pc',-5,-108,'N',110,-1)
@@ -248,20 +248,20 @@ def s15():
     def wrap(cx,t):
         r=rng('wrap')
         for i in range(6):
-            u=float(np.clip((t-89.7-i*.24)/.5,0,1))
+            u=float(np.clip((t-89.2-i*.22)/.5,0,1))
             if u<=0: continue
-            y=-170+i*62;n=24;m=int(n*u)+1;up=[(-215+430*j/n,y+34*math.sin(j/n*math.pi)+5*math.sin(j*.9+t*2+i)+(-10 if i%2 else 10)*(j/n-.5)) for j in range(m)];lo=[(x,yy+66) for x,yy in up[::-1]];lines(cx,up+lo,6,INK,True,((.38,.24,.36),(.44,.29,.41))[i%2]);cx.set_source_rgb(.68,.55,.60)
+            y=-170+i*62;n=24;m=int(n*u)+1;up=[(-(150+7*i)+(300+14*i)*j/n,y+46*math.sin(j/n*math.pi)+5*math.sin(j*.9+t*2+i)+(-10 if i%2 else 10)*(j/n-.5)) for j in range(m)];lo=[(x,yy+66) for x,yy in up[::-1]];lines(cx,up+lo,6,INK,True,((.38,.24,.36),(.44,.29,.41))[i%2]);cx.set_source_rgb(.68,.55,.60)
             for j in range(2,m-1,3): X,Y=up[j];cx.arc(X,Y+33,5.5,0,7);cx.fill()
-    return [BG('#C7B6B4','#8F7480',2300,0,20,87.9,1050),P('form',0,455,560,88.1,dur=.6),Cx(wrap,89.7),MG(Text('a piece of an old dress',520,-420,70,F(90.6),col=INKC),Stroke([(430,-360),(250,-180)],F(90.9),8,9,head=True))]
-@scene(91.8,sfx=[('thud',92.4,.6),('rumble',93.0,.4),('boom',94.4,.4),('drum',96.8,.3)],cam=(0,-420,1.0,0,560,1.12),go=(1,1))
+    return [BG('#C7B6B4','#8F7480',2300,0,20,87.9,1050),P('form',0,455,560,88.1,dur=.6),Cx(wrap,89.7),MG(Text('a piece of',500,-400,74,F(89.75),col=INKC),Text('an old dress',520,-310,74,F(90.2),col=INKC),Stroke([(430,-250),(235,-120)],F(90.6),8,9,head=True))]
+@scene(91.8,sfx=[('thud',92.4,.6),('rumble',93.0,.4),('boom',94.4,.4),('drum',96.8,.3)],cam=(0,-400,1.0,0,260,1.16),go=(1,1))
 def s16():
     def fallb(cx,t):
-        u=np.clip((t-91.9)/.75,0,1);y=-260+735*u*u;blit(cx,'bundle',.5,1.,170,(10,y+20),.9*(1-u))
+        u=np.clip((t-91.9)/.75,0,1);y=-260+520*u*u;blit(cx,'bundle',.5,1.,170,(10,y+20),.9*(1-u))
     def pulse(cx,t):
         for i in range(3):
             u=((t-93)*.7+i/3)%1
-            if t>93: cx.arc(10,420,90+230*u,0,7);cx.set_source_rgba(.82,.12,.10,.6*(1-u));cx.set_line_width(9);cx.stroke()
-    return [BG('#C9D5DA','#9FB2BC',2300,0,-560,91.7,900),P('yard',0,-140,900,91.8,dur=.35),P('found',0,640,1750,91.9,dur=.5),Cx(fallb,91.9),Cx(pulse,93),Birds(92,95,6,-900,1,17,CROW)]
+            if t>93: cx.arc(10,205,90+230*u,0,7);cx.set_source_rgba(.82,.12,.10,.6*(1-u));cx.set_line_width(9);cx.stroke()
+    return [BG('#C9D5DA','#9FB2BC',2300,0,-560,91.7,900),P('yard',0,-140,900,91.8,dur=.35),P('found',0,362,1750,91.9,dur=.5),Cx(fallb,91.9),Cx(pulse,93),Birds(92,95,6,-900,1,17,CROW)]
 # ================================================================ 6. two days earlier
 @scene(97.0,sfx=[('tick',98.6,.4),('stamp',99.5,.4),('page',103.2,.5),('page',103.8,.5),('page',104.2,.4)],cam=(0,0,1.0,40,0,1.08))
 def s17():
