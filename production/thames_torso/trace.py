@@ -54,7 +54,7 @@ def build(k):
     j=J[k];a=ink(k,cut=j.get('cut',()));rgb=(np.clip(a[...,:3],0,1)*255).astype(np.uint8);A=a[...,3]>.5;n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));S=A.shape;v=load(k);lo,hi=v.min(2),v.max(2);yy=np.mgrid[0:S[0],0:S[1]][0];HM=np.interp(np.arange(S[1]),*zip(*j['hem']))[None] if isinstance(j.get('hem'),list) else j.get('hem',9999)
     if 'hem' in j or 'pale' in j:                                       # paper and grey floor shadow caught between the legs
         q=(lo>.70)&(hi-lo<.075)&(yy>j.get('pale',HM))|(lo>.40)&(v[...,0]-v[...,2]>.012)&(yy>j.get('shy',9999))|(lo>.48)&(hi-lo<.05)&(yy>j.get('shg',9999));n,l,st,_=cv2.connectedComponentsWithStats(q.astype(np.uint8));big=st[:,4]>220;big[0]=False;A&=~(cv2.dilate(big[l].astype(np.uint8),np.ones((3,3)))>0)&(1>0)
-    n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));A&=l==1+np.argmax(st[1:,4]);p={q:np.array(v,float) for q,v in j['p'].items()};G={};ART={};ED=[];SH=[0]
+    n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));A&=l==1+np.argmax(st[1:,4]);p={q:np.array(v,float) for q,v in j['p'].items()};G={};ART={};ED=[];SK=[];SH=[0]
     for t in 'NF':                                                      # paper seen between the fingers
         if 'ti'+t in p:
             q=(lo>.915)&disc(S,p['ti'+t],np.hypot(*(p['ti'+t]-p['wr'+t]))*.8);n,l,st,_=cv2.connectedComponentsWithStats(q.astype(np.uint8));g=st[:,4]>25;g[0]=False;A&=~(cv2.dilate(g[l].astype(np.uint8),np.ones((3,3)))>0)
@@ -72,7 +72,9 @@ def build(k):
                 sec.append(((e_[0]-e_[1])/2,(e_[0]+e_[1])/2))
             off,R=np.median(sec,0);R=j.get('R',min(R*j.get('rk',1.04),j.get('rs',60)));sh=sh+nm*off*.6;dc=np.array([ax[0],ax[1]*j.get('tilt',.30)]);h=half(S,sh,dc);c&=cap(S,[sh,el],R*1.25)|half(S,sh+ax*L*.55,ax)
             m=A&c&h;q=ax;u_=m&~half(S,sh+q*np.hypot(*(el-sh))*.55,el-sh)&(hi>.30);cl=np.percentile(rgb[u_],68,axis=0) if u_.any() else (60,60,60)
-            cp=disc(S,sh+q*2,R)&~h;mm=m|cp;g=rgb.copy();g[cp]=cl;g[cp&~disc(S,sh+q*2,R-j.get('seam',4.5))]=(20,17,22);ART[s]=g;rest&=~m;edge=cv2.dilate(m.astype(np.uint8),np.ones((9,9)))>0;ED.append(edge&cap(S,[sh-0*q,sh],R*1.5))
+            Y_,X_=np.mgrid[0:S[0],0:S[1]];al=(X_-sh[0])*ax[0]+(Y_-sh[1])*ax[1];pr=np.abs((X_-sh[0])*nm[0]+(Y_-sh[1])*nm[1]);lim=R+np.clip(al/L-.18,0,1)*j.get('flare',60)          # shoulder corners outside the joint's round would stick out when the arm turns
+            m0=m;m=m&((pr<=lim)|(al>L*.6));n_,l_,s_,_c=cv2.connectedComponentsWithStats(m.astype(np.uint8));m=l_==1+np.argmax(s_[1:,4]);cutl=m0&~m&(al<L*.62);s=='N' and SK.append((sh,R,cl))
+            cp=disc(S,sh+q*2,R)&~h;mm=m|cp;g=rgb.copy();g[cp]=cl;g[cp&~disc(S,sh+q*2,R-j.get('seam',4.5))]=(20,17,22);g[m&(cv2.dilate(cutl.astype(np.uint8),np.ones((9,9)))>0)]=(20,17,22);ART[s]=g;rest&=~m0;edge=cv2.dilate(m.astype(np.uint8),np.ones((9,9)))>0;ED.append(edge&cap(S,[sh-0*q,sh],R*1.5))
             G['arm'+s]=(mm,'')
     A0=A;A=rest.copy()
     for s in 'FN':
@@ -101,6 +103,9 @@ def build(k):
         if q=='body':
             b_=rgb.copy()
             for e in ED: b_[e&rest]=(20,17,22)
+            for sh,R,cl in SK:                                          # cloth between collar and shoulder, so no paper shows when the arm hangs
+                u=rest|disc(S,sh,R-3);K=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(71,71));w=(cv2.morphologyEx(np.pad(u,80).astype(np.uint8),cv2.MORPH_CLOSE,K)[80:-80,80:-80]>0)&disc(S,sh,R*1.9)&half(S,sh,(0,-1),-R*.2);w|=disc(S,sh,R-3)&half(S,sh,(0,-1),-R*.2);nw=w&~rest;al_=rest|w;ed=al_&~(cv2.erode(al_.astype(np.uint8),np.ones((9,9)))>0)
+                b_[nw]=cl;b_[cv2.dilate(nw.astype(np.uint8),np.ones((13,13)))>0]=np.where((rest&(b_.max(2)<60))[...,None],np.uint8(cl),b_)[cv2.dilate(nw.astype(np.uint8),np.ones((13,13)))>0];b_[ed&(nw|disc(S,sh,R*1.9)&half(S,sh,(0,-1),0))]=(20,17,22);rest=al_
             if j.get('pelvis'): pv=rest0&(yy>HM-8)&(yy<j['pelvis']);pv=cv2.erode(pv.astype(np.uint8),np.ones((1,37)))>0;o=o.replace('<g id="legF">',grp('pelvis',paths(rgb,pv))+'<g id="legF">')
             o+=grp('body',paths(b_,rest))
         elif q in G:
