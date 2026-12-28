@@ -48,3 +48,67 @@ A={
  'alley':(1408,800,N+"An empty Whitechapel back street at night with three separate gas lamps in a row each making a round pool of yellow light on the cobblestones, crooked brick houses, deep fog.",None,56),
  'office':(1408,800,"Hand-painted 2D gouache illustration, flat shapes with soft edges, visible brush texture: a Victorian police office room by day, green walls, tall window with grey London light, wooden filing shelves, a big wall map, empty floor, no people, no text.",None,57),
 }
+
+# ==== second version: the same people, painted in natural poses (Paris Wolves way) ====
+INK3="black ink brush outline with varying thick-and-thin line and tapered ends, flat muted watercolour wash fills with mottled edges, a strip left unpainted on the lit side, one shadow tone, few details. "
+MAN="Hand-drawn 2D editorial illustration for a historical animated documentary set in London in 1888, "+INK3+"Expressive weathered adult faces with long noses and heavy brows, not cute. "
+OBJ="Hand-drawn 2D editorial illustration for a historical animated documentary, "+INK3+"No people, no faces. "
+def same(who): return "Redraw exactly the same "+who+": same face, same clothes, same colours, same hand-drawn ink and watercolour style. Exactly two arms and two hands with natural elbows and five fingers. New pose: "
+E3=", full body from hat to shoes, "+PAPER
+CUT3=", "+PAPER
+A.update({
+ 'sal':(768,1088,same("Victorian police constable")+"he stands straight at attention in three-quarter view and salutes: the flat right hand touches the rim of his helmet, the right elbow points out to the side, the left arm hangs straight down along his body"+E3,'pc',201),
+ 'report':(832,1088,same("Victorian police constable")+"he stands and reports excitedly, mouth open, one arm stretched forward to the right pointing with the index finger, the other arm hangs relaxed at his side"+E3,'pc',202),
+ 'ripst':(832,1088,same("Victorian gentleman villain in a top hat")+"he stands calmly in three-quarter view, both hands folded on top of a black walking cane that stands on the ground in front of him, elbows slightly bent, hat pulled low over his eyes"+E3,'rip',203),
+ 'gentpt':(896,1088,same("Victorian gentleman in a green coat")+"he looks up admiringly to the right and points up to the right with one stretched arm, his other hand rests on his hip"+E3,'gent',204),
+ 'gentread':(832,1088,same("Victorian gentleman in a green coat")+"he holds a wide open newspaper with both hands in front of his chest, elbows bent close to his body, staring at the paper with a shocked open mouth"+E3,'gent',205),
+ 'hamm':(896,1088,same("bearded labourer in a green hat")+"side view facing right: he swings a hammer, his right hand lifts a hammer high above his shoulder with bent elbow, his left hand is stretched forward holding a long iron spike, legs apart"+E3,'navvy',206),
+ 'layer':(960,960,same("old bricklayer with a grey cap")+"side view facing right: he kneels on one knee at a low unfinished red brick wall that stands at the right side, his right hand spreads mortar on top of the wall with a pointed trowel, his left hand holds one red brick"+E3,'brick',207),
+ 'rower':(1216,832,same("old waterman with a blue cap and white beard")+"exact side view facing right: he sits in the middle of a small dark brown wooden rowing boat and rows, body leaning forward, both arms stretched forward side by side, both hands gripping the handle of one long wooden oar that goes over the side of the boat and down to the lower left, the whole boat is visible, no water, "+PAPER,'row',208),
+ 'seek':(896,1088,same("carpenter with ginger moustache and brown cap")+"he stands puzzled in three-quarter view, holding up one lit candle in a small iron dish in one hand in front of him, the other hand scratches the back of his head under the cap, elbow bent"+E3,'carp',209),
+ 'think':(832,1088,same("carpenter with ginger moustache and brown cap")+"he stands and looks down at the ground on the right side with a doubtful face, both hands on his hips, elbows out"+E3,'carp',210),
+ 'recoil':(896,1088,same("carpenter with ginger moustache and brown cap")+"he staggers backwards to the left in horror, mouth wide open, eyes wide open, both hands raised in front of his chest with open palms facing right, one foot stepping back, no candle"+E3,'carp',211),
+ 'smell':(1088,960,same("carpenter with ginger moustache and brown cap")+"close-up portrait from the chest up, facing right, he holds one lit candle in a small iron dish in one hand in front of his chest and sniffs the air suspiciously with raised eyebrows"+CUT3,'carp',212),
+ 'worry':(832,1088,same("stout inspector with grey whiskers and brown bowler hat")+"he stands thinking and very worried, one hand holds his chin, the other arm lies across his belly supporting the elbow"+E3,'insp',213),
+ 'atdesk':(1216,960,same("stout inspector with grey whiskers and brown bowler hat")+"he sits behind a big dark wooden Victorian desk seen from the front, a green oil lamp and papers on the desk, he leans forward with both forearms and hands resting on the desk top and listens with wide shocked eyes, "+PAPER,'insp',214),
+ 'crier':(832,1088,same("newspaper seller with a grey flat cap and red neckerchief")+"he shouts with a wide open mouth, one arm raised high waving one folded newspaper in his hand, a thick bundle of newspapers held under the other arm"+E3,'boy',215),
+ 'womlamp':(768,1088,same("Victorian working woman with dark bonnet and white apron")+"she stands shivering and looks nervously over her shoulder, both arms folded tightly across her chest"+E3,'wom',216),
+ 'maidlamp':(768,1088,same("old woman with white cap and teal shawl")+"she stands and holds her shawl closed at the neck with one hand, the other hand carries a small wicker basket hanging down at her side"+E3,'maid',217),
+ 'whisper':(1088,960,MAN+"Two frightened Victorian Londoners with their heads close together, waist-up: a woman in a small dark bonnet and plum jacket whispers behind her raised hand into the ear of a gentleman with a black top hat, grey pointed beard and green coat, his eyes wide open, his hand on his chest, "+PAPER,None,218),
+ 'rags':(832,1088,same("old bricklayer with a grey cap")+"side view facing right: he throws away a dirty crumpled rag, one arm stretched forward to the right at chest height with open hand and one grey rag flying off the hand, the other hand holds a bucket hanging down"+E3,'brick',219),
+ 'untie':(1152,832,MAN+"Close-up seen from above: two male hands with rolled-up cream shirt sleeves coming in from the lower left and lower right corners, their fingers untie the rough string knot on top of a large lumpy bundle wrapped in dark plum patterned old cloth, "+PAPER,None,220),
+ 'dark':(832,1088,same("man with bowler hat and long grey coat")+"he stands in three-quarter view and looks back at us over his shoulder with a cold stare, both hands deep in his coat pockets, collar turned up"+E3,'kil',221),
+ 'candle':(832,832,MAN+"Close-up of one male hand and forearm with a rolled-up cream sleeve reaching in from the left edge, holding a small black iron candle dish by its ring with one lit cream candle standing in it, small yellow flame, "+PAPER,None,222),
+ 'stairs':(1408,800,N.replace('warm yellow light, ','')+"Looking down an old stone staircase that leads into a dark brick cellar below a building site, one round arch at the bottom, a little lamp light from above on the first steps, empty.",None,223),
+ 'riverbank':(1408,800,W+"Muddy bank of the river Thames in London at low tide: brown mud, wooden posts, puddles, thin grass, far away chimneys, wide low drawing, no people, "+PAPER,None,224),
+})
+S2="Keep exactly the same drawing style, same person, same face, same clothes, same colours, same size, same place in the picture, plain flat white background. Exactly two arms and two hands with natural elbows. Change only this: "
+A.update({k+'_b':(*A[k][:2],S2+t+".",k,240+i) for i,(k,t) in enumerate(dict(
+ gentpt="he now shades his eyes with one flat hand at the brim of his hat, the other hand still on his hip, looking up",
+ hamm="the hammer has come down: his right arm is stretched forward and down and the hammer head hits the top end of the iron spike in his left hand",
+ layer="he now sets the red brick down on top of the wall with his left hand, the trowel rests lowered in his right hand",
+ rower="he has pulled the oar: his body leans far backwards, both elbows are bent and both hands hold the oar handle close to his chest",
+ seek="he now holds the candle out further to the right and looks down to the right, the other hand rests on his knee, body bent forward a little",
+ think="he shrugs: both shoulders up, both forearms turned outwards at waist height with open empty palms facing up, eyebrows raised",
+ smell="he now pinches his nose shut with the thumb and finger of his free hand in disgust, eyes narrowed, the other hand still holds the candle",
+ worry="he now takes the bowler hat off with one hand and wipes his forehead with the back of the other hand",
+ atdesk="he now throws both hands up beside his head in horror, elbows on the desk, mouth open",
+ crier="his raised arm now stretches the newspaper forward to the right at shoulder height, mouth still wide open",
+ womlamp="she now presses one hand on her mouth in fear, the other arm still across her chest",
+ whisper="the woman has lowered her hand, both look straight at us with shocked faces, the gentleman holds his hand over his open mouth",
+ untie="the string is gone, both hands pull the cloth apart to the left and right, the open bundle shows only a deep black dark hole, nothing inside",
+ report="he now points back over his own shoulder with his thumb, the other arm still at his side").items())})
+CLEAN="Redraw this rough cut-out figure as a finished hand-drawn 2D editorial illustration, "+INK3+"Keep exactly the same head and face, exactly the same pose, same size, same position of every arm, leg and foot, same direction. Plain flat white background, no ground, no shadow. Cloth folds, real hands with fingers. It is "
+for k,(t,s) in dict(ms=("a Victorian London police constable walking: dark navy buttoned tunic with leather belt, navy trousers, black boots.",301),
+ mw=("a man in 1888 walking and carrying a big heavy bundle wrapped in dark plum cloth and tied with string in both arms: long charcoal grey overcoat, dark trousers, black shoes.",302),
+ ww=("a strong Victorian labourer walking and pushing, both arms stretched down in front of him, hands closed in fists: blue-grey shirt, braces, tan trousers, heavy boots.",303),
+ lg=("a Victorian carpenter walking carefully with one lit candle in his front hand: cream shirt with rolled sleeves and bare forearms, ochre waistcoat, dark brown trousers, worn boots, small yellow candle flame.",304),
+ mr=("a terrified Victorian gentleman running: bottle green frock coat, grey trousers, black shoes.",305),
+ mc=("a terrified Victorian working woman running: plum purple jacket, long slate blue skirt, black boots.",306)).items():
+    for i in range(8): A[f'{k}{i}']=(640,640,CLEAN+t,f'guide/{k}{i}',s)
+CREF=dict(ms='pc',mw='kil',ww='navvy',lg='carp',mr='gent',mc='wom')
+for k,t in dict(ms="",mw="",ww="",lg="",mr=" His mouth is open in fear.",mc=" Her mouth is open in fear.").items():
+    A['hd_'+k]=(512,512,"Close-up of only the head of exactly the same person with exactly the same hat, hair and face, same hand-drawn ink and watercolour style, turned to an exact side profile facing right, nose pointing to the right, neutral level pose, the neck ends in a clean cut just below the chin, no shoulders, no body, no collar, "+PAPER+"."+t,CREF[k],320)
+_F=list(A)[list(A).index('sal'):]
+A.update({k:(int(A[k][0]*.80)//16*16,int(A[k][1]*.80)//16*16,*A[k][2:]) for k in _F if not (k[:2] in('ms','mw','ww','lg','mr','mc') and k[2:].isdigit() or k[:3]=='hd_')})
+A['form_b']=(*[v//16*16 for v in A['form'][:2]],"Keep exactly the same drawing style, same dressmaker's mannequin, same stand, same size, same place in the picture, plain flat white background. Change only this: the torso is now tightly wrapped all around in one long piece of old dark plum patterned dress cloth with torn edges, tied with rough string.",'form',260)
