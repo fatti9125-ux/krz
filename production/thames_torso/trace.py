@@ -48,7 +48,7 @@ def leg_ext(rgb,m,hip,knee,top,r,j_={}):
     """Continue a trouser leg upwards behind the clothes, so no gap opens when the hip swings."""
     d=np.array(hip,float)-knee;d/=np.hypot(*d);n=np.array([-d[1],d[0]]);y,x=np.nonzero(m);v=(np.c_[x,y]-knee)@d;t=v.max();k=(v>t-26)&(v<t-6);w=(np.c_[x,y][k]-knee)@n
     if not k.any(): return ''
-    a,b=np.percentile(w,2)+j_.get('exi',13),np.percentile(w,98)-j_.get('exi',13);c=np.median(rgb[y[k],x[k]],0);P=[np.array(knee)+d*(t-70)+n*a,np.array(knee)+d*(t-70)+n*b,np.array(hip)+n*b*.9+d*10,np.array(hip)+n*a*.9+d*10];col='#%02x%02x%02x'%tuple(int(q) for q in c[::-1])
+    a,b=np.percentile(w,2)+j_.get('exi',13),np.percentile(w,98)-j_.get('exi',13);c=np.median(rgb[y[k],x[k]],0);P=[np.array(knee)+d*(t-70)+n*a,np.array(knee)+d*(t-70)+n*b,np.array(hip)+n*b*.9+d*10,np.array(hip)+n*a*.9+d*10];col=j_.get('sock') or '#%02x%02x%02x'%tuple(int(q) for q in c[::-1])
     return f'<path fill="{col}" stroke="#15110f" stroke-width="5" d="M'+' L'.join(f'{p[0]:.1f} {p[1]:.1f}' for p in P)+'Z"/>\n'
 def build(k):
     j=J[k];a=ink(k,cut=j.get('cut',()));rgb=(np.clip(a[...,:3],0,1)*255).astype(np.uint8);A=a[...,3]>.5;n,l,st,_=cv2.connectedComponentsWithStats(A.astype(np.uint8));S=A.shape;v=load(k);lo,hi=v.min(2),v.max(2);yy=np.mgrid[0:S[0],0:S[1]][0];HM=np.interp(np.arange(S[1]),*zip(*j['hem']))[None] if isinstance(j.get('hem'),list) else j.get('hem',9999)

@@ -35,7 +35,7 @@ class Act:
         p=pup(s.k);q=s.path(f/24) if s.path else (0,0,1);q=tuple(q)+(1,)*(3-len(q));k=s.h/(p.ground-p.j['top'])*q[2];return np.array([[k*s.d,0,s.x+q[0]-s.d*k*p.mid[0]],[0,k,s.y+q[1]-k*p.ground],[0,0,1.]])
     def draw(s,c,f,cam):
         if not s.t0<=f<s.t1 or show.STUB: return
-        p=pup(s.k);T=cam@s.M(f);b=tr(T,[(0,-60),(1152,-60),(1152,1200),(0,1200)]);m=.12*abs(b[1,0]-b[0,0]);x0,y0=np.floor(b.min(0)-m).astype(int);x1,y1=np.ceil(b.max(0)+m).astype(int);x0,y0,x1,y1=max(x0,0),max(y0,0),min(x1,W),min(y1,H)
+        p=pup(s.k);T=cam@s.M(f);e=(420,380) if s.held else (0,60);b=tr(T,[(-e[0],-e[1]),(1152+e[0],-e[1]),(1152+e[0],1200+e[0]*.8),(-e[0],1200+e[0]*.8)]);m=.12*abs(b[1,0]-b[0,0]);x0,y0=np.floor(b.min(0)-m).astype(int);x1,y1=np.ceil(b.max(0)+m).astype(int);x0,y0,x1,y1=max(x0,0),max(y0,0),min(x1,W),min(y1,H)
         if x1-x0<2 or y1-y0<2: return
         w,h=x1-x0,y1-y0;a=np.zeros((h,w,4),np.uint8);sf=cairo.ImageSurface.create_for_data(a,cairo.FORMAT_ARGB32,w,h);cx=cairo.Context(sf);cx.set_matrix(cairo.Matrix(T[0,0],T[1,0],T[0,1],T[1,1],T[0,2]-x0,T[1,2]-y0));z=s.pose(f/24)
         if 'lid' not in z: z['lid']=blinkat(s.seed,f)

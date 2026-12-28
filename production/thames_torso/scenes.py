@@ -56,12 +56,12 @@ def paper_(cx,x,y,a,s,head=None):
 def s1():
     st=grade((.66,.58,.55),(.03,.02,.01))
     return [Tick(),Full('street',-.5,w=2700,y=-60),*[runner('pc',-1250-i*330,300+30*(i%2),560,470,-.6,7.4,held={'N':lamp} if i%2==0 else {'N':baton},ph=i*.27,shade=st,**({'armN':(lambda t,i=i:(38+7*math.sin(t*9+i),70+9*math.sin(t*9+i),75)) if i%2==0 else (lambda t,i=i:(150+12*math.sin(t*10+i),168,170))})) for i in range(5)],
-        MG(Text('1888',0,-250,210,F(.35),F(4.4),col=(.80,.93,.98),edge=(.10,.08,.09))),
+        MG(Text('1888',0,-335,185,F(.35),F(4.4),col=(.80,.93,.98),edge=(.10,.08,.09))),
         ]
 @scene(4.6,sfx=[('heart',6.0,.5),('boom',6.0,.4)],cam=(0,0,1.0,90,0,1.06),go=(1,0))
 def s2():
     x=lambda t:-520+165*(t-5.0)
-    return [Tick(),Full('wall',4.5,w=2700),shadowman('rip',-300,330,1010,4.9,8.0,pose=gait(4.9,150,1010,armF=(20,50,40),armN=(-6,10,8)),path=lambda t:(150*(t-4.9),0,1),op=.86),
+    return [Tick(),Full('wall',4.5,w=2700),shadowman('rip',-300,385,830,4.9,8.0,pose=gait(4.9,150,830,armF=(20,50,40),armN=(-6,10,8)),path=lambda t:(150*(t-4.9),0,1),op=.86),
         runner('pc',-1300,420,520,430,5.3,8.3,held={'F':lamp},shade=DIM,armF=lambda t:(70,88,90),look=(1,-.4)),
         Tag('JACK THE RIPPER',520,-330,560,6.1,'red')]
 @scene(7.7,sfx=[('wind',7.7,.4),('thud',9.2,.4),('steps',8.4,.4),('steps',10.4,.4),('steps',12.2,.35),('boom',13.0,.4),('bellfar',11.4,.4)],cam=(-120,0,1.0,60,0,1.16))
@@ -229,20 +229,20 @@ class Chalk:
             def lay(fn):
                 a=np.zeros((1080,1080,4),np.uint8);sf=cairo.ImageSurface.create_for_data(a,cairo.FORMAT_ARGB32,1080,1080);cx=cairo.Context(sf);cx.scale(S_,S_);fn(cx);sf.flush();return a[...,3].astype(np.float32)/255
             z=dict(armN=(-32,-24,-20),armF=(32,24,20));p.draw_only=None;full=lay(lambda cx:p.draw(cx,z,(1,1,1)));G=p.G;arm=lay(lambda cx:p.draw(cx,z,(1,1,1)))
-            keep=dict(G);p.G={q:v for q,v in G.items() if q=='body'};bod=lay(lambda cx:p.draw(cx,z,(1,1,1)));p.G=keep;Y=np.arange(1080)[:,None]/S_;hd=(Y<p.p['neck'][1]+6)*bod;lg=(Y>s.hipY(p))*bod;to=bod-hd-lg;ar=np.clip(full-bod,0,1);s.m=dict(torso=to,head=hd,legs=lg,arms=ar);s.S=S_;r=rng('chalk');n=noise(1080,1080,9,r,3);n2=noise(1080,1080,120,r,3);s.n=n;s.n2=ranked(n2,np.ones_like(n2,bool));s.u=full
+            keep=dict(G);p.G={q:v for q,v in G.items() if q=='body'};bod=lay(lambda cx:p.draw(cx,z,(1,1,1)));p.G=keep;Y=np.arange(1080)[:,None]/S_;hd=(Y<p.p['neck'][1]+6)*bod;lg=(Y>s.hipY(p))*bod;to=bod-hd-lg;ar=np.clip(full-bod,0,1);s.m=dict(torso=to,head=hd,legs=lg,arms=ar);s.S=S_;r=rng('chalk');n=noise(1080,1080,9,r,3);n2=noise(1080,1080,120,r,3);s.n=n;s.n2=ranked(n2,np.ones_like(n2,bool));s.u=full;X_=np.arange(1080)[None];Y_=np.arange(1080)[:,None];s.hat=np.clip((np.sin((X_+Y_*.8)*.33+5*s.n2)+.1)*1.6,0,1)*(.45+.55*(s.n>.42))
         tot=np.zeros((1080,1080),np.float32);fa=float(sm((t-t0)/.9))
         for q,m in s.m.items():
             g=1.
             if q in wp: g=1-np.clip(((t-wp[q])/.55*1.25-s.n2)/.2,0,1)
             tot+=m*g
-        tot*=np.clip((fa*1.2-s.n2)/.14,0,1);ed=np.clip(tot-cv2.erode(tot,np.ones((9,9))),0,1);v=np.clip(tot*(.30+.35*(s.n>.52))+ed,0,1)*(.72+.5*(s.n-.4));v=np.clip(v,0,1);put(c,np.dstack([v*.93,v*.97,v*1.,v]).astype(np.float32),A@np.diag([1/s.S,1/s.S,1.]))
+        tot*=np.clip((fa*1.2-s.n2)/.14,0,1);ed=np.clip(tot-cv2.erode(tot,np.ones((9,9))),0,1);v=np.clip(tot*(.13+.30*s.hat)+ed,0,1)*(.72+.5*(s.n-.4));v=np.clip(v,0,1);put(c,np.dstack([v*.93,v*.97,v*1.,v]).astype(np.float32),A@np.diag([1/s.S,1/s.S,1.]))
     def hipY(s,p): return p.p['pel'][1]+(p.ground-p.p['pel'][1])*.18
 @scene(81.6,sfx=[('gasp',81.9,.5),('boom',83.1,.6),('snuff',85.0,.5),('snuff',86.0,.5),('snuff',87.0,.5),('riser',87.0,.25)],cam=(40,0,1.0,60,0,1.10))
 def s14():
     def rec(t):
         e=back(np.clip((t-81.8)/.45,0,1));q=math.sin(t*17)*1.2;return dict(lean=-13*e,armN=(40+50*e+q,60+75*e,80+90*e),armF=(40+62*e,60+80*e+q,80+92*e),head=-6*e,look=(1,0),open=1+.42*e,brow=1.1*e,worry=1,mouth=1.2*e,legN=(-14*e,-30*e,68),legF=(16*e,6*e,92))
-    return [Tick(),BG('#2A2230','#17131C',2900,0,0,81.5,1650,rough=.35),Act('carp',-640,470,690,rec,81.7,None),Chalk(330,470,900,83.1,dict(head=84.7,arms=85.8,legs=86.8)),
-        MG(Text('no head',820,-330,84,F(84.8),col=(.45,.50,.95),edge=(.08,.07,.08)),Text('no arms',830,-60,84,F(85.8),col=(.45,.50,.95),edge=(.08,.07,.08)),Text('no legs',820,250,84,F(86.8),col=(.45,.50,.95),edge=(.08,.07,.08)))]
+    return [Tick(),BG('#2A2230','#17131C',2900,0,0,81.5,1650,rough=.35),Act('carp',-640,470,690,rec,81.7,None),Chalk(200,455,880,83.1,dict(head=84.7,arms=85.8,legs=86.8)),
+        MG(Text('no head',690,-330,78,F(84.8),col=(.45,.50,.95),edge=(.08,.07,.08)),Text('no arms',695,-60,78,F(85.8),col=(.45,.50,.95),edge=(.08,.07,.08)),Text('no legs',690,230,78,F(86.8),col=(.45,.50,.95),edge=(.08,.07,.08)))]
 @scene(88.0,sfx=[('boom',88.6,.45),('swish',89.7,.4),('page',90.4,.4),('page',91.0,.35)],cam=(-60,0,1.0,60,-10,1.12))
 def s15():
     def wrap(cx,t):
@@ -266,7 +266,7 @@ def s16():
 @scene(97.0,sfx=[('tick',98.6,.4),('stamp',99.5,.4),('page',103.2,.5),('page',103.8,.5),('page',104.2,.4)],cam=(0,0,1.0,40,0,1.08))
 def s17():
     def worry(t):
-        e=float(sm((t-100.1)/.4));q=2*math.sin(t*8);return dict(armN=blend((8,14,18),face('insp',-6,-66+q,'N',120,-1),e),armF=(16,34,40),head=11*e+2*math.sin(t*2.4),lean=5*e,look=(-.3,.5*e),lid=.0 if t<100.3 or t>102.2 else 1.,worry=1)
+        e=float(sm((t-100.1)/.4));q=2*math.sin(t*8);return dict(armN=blend((8,14,18),face('insp',-14,34+q,'N',118,1),e),armF=(16,34,40),head=11*e+2*math.sin(t*2.4),lean=5*e,look=(-.3,.5*e),lid=.0 if t<100.3 or t>102.2 else 1.,worry=1)
     def cal(cx,t):
         n=0 if t<103.2 else 1 if t<103.75 else 2;D=['2','1','30'];Mo=['OCT','OCT','SEPT']
         def leaf(i,a=0,al=1):
@@ -297,7 +297,7 @@ def s19():
 def s20():
     def cry(t):
         q=math.sin(t*8.5);return dict(armN=(146+16*q,166+16*q,170+20*q),armF=(22,92,90),mouth=1.1*abs(math.sin(t*9.5)),head=-5+3*math.sin(t*4),lean=2+3*math.sin(t*4),look=(.6*math.sin(t*2),0),brow=.8,open=1.15,dy=-8*abs(math.sin(t*4.25)))
-    def news1(cx,wr,ti): x,y=np.array(ti);paper_(cx,x,y-46,.25*math.sin(candle.f/24*8.5),1.35)
+    def news1(cx,wr,ti): x,y=np.array(ti);paper_(cx,x+20,y-92,.25*math.sin(candle.f/24*8.5),1.35)
     def stack(cx,wr,ti):
         for i in range(4): paper_(cx,(wr[0]+ti[0])/2+20+3*i,wr[1]-70-6*i,1.45,1.0)
     def read(t): return dict(armN=(34,104,100),armF=(40,100,98),head=7+2*math.sin(t*3),look=(.4*math.sin(t*5),.7),worry=1.,open=1.2,lean=2)
@@ -305,7 +305,7 @@ def s20():
     def fly(cx,t):
         r=rng('fly')
         for i in range(12): x,y,v,p,s=r.uniform(-1100,900),r.uniform(-420,200),r.uniform(130,330),r.random()*6,r.uniform(.5,1.05);q=t-112.3;e=min(1,max(0,q*2));u=(x+v*q+1200)%2400-1200;cx.save();cx.translate(u,y+50*math.sin(t*2+p)-40*q);cx.scale(1,.55+.45*math.sin(t*4+p));paper_(cx,0,0,p+t*1.2,s*e+1e-3);cx.restore()
-    return [Tick(),BG('#E9C08A','#D08D56',2400,0,30,111.8,1050),Cx(fly,112.2),Act('boy',-300,465,680,cry,111.95,None,held={'N':news1,'F':stack}),Act('gent',430,460,690,read,112.4,None,dir=-1,held={'F':big}),MG(Text('WHITECHAPEL!',60,-420,150,F(114.7),col=RED))]
+    return [Tick(),BG('#E9C08A','#D08D56',2400,0,30,111.8,1050),Cx(fly,112.2),Act('boy',-330,475,620,cry,111.95,None,held={'N':news1,'F':stack}),Act('gent',430,470,650,read,112.4,None,dir=-1,held={'F':big}),MG(Text('WHITECHAPEL!',70,-385,125,F(114.55),col=RED))]
 @scene(116.1,sfx=[('bigdoor',116.4,.4),('steps',116.8,.5),('thud',118.2,.4),('gasp',118.6,.5),('murmur',119,.35),('stamp',120.8,.5)],cam=(-80,0,1.0,120,0,1.10))
 def s21():
     def ins(t):
@@ -323,7 +323,7 @@ def poster(cx,t):
 def s22():
     pt=lambda s,a:(lambda t:dict(armN=(a+4*math.sin(t*5+s),a+6+4*math.sin(t*5+s),a+6),armF=(12,30,30),look=(.8,-.5),mouth=.6*abs(math.sin(t*7+s)),head=-6+3*math.sin(t*3+s),worry=.7,brow=.5))
     def out(t): e=float(sm((t-125.7)/.7));return dict(armN=(4,8,10),armF=(4,10,10),look=(-.8,.2),head=4*e,lean=3,brow=-.5)
-    return [Tick(),BG('#B9B0A6','#857B77',2500,0,0,122.2,1150),Act('kil',330,480,900,out,125.55,None,path=lambda t:(330*float(sm((t-125.6)/.8)),0,1),shade=grade((.62,.56,.56))),Cx(poster,122.3),MG(Text('JACK THE RIPPER',-120,-345,66,F(122.6),col=INKC,edge=None),Text('GUILTY?',-120,315,92,F(124.2),col=RED,edge=None)),
+    return [Tick(),BG('#B9B0A6','#857B77',2500,0,0,122.2,1150),Act('kil',330,480,900,out,125.55,None,path=lambda t:(330*float(sm((t-125.6)/.8)),0,1),shade=grade((.62,.56,.56))),Cx(poster,122.3),MG(Text('JACK THE RIPPER',-120,-345,54,F(122.6),col=INKC,edge=None),Text('GUILTY?',-120,315,92,F(124.2),col=RED,edge=None)),
         Act('rip',-120,270,520,lambda t:dict(armN=(-10,20,30),armF=(24,60,40),look=(-.3+.8*(t>125.7),0),head=1.5*math.sin(t*1.5)),122.45,None),
         Act('gent',-900,560,640,pt(0,98),122.6,None),Act('maid',-660,600,600,pt(2,104),122.8,None),MG(*Cross(-120,20,290,F(125.75),34))]
 layout(0,0,TEND);FM=Film(0,0,TEND)
