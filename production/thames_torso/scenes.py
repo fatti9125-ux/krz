@@ -54,8 +54,8 @@ def paper_(cx,x,y,a,s,head=None):
 # ================================================================ 1. the whole of London hunts one man
 @scene(0.0,sfx=[('wind',0,.4),('runcrowd',.2,.55),('shout',1.0,.35,-.4),('bellfar',.2,.5),('shout',2.9,.3,.4),('heart',5.8,.5),('steps',5.5,.4)],cam=(-160,20,1.12,170,0,1.02))
 def s1():
-    st=grade((.66,.58,.55),(.03,.02,.01))
-    return [Tick(),Full('street',-.5,w=2700,y=-60),*[runner('pc',-1250-i*330,300+30*(i%2),560,470,-.6,7.4,held={'N':lamp} if i%2==0 else {'N':baton},ph=i*.27,shade=st,**({'armN':(lambda t,i=i:(38+7*math.sin(t*9+i),70+9*math.sin(t*9+i),75)) if i%2==0 else (lambda t,i=i:(150+12*math.sin(t*10+i),168,170))})) for i in range(5)],
+    st=grade((.86,.78,.70),(.035,.025,.01))
+    return [Tick(),Full('street',-.5,w=2700,y=-60),*[runner('pc',-1250-i*340,400+45*(i%2),570+20*(i%2),480,-.6,7.4,held={'N':lamp} if i%2==0 else {'N':baton},ph=i*.27,shade=st,**({'armN':(lambda t,i=i:(38+7*math.sin(t*9+i),70+9*math.sin(t*9+i),75)) if i%2==0 else (lambda t,i=i:(150+12*math.sin(t*10+i),168,170))})) for i in range(5)],
         MG(Text('1888',0,-335,185,F(.35),F(4.4),col=(.80,.93,.98),edge=(.10,.08,.09))),
         ]
 @scene(4.6,sfx=[('heart',6.0,.5),('boom',6.0,.4)],cam=(0,0,1.0,90,0,1.06),go=(1,0))
@@ -80,14 +80,14 @@ def s4():
         u=(t*.62)%1;q=math.sin(2*math.pi*u);le=14*q+4;return dict(lean=le,armN=(58+20*q,72+30*max(0,q)-22*max(0,-q)*-1,82),armF=(62+20*q,76+26*q,84),legN=(80,10,80),legF=(74,6,80),look=(-.2,0),head=-le*.5)
     def oar(cx,wr,ti): u=(candle.f/24*.62)%1;a=.52+.20*math.cos(2*math.pi*u);x,y=np.array(wr)*.4+np.array(ti)*.6;lines(cx,[(x-70*math.cos(a),y-70*math.sin(a)),(x+560*math.cos(a),y+560*math.sin(a))],20,INK);lines(cx,[(x-68*math.cos(a),y-68*math.sin(a)),(x+558*math.cos(a),y+558*math.sin(a))],11,(.55,.37,.20))
     bob=lambda t:(46*(t-16),5*math.sin(t*2.1),1)
-    return [Tick(),BG('#C9DDE0','#9DBFC6',2500,0,330,15.7,560),Cx(waves(210,560,t0=15.8),15.8),P('parl',90,170,1900,15.8,kind='ink',fade=(('b',.05),)),
-        Act('row',-330,455,560,row,17.2,None,path=bob,held={'N':oar}),Fn(lambda c,f,cam,o:boat(c,f,cam,o)),
+    return [Tick(),BG('#C9DDE0','#9DBFC6',2500,0,330,15.7,560),Cx(waves(210,560,t0=15.8),15.8),P('parl',90,195,1900,15.8,kind='ink',fade=(('b',.05),)),
+        Act('row',-330,452,545,row,17.2,None,path=bob,held={'N':oar}),Fn(lambda c,f,cam,o:boat(c,f,cam,o)),
         Birds(17.0,24.,9,-360,1,20,WHITE,ink=(.25,.22,.2)),Birds(20.,26,5,-250,-1,15,WHITE,ink=(.25,.22,.2),seed='g2'),
         Tag('2 OCTOBER 1888',-560,-370,470,16.8,'red'),Tag('WESTMINSTER, LONDON',430,-455,560,20.3,'blue')]
 def boat(c,f,cam,o):
     t=f/24
     if t<17.0 or show.STUB: return
-    a=pm(art('boat'));w=690;k=w/a.shape[1];x,y=-330+46*(t-16),455+5*math.sin(t*2.1);put(c,a,cam@mv(o[0]+x,o[1]+y)@M(0,0,1,.018*math.sin(t*2.1+1))@np.array([[k,0,-w/2],[0,k,-a.shape[0]*k*.72],[0,0,1.]]),min(1,(t-17)*3))
+    a=pm(art('boat'));w=690;k=w/a.shape[1];x,y=-330+46*(t-16),418+5*math.sin(t*2.1);put(c,a,cam@mv(o[0]+x,o[1]+y)@M(0,0,1,.018*math.sin(t*2.1+1))@np.array([[k,0,-w/2],[0,k,-a.shape[0]*k*.72],[0,0,1.]]),min(1,(t-17)*3))
 # ================================================================ 3. a grand new building rises out of the mud
 def bricks_(cx,wr,ti):
     x,y=np.array(wr)*.3+np.array(ti)*.7;lines(cx,[(x-42,y-28),(x+42,y-28),(x+42,y+8),(x-42,y+8)],6,INK,True,(.70,.30,.21))
@@ -95,7 +95,7 @@ def hammer_(cx,wr,ti):
     d=np.array(ti)-wr;a=math.atan2(d[1],d[0])-1.35;x,y=np.array(wr)*.35+np.array(ti)*.65;e=np.array([math.cos(a),math.sin(a)]);n=np.array([-e[1],e[0]]);p=np.array([x,y]);lines(cx,[p-e*34,p+e*120],17,INK);lines(cx,[p-e*32,p+e*118],9,(.62,.42,.22));q=p+e*122;lines(cx,[q-n*38-e*15,q+n*38-e*15,q+n*38+e*17,q-n*38+e*17],6,INK,True,(.42,.44,.48))
 @scene(23.3,sfx=[('hammer',24.6,.4),('cart',25.0,.45),('hammer',27.0,.4),('creak',27.6,.3),('shout',26.2,.18),('hammer',29.0,.35)],cam=(-160,40,1.05,190,-20,.96))
 def s5():
-    vb=95;x0=-1080
+    vb=88;x0=-1130
     push=gait(23.6,vb,560,armN=(38,52,60),armF=(40,54,60),lean=13,head=-8)
     def ham(t):
         u=((t-24.6)/.62)%1;q=1-u/.72 if u<.0 else 0;e=math.sin(math.pi*min(1,u/.7))**2 if u<.7 else 0;return dict(armN=(60+95*e,85+110*e,95+105*e),armF=(48,80,90),lean=8-7*e,head=6,look=(.8,.6))
@@ -103,13 +103,13 @@ def s5():
         u=((t-24)/2.4)%1;e=float(sm(u/.45)) if u<.5 else 1-float(sm((u-.55)/.4));return dict(lean=4+30*e,armN=(30+18*e,38+10*e,45),armF=(40+16*e,50,55),legN=(24*e*.7,-34*e*.8,70),legF=(26*e*.7+4,-26*e*.8,72),dy=16*e,look=(.7,.8*e))
     up=lambda t:float(sm((t-25.2)/3.6))
     def load(cx,t):
-        y=80-330*up(t);x=505+7*math.sin(t*2);lines(cx,[(505,-430),(x,y-46)],6,(.35,.25,.15));lines(cx,[(x-62,y),(x,y-46),(x+62,y)],5,(.35,.25,.15))
+        y=80-330*up(t);x=569+7*math.sin(t*2);lines(cx,[(569,-408),(x,y-46)],6,(.35,.25,.15));lines(cx,[(x-62,y),(x,y-46),(x+62,y)],5,(.35,.25,.15))
         for i in range(3):
             for j in range(3-i): X=x-60+j*42+i*21;Y=y-i*24;lines(cx,[(X,Y),(X+38,Y),(X+38,Y+21),(X,Y+21)],4,INK,True,(.72,.32,.22))
         lines(cx,[(x-74,y+24),(x+74,y+24)],10,(.45,.30,.16))
     return [Tick(),BG('#E8C99A','#C99A66',2500,0,350,23.3,480),P('scaff',120,300,1500,23.5),Cx(load,24.6),
         Act('navvy',x0,455,560,push,23.6,None,path=lambda t:(vb*(t-23.6),0,1)),Fn(lambda c,f,cam,o:barrow(c,f,cam,o,x0,vb)),
-        Act('brick',-120,372,430,lay,24.0,None,held={'N':bricks_}),Act('carp',760,392,470,ham,24.3,None,dir=-1,held={'N':hammer_}),
+        Act('brick',-35,372,430,lay,24.0,None,held={'N':bricks_}),Act('carp',760,392,470,ham,24.3,None,dir=-1,held={'N':hammer_}),
         Birds(24.5,31,6,-420,-1,18,CROW)]
 def barrow(c,f,cam,o,x0,vb):
     t=f/24
