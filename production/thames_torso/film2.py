@@ -4,6 +4,12 @@ from kit import *
 TEND=127.0;P=Pic
 NIGHT=tone((.80,.70,.62),(.03,.015,.0));FAR=tone((.55,.44,.36),(.07,.04,.02));CELL=tone((.62,.72,.84),(.01,.01,.02))
 def flame(x,y,h,t0,t1=None): return MG(Flame(x,y,h,F(t0),F(t1) if t1 else None))
+class Flick:
+    """A flame's glow that breathes."""
+    def __init__(s,x,y,r,t0,t1): s.x,s.y,s.r,s.t0,s.t1=O[0]+x,O[1]+y,r,t0,t1;s.sfx=[]
+    def draw(s,c,f,cam):
+        t=f/24
+        if s.t0<=t<s.t1: Glow(s.x,s.y,s.r*(1+.05*math.sin(t*11)+.03*math.sin(t*17)),0,(.12,.50,.95),.42*min(1,(t-s.t0)/.5)).draw(c,f,cam,(0,0))
 class Follow:
     """Candle light that travels with a walker."""
     def __init__(s,w,dx,dy,r=300): s.w,s.dx,s.dy,s.r=w,dx,dy,r;s.o=tuple(O);s.sfx=[]
@@ -92,15 +98,18 @@ def s9():
     return [BG('#3F6A70','#7FA3A2',2200,0,30,51.9,1050),Man([(52.2,'seek'),(54.9,'seek_b'),(56.5,'seek')],-470,480,860),Cx(bub,53.4),P('tools',300,-10,430,53.95,dur=.4,seeds=2,live=0)]
 @scene(57.9,sfx=[('heart',58.6,.4),('heart',60.2,.35),('heart',63.6,.4),('heart',65.2,.4)],cam=(0,0,1.0,30,0,1.06))
 def s10():
+    K=np.array([(1040,470),(800,250),(600,190),(400,-60),(190,-330),(-10,-270),(-150,-115)],float)          # the smell drifts out of the dark, over the candle and up his nose
     def wisps(cx,t):
-        for j in range(5):
-            u0=t-61.2-j*.35
-            if u0<0: continue
-            pts=[(960-i*32,300+j*40-i*11*(1+.12*j)+30*math.sin(i*.55+t*2.2+j*1.7)*(.4+i/22)) for i in range(int(min(18,u0*9)))];cx.new_path();cx.move_to(960,300+j*40)
-            for b in pts[1:]: cx.line_to(*b)
-            Q=cx.copy_path()
-            for w_ in (74,54,36,20,9): cx.new_path();cx.append_path(Q);cx.set_source_rgba(.46+.05*j,.62,.34,.085);cx.set_line_width(w_+5*(j%3));cx.set_line_cap(1);cx.set_line_join(1);cx.stroke()
-    return [BG('#17120F','#2C211B',2900,0,0,57.8,1650,rough=.3),Man([(58.3,'smell')],-240,545,1010,shade=CELL),Dark(lambda t:[(-60,120,820*(1+.02*math.sin(t*13)),1.)],.60,57.8),Cx(wisps,61.2),
+        for j in range(4):
+            a=(t-61.0-j*.75)*.27
+            if a<=0: continue
+            h=a%1.25;n=46;S=np.linspace(max(0,h-.42),min(1,h),n)
+            if S[-1]<=S[0]: continue
+            P_=np.stack([np.polyval(np.polyfit(np.linspace(0,1,len(K)),K[:,z],4),S) for z in(0,1)],1);w=np.sin(np.pi*np.clip(S,0,1))**.7*(62+16*j)*(1-.5*S);P_=P_+np.stack([w*.35*np.sin(S*17+t*2.1+j*2),w*np.sin(S*13-t*2.6+j*1.7)],1)
+            for m in range(n-1):
+                e=math.sin(math.pi*(m+.5)/n)
+                for W_,A in((80,.05),(50,.07),(28,.10),(12,.13)): cx.new_path();cx.move_to(*P_[m]);cx.line_to(*P_[m+1]);cx.set_source_rgba(.42+.07*j,.70,.36,A*e);cx.set_line_width(W_*(1.15-.6*S[m]));cx.set_line_cap(0);cx.stroke()
+    return [BG('#17120F','#2C211B',2900,0,0,57.8,1650,rough=.3),Man([(58.3,'smell')],-240,545,1010,shade=CELL),Dark(lambda t:[(-60,120,820*(1+.02*math.sin(t*13)),1.)],.50,57.8),Flick(35,-235,300,58.6,67.6),Cx(wisps,61.0),
         MG(Text('wet earth',600,-330,86,F(61.8),F(64.2),col=(.62,.82,.80),edge=(.08,.07,.07)),Text('sweet...',560,-330,92,F(65.0),F(66.3),col=(.55,.85,.72),edge=(.08,.07,.07)),Text('rotten',600,-210,120,F(66.3),col=(.40,.72,.55),edge=(.08,.07,.07)))]
 @scene(67.4,sfx=[('steps',67.8,.25),('flame',69.7,.35),('boom',70.7,.35),('heart',72.0,.4)],cam=(-60,0,1.0,60,40,1.12))
 def s11():
@@ -120,14 +129,14 @@ def s14():
 @scene(88.0,sfx=[('boom',88.6,.3),('swish',89.7,.3),('page',90.4,.3)],cam=(-60,0,1.0,60,-10,1.10))
 def s15():
     return [BG('#B79AA8','#DCCBD0',2100,0,20,87.9,1050),Man([(88.1,'form'),(89.75,'form_b')],0,480,900,dur=.6),MG(Text('a piece of',500,-400,74,F(89.75),col=INKC),Text('an old dress',520,-310,74,F(90.2),col=INKC),Stroke([(430,-250),(235,-120)],F(90.6),8,9,head=True))]
-@scene(91.8,sfx=[('thud',92.4,.4),('rumble',93.0,.3),('drum',96.8,.2)],cam=(0,-400,1.0,0,260,1.16),go=(1,1))
+@scene(91.8,sfx=[('thud',92.4,.4),('rumble',93.0,.3),('drum',96.8,.2)],cam=(0,-250,1.0,0,230,1.14),go=(1,1))
 def s16():
-    def fallb(cx,t): u=np.clip((t-91.9)/.75,0,1);y=-260+520*u*u;blit(cx,'bundle',.5,1.,170,(10,y+20),.9*(1-u))
+    def fallb(cx,t): u=np.clip((t-91.9)/.75,0,1);y=-260+520*u*u;blit(cx,'bundle',.5,1.,170,(10,y+36),.9*(1-u))
     def pulse(cx,t):
         for i in range(3):
             u=((t-93)*.7+i/3)%1
             if t>93: cx.arc(10,205,90+230*u,0,7);cx.set_source_rgba(.82,.12,.10,.6*(1-u));cx.set_line_width(9);cx.stroke()
-    return [BG('#B4C6CE','#D9E0DD',2300,0,-560,91.7,900),BG('#A98A62','#D4BB90',2400,0,300,91.7,700),P('yard',0,-140,900,91.8,dur=.35,live=0),P('found',0,362,1750,91.9,dur=.5,live=0),Cx(fallb,91.9),Cx(pulse,93),Birds(92,95,6,-900,1,17,CROW)]
+    return [BG('#B4C6CE','#D9E0DD',2300,0,-560,91.7,900),BG('#A98A62','#D4BB90',2400,0,300,91.7,700),P('yard',0,-140,900,91.8,dur=.35,live=0),P('found',0,362,1750,91.9,dur=.5,live=0),Cx(fallb,91.9),Cx(pulse,93),Walk('ms',-970,-168,185,91.9,100.4,rate=1.1),Walk('ms',-1095,-166,188,91.9,100.4,ph=.4,rate=1.1),Birds(92,95,6,-900,1,17,CROW)]
 # ================================================================ 6. two days earlier
 @scene(99.6,sfx=[('stamp',100.6,.3),('page',102.9,.4),('page',103.3,.4),('stamp',103.5,.3)],cam=(-30,0,1.0,50,0,1.07))
 def s17():
