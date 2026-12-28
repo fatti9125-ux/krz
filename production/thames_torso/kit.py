@@ -100,6 +100,11 @@ class Man:
         put(c,p,cam@mv(s.x+dx-w0*q/2,s.y+dy)@np.diag([1,sy,1.])@np.diag([q,q,1.])@mv(0,-s.a0.shape[0])@fx@mv(b[0]*g-s.b0[0],b[1]*g-s.b0[1])@np.diag([g,g,1.])@mv(-r.pad,-r.pad))
 def tone(m,add=(0,0,0)):
     m=np.array(m,np.float32);add=np.array(add,np.float32);return lambda a:np.dstack([np.clip(a[...,:3]*m+add,0,1),a[...,3]]).astype(np.float32)
+def cloth(b,g,r):
+    """Another coat for the same runner: clothes change colour, face and hands do not."""
+    def f(p):
+        c=p[...,:3];h=p.shape[0];skin=np.clip((c[...,2]-c[...,0]-.03)/.05,0,1)*np.clip((c[...,2]-.80)/.1,0,1);w=np.clip((np.arange(h)/h-.35)/.03,0,1)[:,None]*(1-skin);return np.dstack([np.clip(c*(1+w[...,None]*(np.array([b,g,r])-1)),0,1),p[...,3]]).astype(np.float32)
+    return f
 class Walk:
     """A walk or run in painted steps (guides.py). Ground speed follows the stride, so the feet do not slide. x = where he is at t0; h = height of the person."""
     def __init__(s,kind,x,y,h,t0,t1,dir=1,ph=0.,rate=1.,shade=None,flame=False):
@@ -131,11 +136,11 @@ def tidy(k):
     lo,sat=o.min(2),o.max(2)-o.min(2);ink=(lo<.90).astype(np.uint8);ink[(far>0)&(lo>.45)&(sat<.16)]=0                # floor shadow and paper specks
     ink[(cv2.dilate(g,E(2))==0)&(lo>.80)&(sat<.09)]=0
     ink=cv2.morphologyEx(ink,cv2.MORPH_CLOSE,E(3));f=np.pad(1-ink,1,constant_values=1);n,l=cv2.connectedComponents(f,connectivity=4);l=l[1:-1,1:-1];out=np.zeros((h,w),bool)
-    c=np.bincount(l.ravel(),minlength=n);b=np.bincount(l.ravel(),weights=(cv2.erode(g,E(4))).ravel().astype(float),minlength=n);j0=cv2.connectedComponents(f,connectivity=4)[1][0,0]
+    c=np.bincount(l.ravel(),minlength=n);b=np.bincount(l.ravel(),weights=(cv2.erode(g,E(4))).ravel().astype(float),minlength=n);b2=np.bincount(l.ravel(),weights=cv2.dilate(g,E(2)).ravel().astype(float),minlength=n);yy=np.bincount(l.ravel(),weights=np.repeat(np.arange(h),w).astype(float),minlength=n)/np.maximum(c,1);j0=cv2.connectedComponents(f,connectivity=4)[1][0,0]
     for j in range(1,n):
-        if j==j0 or (c[j]>120*q*q and b[j]<.6*c[j]): out|=(l==j)
-    out|=cv2.dilate(cv2.morphologyEx(((cv2.dilate(g,E(3))==0)&(lo>.86)&(sat<.08)).astype(np.uint8),cv2.MORPH_OPEN,E(2)),E(3))*(lo>.80)>0       # paper that a narrow gap had sealed in
-    z=cv2.morphologyEx(((lo>.95)&(sat<.04)).astype(np.uint8),cv2.MORPH_OPEN,E(2));z[:int(.60*h)]=0;out|=cv2.dilate(z,E(3))*(lo>.80)>0       # nobody wears white below the knee
+        if j==j0 or (c[j]>120*q*q and (b[j]<.6*c[j] if yy[j]>.6*h else b2[j]<.3*c[j])): out|=(l==j)
+    T7=cv2.dilate(g,E(9));T7[int(.6*h):]=cv2.dilate(g,E(3))[int(.6*h):];out|=cv2.dilate(cv2.morphologyEx(((T7==0)&(lo>.86)&(sat<.08)).astype(np.uint8),cv2.MORPH_OPEN,E(2)),E(3))*(lo>.80)>0       # paper that a narrow gap had sealed in
+    z=cv2.morphologyEx(((lo>.95)&(sat<.04)).astype(np.uint8),cv2.MORPH_OPEN,E(2));z[:int((2. if k[:2] in('mr','mc') else .66)*h)]=0;out|=cv2.dilate(z,E(3))*(lo>.80)>0       # nobody wears white below the knee
     m=(~out).astype(np.uint8);nn,L,st,_=cv2.connectedComponentsWithStats(m)
     if nn>1: m=(L==1+st[1:,4].argmax()).astype(np.uint8)
     a=cv2.GaussianBlur(cv2.erode(m,E(1)).astype(np.float32),(0,0),.9*q)[...,None];return np.dstack([o*a,a]).astype(np.float32)
@@ -144,7 +149,7 @@ def steps(kind):
     """The eight painted steps; on each one sits the same painted head, so the face never changes."""
     L=[]
     for i in range(8):
-        p=tidy(f'{kind}{i}');q=cv2.imread(f'{fx.RAW}/guide/{kind}{i}_h.png',-1)
+        p=tidy(dict(mr6='mr2').get(f'{kind}{i}',f'{kind}{i}'));q=cv2.imread(f'{fx.RAW}/guide/{dict(mr6="mr2").get(kind+str(i),kind+str(i))}_h.png',-1)
         if q is not None: q=cv2.resize(q,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_AREA).astype(np.float32)/255;p=p*(1-q[...,3:])+q
         L.append(p)
     return L
