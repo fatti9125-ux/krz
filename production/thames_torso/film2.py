@@ -54,7 +54,7 @@ def s5():
     w=Walk('ww',-1420,500,600,22.7,31,rate=.78)
     return [BG('#E8C99A','#C99A66',2500,0,330,22.6,520),P('scaff',120,300,1500,23.0,live=0),Cx(load_,24.4),Barrow(w),w,
         Man([(24.0,'layer')]+[(24.9+1.9*i+(.95 if j else 0),'layer_b' if not j else 'layer') for i in range(3) for j in(0,1)],160,470,400),
-        Man([(24.2,'hamm')]+[(24.9+HB*i+(.42 if j else 0),'hamm' if j else 'hamm_b') for i in range(6) for j in(0,1)],760,480,560),Birds(24.,31,6,-420,-1,18,CROW)]
+        Man([(24.2,'hamm')]+[(24.9+HB*i+(.42 if j else 0),'hamm' if j else 'hamm_c') for i in range(6) for j in(0,1)],600,480,560),Birds(24.,31,6,-420,-1,18,CROW)]
 class Barrow:
     def __init__(s,w): s.w=w;s.sfx=[]
     def draw(s,c,f,cam):
@@ -100,7 +100,7 @@ def s10():
             for b in pts[1:]: cx.line_to(*b)
             Q=cx.copy_path()
             for w_ in (74,54,36,20,9): cx.new_path();cx.append_path(Q);cx.set_source_rgba(.46+.05*j,.62,.34,.085);cx.set_line_width(w_+5*(j%3));cx.set_line_cap(1);cx.set_line_join(1);cx.stroke()
-    return [BG('#17120F','#2C211B',2900,0,0,57.8,1650,rough=.3),Man([(58.3,'smell'),(64.75,'smell_b')],-240,545,1010,shade=CELL),Dark(lambda t:[(-60,120,820*(1+.02*math.sin(t*13)),1.)],.60,57.8),Cx(wisps,61.2),
+    return [BG('#17120F','#2C211B',2900,0,0,57.8,1650,rough=.3),Man([(58.3,'smell')],-240,545,1010,shade=CELL),Dark(lambda t:[(-60,120,820*(1+.02*math.sin(t*13)),1.)],.60,57.8),Cx(wisps,61.2),
         MG(Text('wet earth',600,-330,86,F(61.8),F(64.2),col=(.62,.82,.80),edge=(.08,.07,.07)),Text('sweet...',560,-330,92,F(65.0),F(66.3),col=(.55,.85,.72),edge=(.08,.07,.07)),Text('rotten',600,-210,120,F(66.3),col=(.40,.72,.55),edge=(.08,.07,.07)))]
 @scene(67.4,sfx=[('steps',67.8,.25),('flame',69.7,.35),('boom',70.7,.35),('heart',72.0,.4)],cam=(-60,0,1.0,60,40,1.12))
 def s11():
