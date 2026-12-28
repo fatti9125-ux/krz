@@ -101,7 +101,7 @@ A.update({k+'_b':(*A[k][:2],S2+t+".",k,240+i) for i,(k,t) in enumerate(dict(
 CLEAN="Redraw this rough cut-out figure as a finished hand-drawn 2D editorial illustration, "+INK3+"Keep exactly the same head and face, exactly the same pose, same size, same position of every arm, leg and foot, same direction. Plain flat white background, no ground, no shadow. Cloth folds, real hands with fingers. It is "
 for k,(t,s) in dict(ms=("a Victorian London police constable walking: dark navy buttoned tunic with leather belt, navy trousers, black boots.",301),
  mw=("a man in 1888 walking and carrying a big heavy bundle wrapped in dark plum cloth and tied with string in both arms: long charcoal grey overcoat, dark trousers, black shoes.",302),
- ww=("a strong Victorian labourer walking and pushing, both arms stretched down in front of him, hands closed in fists: blue-grey shirt, braces, tan trousers, heavy boots.",303),
+ ww=("a strong Victorian labourer walking and pushing, both arms stretched down in front of him, hands closed in fists: a plain blue-grey work shirt hanging loose over the hips like a smock, nothing over it, no braces, no belt, tan trousers, heavy boots, legs exactly as in the picture.",311),
  lg=("a Victorian carpenter walking carefully with one lit candle in his front hand: cream shirt with rolled sleeves and bare forearms, ochre waistcoat, dark brown trousers, worn boots, small yellow candle flame.",304),
  mr=("a terrified Victorian gentleman running: bottle green frock coat, grey trousers, black shoes.",305),
  mc=("a terrified Victorian working woman running: plum purple jacket, long slate blue skirt, black boots.",306)).items():

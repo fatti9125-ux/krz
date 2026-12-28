@@ -60,8 +60,8 @@ class Barrow:
     def draw(s,c,f,cam):
         w=s.w
         if not w.t0<=f<w.t1 or show.STUB: return
-        a=pm(art('barrow'));W_=w.h*.86;k=W_/a.shape[1];x=w.x+w.v*(f-w.t0)+w.h*BX;y=w.y-3*abs(math.sin(f*.46));put(c,a,cam@mv(x,y)@M(0,0,1,.010*math.sin(f*.46))@np.array([[k,0,0],[0,k,-a.shape[0]*k],[0,0,1.]]))
-BX=.13
+        a=pm(art('barrow'));W_=w.h*.86;k=W_/a.shape[1];x=w.x+w.v*(f-w.t0)+w.h*BX;y=w.y-3*abs(math.sin(f*.46));put(c,a,cam@mv(x+.82*W_,y)@M(0,0,1,BT+.010*math.sin(f*.46))@mv(-.82*W_,0)@np.array([[k,0,0],[0,k,-a.shape[0]*k],[0,0,1.]]))
+BX,BT=.10,.17                                            # where the handles meet his fists, and how far they are lifted
 @scene(30.3,sfx=[('brush',30.5,.25),('brush',32.6,.25),('stamp',33.0,.3),('stamp',34.2,.3),('birds',33.5,.18)],cam=(0,120,1.14,0,-120,.97))
 def s6():
     return [BG('#C9DADC','#E3E8E0',2300,0,-40,30.3,1080),P('yard',90,450,1300,30.45,dur=2.0,seeds=5,live=0),Cx(smoke([(-330,-440),(350,-455)],34.0),34.0),Man([(31.4,'gentpt'),(34.9,'gentpt_b')],-640,480,600),

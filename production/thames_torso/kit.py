@@ -129,10 +129,13 @@ def tidy(k):
     h,w=o.shape[:2];q=max(1,round(w/640));E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n*q+1,)*2)
     g=(cv2.resize(cv2.imread(f'{fx.RAW}/guide/{k}.png'),(w,h),interpolation=cv2.INTER_AREA).min(2)<248).astype(np.uint8);far=1-cv2.dilate(g,E(7))
     lo,sat=o.min(2),o.max(2)-o.min(2);ink=(lo<.90).astype(np.uint8);ink[(far>0)&(lo>.45)&(sat<.16)]=0                # floor shadow and paper specks
+    ink[(cv2.dilate(g,E(2))==0)&(lo>.80)&(sat<.09)]=0
     ink=cv2.morphologyEx(ink,cv2.MORPH_CLOSE,E(3));f=np.pad(1-ink,1,constant_values=1);n,l=cv2.connectedComponents(f,connectivity=4);l=l[1:-1,1:-1];out=np.zeros((h,w),bool)
     c=np.bincount(l.ravel(),minlength=n);b=np.bincount(l.ravel(),weights=(cv2.erode(g,E(4))).ravel().astype(float),minlength=n);j0=cv2.connectedComponents(f,connectivity=4)[1][0,0]
     for j in range(1,n):
-        if j==j0 or (c[j]>120*q*q and b[j]<.35*c[j]): out|=(l==j)
+        if j==j0 or (c[j]>120*q*q and b[j]<.6*c[j]): out|=(l==j)
+    out|=cv2.dilate(cv2.morphologyEx(((cv2.dilate(g,E(3))==0)&(lo>.86)&(sat<.08)).astype(np.uint8),cv2.MORPH_OPEN,E(2)),E(3))*(lo>.80)>0       # paper that a narrow gap had sealed in
+    z=cv2.morphologyEx(((lo>.95)&(sat<.04)).astype(np.uint8),cv2.MORPH_OPEN,E(2));z[:int(.60*h)]=0;out|=cv2.dilate(z,E(3))*(lo>.80)>0       # nobody wears white below the knee
     m=(~out).astype(np.uint8);nn,L,st,_=cv2.connectedComponentsWithStats(m)
     if nn>1: m=(L==1+st[1:,4].argmax()).astype(np.uint8)
     a=cv2.GaussianBlur(cv2.erode(m,E(1)).astype(np.float32),(0,0),.9*q)[...,None];return np.dstack([o*a,a]).astype(np.float32)

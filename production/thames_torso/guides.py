@@ -49,7 +49,7 @@ def fig(ph,who):
     if who=='mc': leg(ph+.5,.62);leg(ph,1.);torso()
     else: leg(ph+.5,.62);leg(ph,1.);torso()
     # head: the one painted side-view head of this person, set on the neck (the same drawing in every step)
-    img,(u,v),hu=head(who);hh,hw=img.shape[:2];k=hu*wr.S/hh;q=lean*.35+rad(1.2)*np.sin(2*w*ph);n=up(1.5,58)*wr.S+wr.ORG;cs,sn=np.cos(q)*k,np.sin(q)*k;T=np.array([[cs,-sn,0],[sn,cs,0.]]);T[:,2]=n-T[:,:2]@np.array([u*hw,v*hh]);l_=max(1,int(1/k/1.2));pre=cv2.GaussianBlur(img,(0,0),.35/k) if k<.8 else img;L_=cv2.warpAffine(pre,T,(WW,HH),flags=cv2.INTER_LINEAR);fd=np.clip(1-(np.mgrid[0:hh,0:hw][0]/hh-(.76 if who=='ms' else .86))/.08,0,1).astype(np.float32)[...,None];HEAD[0]=cv2.warpAffine(pre*fd,T,(WW,HH),flags=cv2.INTER_LINEAR);c=c*(1-L_[...,3:])+L_[...,:3];A=np.maximum(A,L_[...,3])
+    img,(u,v),hu=head(who);hh,hw=img.shape[:2];k=hu*wr.S/hh;q=lean*.35+rad(1.2)*np.sin(2*w*ph);n=up(1.5,58)*wr.S+wr.ORG;cs,sn=np.cos(q)*k,np.sin(q)*k;T=np.array([[cs,-sn,0],[sn,cs,0.]]);T[:,2]=n-T[:,:2]@np.array([u*hw,v*hh]);l_=max(1,int(1/k/1.2));pre=cv2.GaussianBlur(img,(0,0),.35/k) if k<.8 else img;L_=cv2.warpAffine(pre,T,(WW,HH),flags=cv2.INTER_LINEAR);fd=np.clip(1-(np.mgrid[0:hh,0:hw][0]/hh-(.76 if who in('ms','mw') else .80 if who=='ww' else .86))/.08,0,1).astype(np.float32)[...,None];HEAD[0]=cv2.warpAffine(pre*fd,T,(WW,HH),flags=cv2.INTER_LINEAR);c=c*(1-L_[...,3:])+L_[...,:3];A=np.maximum(A,L_[...,3])
     lay(limb([up(-9,62),up(0,58.5),up(9,60)],[3.6,4.2,3.6]),dict(ww=(.16,.18,.62),lg=(.80,.90,.95)).get(who,top))      # collar
     # near arm and what it holds
     if who=='mw': bundle();reach(up(40,12),1.)
