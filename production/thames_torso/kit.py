@@ -152,4 +152,9 @@ def steps(kind):
         p=tidy(dict(mr6='mr2').get(f'{kind}{i}',f'{kind}{i}'));q=cv2.imread(f'{fx.RAW}/guide/{dict(mr6="mr2").get(kind+str(i),kind+str(i))}_h.png',-1)
         if q is not None: q=cv2.resize(q,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_AREA).astype(np.float32)/255;p=p*(1-q[...,3:])+q
         L.append(p)
+    def zone(p,top): a=p[...,3]>.9;a[(slice(int(.56*p.shape[0]),None) if top else slice(0,int(.30*p.shape[0])))]=False;a[(slice(0,0) if top else slice(0,int(.60*p.shape[0])))]=False;return a&(p[...,:3].max(2)>.30)
+    for top in(1,0):                                      # one shirt colour, one trouser colour through the whole cycle
+        M_=[p[zone(p,top)][:,:3].mean(0) for p in L];T=np.mean(M_,0)
+        for n,p in enumerate(L):
+            h=p.shape[0];y=np.arange(h)/h;w=(np.clip((y-.30)/.03,0,1)*np.clip((.58-y)/.04,0,1) if top else np.clip((y-.54)/.04,0,1))[:,None,None]*np.clip((p[...,:3].max(2)-.2)/.15,0,1)[...,None];L[n]=np.dstack([np.minimum(p[...,:3]*(1+w*(T/M_[n]-1)),p[...,3:]),p[...,3]]).astype(np.float32)
     return L
