@@ -1,6 +1,7 @@
 """Thames Torso Killer, 0:00 - 2:07. Every scene hangs on the spoken word times."""
 from stage import *
 import birds
+show.CUTS['pinch']=((0.7385,0.3616),)
 INK=(.085,.07,.065);TEND=127.0
 R_=lambda *a:tuple(a)
 P=lambda k,x,y,w,t,**a:Pic(k,x,y,w,t,**a)
@@ -67,11 +68,11 @@ def s2():
 @scene(7.7,sfx=[('wind',7.7,.4),('thud',9.2,.4),('steps',8.4,.4),('steps',10.4,.4),('steps',12.2,.35),('boom',13.0,.4),('bellfar',11.4,.4)],cam=(-120,0,1.0,60,0,1.16))
 def s3():
     def pose(t):
-        z=walk((t-8)/1.35,.8);z.update(armN=(150,215,200),armF=(120,200,200),lean=9,look=(.9 if t<11.5 else -1,0),head=0 if t<11.4 else -7);return z
+        z=walk((t-8)/1.35,.8);z.update(armN=(150,215,200),lean=9,look=(.9 if t<11.5 else -1,0),head=0 if t<11.4 else -7);return z
     def sack(cx,wr,ti): blit(cx,'bundle',.60,.62,215,((wr[0]+ti[0])/2-70,(wr[1]+ti[1])/2-10),-.35)
     w=lambda t:(118*(t-8.0),0,1-.02*(t-8))
-    return [Tick(),Full('site',7.6,w=2700,y=-40),Act('kil',-560,430,640,pose,7.8,15.6,path=w,held={'N0':sack},shade=grade((.60,.55,.55))),
-        *[runner('pc',1500+i*230,250,250,300,8.7,14.4,dir=-1,ph=i*.3,held={'N':lamp},shade=NIGHT,armN=(60,85,90)) for i in range(3)],
+    return [Tick(),Full('site',7.6,w=2700,y=-40),*[runner('pc',1450+i*240,392+14*(i%2),310,320,8.7,14.4,dir=-1,ph=i*.3,held={'N':lamp},shade=NIGHT,armN=(60,85,90)) for i in range(3)],
+        Act('kil',-560,430,640,pose,7.8,15.6,path=w,held={'N0':sack},shade=grade((.90,.80,.74),(.03,.02,.01))),
         Birds(8.4,14.,6,-330,1,17,CROW)]
 # ================================================================ 2. Westminster, 2 October 1888
 @scene(15.7,sfx=[('bell',16.4,.7),('water',16,.5),('bell',18.2,.5),('birds',19.5,.3),('creak',19.2,.25),('creak',21.4,.25)],cam=(-100,-30,.98,130,20,1.08))
@@ -179,7 +180,7 @@ def s10():
             cx.set_source_rgba(.42+.05*j,.56,.30,.40);cx.set_line_width(20+5*(j%3));cx.set_line_cap(1);cx.set_line_join(1);cx.stroke()
     return [Tick(),BG('#241A16','#130E0D',2900,0,0,57.8,1650,rough=.3),Act('carp',-170,1330,1900,smell,58.0,None,held={'N0':candle}),Dark(lambda t:[(80,60,900*(1+.02*math.sin(t*13)),1.)],.72,57.8),Cx(wisps,61.2),
         MG(Text('wet earth',590,-330,86,F(61.8),F(64.2),col=(.62,.82,.80),edge=(.08,.07,.07)),Text('sweet...',560,-330,92,F(65.0),F(66.3),col=(.55,.85,.72),edge=(.08,.07,.07)),Text('rotten',600,-210,120,F(66.3),col=(.40,.72,.55),edge=(.08,.07,.07)))]
-@scene(67.4,sfx=[('steps',67.8,.35),('flame',69.7,.4),('boom',70.6,.45),('heart',72.0,.5)],cam=(-60,0,1.0,190,60,1.24))
+@scene(67.4,sfx=[('steps',67.8,.35),('flame',69.7,.4),('boom',70.6,.45),('heart',72.0,.5)],cam=(-60,0,1.0,60,40,1.12))
 def s11():
     g=lambda t:float(sm((t-67.8)/2.6))
     def st(t): q=g(t);z=walk((t-67.6)/1.5,.7*(1-float(sm((t-69.9)/.4))));z.update(armN=(58+22*q,80+12*q,95),armF=(20,55,60),lean=8+12*q,head=6*q,look=(.9,.5),open=1+.3*float(sm((t-70.5)/.2)),brow=.8*float(sm((t-70.5)/.2)));return z
@@ -281,9 +282,9 @@ def s17():
     return [BG('#DDCDB0','#B89D78',2300,0,40,96.9,1000),Act('insp',-430,460,700,worry,97.2,None),Cx(cal,97.4),MG(*T)]
 @scene(104.8,sfx=[('wind',104.8,.45),('steps',105.0,.4),('snuff',106.3,.7),('snuff',107.4,.7),('heart',106.2,.5),('boom',107.4,.45)],cam=(-60,0,1.0,90,0,1.10))
 def s18():
-    lit=lambda t:[(-640,60,520*(1-float(sm((t-106.2)/.18))),1.),(20,60,520*(1-float(sm((t-107.3)/.18))),1.),(690,60,500,.95)]
+    lit=lambda t:[(-640,60,520*(1-float(sm((t-106.2)/.18))),1.),(110,60,540*(1-float(sm((t-107.3)/.18))),1.),(690,60,500,.95)]
     wk=lambda x,t0:gait(t0,60,430,amp=.5,armN=(28,70,80),armF=(34,78,80),look=(-1,0),head=-4,worry=1.)
-    return [Tick(),Full('alley',104.7,w=2700),Act('wom',-690,400,470,wk(0,104.8),104.8,106.4,path=lambda t:(50*(t-104.8),0,1)),Act('maid',-50,400,460,wk(0,104.8),104.8,107.5,path=lambda t:(50*(t-104.8),0,1)),
+    return [Tick(),Full('alley',104.7,w=2700),Act('wom',-690,455,480,wk(0,104.8),104.8,106.4,path=lambda t:(50*(t-104.8),0,1)),Act('maid',110,455,475,wk(0,104.8),104.8,107.5,path=lambda t:(50*(t-104.8),0,1)),
         shadowman('rip',-1250,470,760,104.8,None,pose=gait(104.8,390,760,armN=(-4,16,10),armF=(18,40,30),lean=5),path=lambda t:(390*(t-104.8),0,1)),Dark(lit,.84,104.6)]
 @scene(109.0,sfx=[('bigdoor',109.4,.5),('runcrowd',109.3,.5),('knock',110.3,.4),('thud',110.9,.5),('gasp',109.9,.35),('bellfar',110.0,.4)],cam=(-90,0,1.02,120,0,1.08))
 def s19():
@@ -309,12 +310,12 @@ def s20():
 @scene(116.1,sfx=[('bigdoor',116.4,.4),('steps',116.8,.5),('thud',118.2,.4),('gasp',118.6,.5),('murmur',119,.35),('stamp',120.8,.5)],cam=(-80,0,1.0,120,0,1.10))
 def s21():
     def ins(t):
-        e=back(np.clip((t-118.4)/.4,0,1));q=math.sin(t*9)*2;return dict(armN=(10+118*e,24+136*e+q,160*e+20),armF=(12+112*e,26+140*e-q,165*e+20),head=-6*e,look=(-1,0),open=1+.35*e,brow=1.*e,worry=.8,mouth=.9*e,lean=-7*e)
+        e=back(np.clip((t-118.4)/.4,0,1));q=math.sin(t*9)*2;return dict(armN=(10+48*e,24+108*e+q,30+118*e),armF=(12+72*e,26+112*e-q,30+122*e),head=-6*e,look=(-1,0),open=1+.35*e,brow=1.*e,worry=.8,mouth=.9*e,lean=-7*e)
     def rep(t):
         s=117.9
         if t<s: z=gait(116.5,520,600,run=1.)(t);z.update(mouth=.4);return z
         e=float(sm((t-s)/.25));q=8*math.sin(t*7);return dict(armN=(-88*e+q*.4,-92*e+q*.5,-90),armF=(50+q,110+q,110),lean=5,look=(1,0),mouth=.8*abs(math.sin(t*8)),open=1.25,brow=.7,legN=(8,0,90),legF=(-10,-16,74),dy=-3*abs(math.sin(t*7)))
-    return [Tick(),Full('office',116.0,w=2700),Act('insp',480,450,700,ins,116.2,None,dir=-1),Act('pc',-1240,450,680,rep,116.5,None,path=lambda t:(520*(min(t,117.9)-116.5),0,1),dur=.02),P('desk',640,520,900,116.1,dur=.3),
+    return [Tick(),Full('office',116.0,w=2700),Act('insp',585,450,690,ins,116.2,None,dir=-1),Act('pc',-1240,450,680,rep,116.5,None,path=lambda t:(520*(min(t,117.9)-116.5),0,1),dur=.02),P('desk',560,520,810,116.1,dur=.3),
         Tag('POLICE HEADQUARTERS',60,-420,680,120.1,'blue')]
 # ================================================================ 7. it isn't
 def poster(cx,t):
