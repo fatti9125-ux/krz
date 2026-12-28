@@ -110,12 +110,38 @@ class Walk:
         L=steps(s.k);a=f-s.t0;p=L[int(((a/s.per+s.ph)%1)*len(L))]
         if s.sh is not None: p=s.sh(np.dstack([p[...,:3]/np.maximum(p[...,3:],.01),p[...,3]]));p=np.dstack([p[...,:3]*p[...,3:],p[...,3]]).astype(np.float32)
         h,w=p.shape[:2];k=s.w/w;x=s.x+s.v*a;put(c,p,cam@np.array([[k*s.d,0,x-s.d*s.w/2],[0,k,s.y-h*k*.912],[0,0,1.]]))
+def candle_(o,k):
+    """One steady candle in his fist, drawn over the painted one."""
+    h,w=o.shape[:2];g=cv2.imread(f'{fx.RAW}/guide/{k}.png').astype(int);e=g.shape[0]/h;c=(abs(g-np.array([178,222,236])).max(2)<26).astype(np.uint8);c[:, :int(.52*g.shape[1])]=0;c=cv2.morphologyEx(c,cv2.MORPH_OPEN,np.ones((5,5)));n,l,st,_=cv2.connectedComponentsWithStats(c)
+    q=max([j for j in range(1,n) if st[j][4]>200 and st[j][3]>1.7*st[j][2] and st[j][2]<.06*g.shape[1]],key=lambda j:st[j][0],default=0)
+    if not q: return o
+    x,y,W,H,_=st[q]/e;d=(o[int(y):int(y+H*.8),int(x-W):int(x+2.2*W)].min(2)<.55).any(0);X=np.nonzero(d)[0]
+    if len(X): x=int(x-W)+(X[0]+X[-1])/2-W/2
+    u=o.copy();cv2.rectangle(u,(int(x-W*.75),int(y-H*.75)),(int(x+W*1.75),int(y+H*.86)),(1,1,1),-1)
+    b=lambda P,col:cv2.fillPoly(u,[(np.array(P)*16).round().astype(np.int32)],col,cv2.LINE_AA,4)
+    a,z=x+W*.02,x+W*.98;P=[(a,y+H*.9),(a,y+H*.14),(a+W*.2,y+H*.05),(z-W*.25,y+H*.08),(z,y+H*.02),(z,y+H*.9)];b(P,(.80,.93,.97));b([(z-W*.3,y+H*.1),(z,y+H*.04),(z,y+H*.9),(z-W*.22,y+H*.9)],(.62,.80,.88));cv2.polylines(u,[(np.array(P)*16).round().astype(np.int32)],False,(.09,.10,.12),max(2,round(2.4*w/640)),cv2.LINE_AA,4)
+    m=(a+z)/2;cv2.line(u,(int(m),int(y+H*.05)),(int(m),int(y-H*.07)),(.1,.1,.12),2,cv2.LINE_AA);b([(m-W*.30,y-H*.10),(m-W*.22,y-H*.28),(m+W*.05,y-H*.56),(m+W*.27,y-H*.26),(m+W*.28,y-H*.10),(m,y-H*.02)],(.20,.68,.99));b([(m-W*.14,y-H*.10),(m,y-H*.32),(m+W*.14,y-H*.10),(m,y-H*.04)],(.72,.95,1.))
+    return u
+def tidy(k):
+    """Cut a painted step out along its own ink line. The jointed guide only says which enclosed white is a gap and which is a white shirt."""
+    o=cv2.imread(f'{fx.RAW}/{k}.png').astype(np.float32)/255
+    if k[:2]=='lg': o=candle_(o,k)
+    h,w=o.shape[:2];q=max(1,round(w/640));E=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n*q+1,)*2)
+    g=(cv2.resize(cv2.imread(f'{fx.RAW}/guide/{k}.png'),(w,h),interpolation=cv2.INTER_AREA).min(2)<248).astype(np.uint8);far=1-cv2.dilate(g,E(7))
+    lo,sat=o.min(2),o.max(2)-o.min(2);ink=(lo<.90).astype(np.uint8);ink[(far>0)&(lo>.45)&(sat<.16)]=0                # floor shadow and paper specks
+    ink=cv2.morphologyEx(ink,cv2.MORPH_CLOSE,E(3));f=np.pad(1-ink,1,constant_values=1);n,l=cv2.connectedComponents(f,connectivity=4);l=l[1:-1,1:-1];out=np.zeros((h,w),bool)
+    c=np.bincount(l.ravel(),minlength=n);b=np.bincount(l.ravel(),weights=(cv2.erode(g,E(4))).ravel().astype(float),minlength=n);j0=cv2.connectedComponents(f,connectivity=4)[1][0,0]
+    for j in range(1,n):
+        if j==j0 or (c[j]>120*q*q and b[j]<.35*c[j]): out|=(l==j)
+    m=(~out).astype(np.uint8);nn,L,st,_=cv2.connectedComponentsWithStats(m)
+    if nn>1: m=(L==1+st[1:,4].argmax()).astype(np.uint8)
+    a=cv2.GaussianBlur(cv2.erode(m,E(1)).astype(np.float32),(0,0),.9*q)[...,None];return np.dstack([o*a,a]).astype(np.float32)
 @functools.lru_cache(8)
 def steps(kind):
     """The eight painted steps; on each one sits the same painted head, so the face never changes."""
     L=[]
     for i in range(8):
-        p=near_guide(f'{kind}{i}',pm(biggest(autocut(f'{kind}{i}',small=.0002))));q=cv2.imread(f'{fx.RAW}/guide/{kind}{i}_h.png',-1)
+        p=tidy(f'{kind}{i}');q=cv2.imread(f'{fx.RAW}/guide/{kind}{i}_h.png',-1)
         if q is not None: q=cv2.resize(q,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_AREA).astype(np.float32)/255;p=p*(1-q[...,3:])+q
         L.append(p)
     return L
