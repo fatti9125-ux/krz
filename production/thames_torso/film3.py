@@ -32,7 +32,7 @@ def _():
 @scene(162.4,sfx=[('wind',162.6,.25)],cam=(0,0,1.0,-30,10,1.09))
 def _(): return [BG('#7E8790','#C3C8C6',2200,0,20,162.3,1080),Ground(440,162.4,(.56,.58,.58),h=240,kind='stone'),Man([(162.7,'beggars')],0,480,840)]
 @scene(166.9,sfx=[('murmur',167.6,.2),('creak',170,.12)],cam=(0,20,1.0,0,-20,1.12))
-def _(): return [BG('#A87D4E','#E0C290',2500,0,0,166.8,1100),P('oneroom',0,440,1220,167.1,live=0,dur=1.),Tag('WHITECHAPEL',-600,-400,500,168.0,'red'),MG(Text('one room',600,-400,96,F(at('single',172)),col=RED))]
+def _(): return [BG('#A87D4E','#E0C290',2500,0,0,166.8,1100),P('oneroom',0,440,1220,167.1,live=0,dur=1.),Tag('WHITECHAPEL',-560,-385,440,168.0,'red'),MG(Text('one room',610,-385,80,F(at('single',172)),col=RED))]
 @scene(174.6,sfx=[('steps',174.8,.2)],cam=(-30,0,1.0,30,0,1.05))
 def _(): return [BG('#5F7D6C','#B7C8B3',2300,0,10,174.5,1080),Ground(440,174.6,(.50,.56,.56),h=240,kind='stone'),Man([(174.8,'matchwoman'),(176.6,'matchwoman_b')],-20,480,860)]
 @scene(177.8,sfx=[('wind',178,.2),('creak',178.8,.1)],cam=(0,10,1.0,0,0,1.06),go=(1,-1))
@@ -120,7 +120,7 @@ def _():
     return [BG('#A9C2CE','#E1E9E4',2600,0,60,280.0,1000),water(60,520,280.1),Float('swan',420,240,430,280.5,-34,3,sink=.10),MG(Text('quiet',-420,-260,130,F(at('quiet',281)),col=(.55,.42,.30)))]
 @scene(284.6,sfx=[('bellfar',285,.35),('steps',286.5,.3),('boom',at('Jack',288),.4)],cam=(30,0,1.0,-30,0,1.10))
 def _():
-    return [BG('#6E1D22','#B44A3E',2450,0,0,284.5,1100),Ground(445,284.6,(.24,.24,.34),h=240,kind='stone'),*lamp(-430,450,930,284.8,g=.6),Man([(at('Jack',288)-.3,'ripst')],120,490,900,kind='sil'),Tag('AUGUST 1888',-560,-400,460,at('August',286),'gold'),MG(Text('jack the ripper',520,-250,66,F(at('Jack',288)),col=(.88,.95,.98),edge=(.1,.08,.09)))]
+    return [BG('#6E1D22','#B44A3E',2450,0,0,284.5,1100),Ground(445,284.6,(.24,.24,.34),h=240,kind='stone'),*lamp(-430,450,930,284.8,g=.6),Man([(at('Jack',288)-.3,'ripst')],120,490,900,kind='sil'),Tag('AUGUST 1888',-30,-410,420,at('August',286),'gold'),MG(Text('jack the ripper',520,-250,66,F(at('Jack',288)),col=(.88,.95,.98),edge=(.1,.08,.09)))]
 # ================================================================ autumn of terror
 @scene(290.2,sfx=[('bellfar',291,.3)],cam=(0,0,1.0,0,10,1.06))
 def _():

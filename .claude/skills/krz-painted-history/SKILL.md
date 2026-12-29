@@ -34,6 +34,11 @@ description: Plan, build, animate and inspect original KRZ historical 2D editori
 7. Exact original approved VO and script drive the timeline. Use existing authorized audio; do not invent its words or timecodes. If new nonmusical audio is actually requested, use Sound by default, and otherwise leave missing audio pending. No copying music from reference. Maps only when story needs them; real geography, clean type and simple period-appropriate labels.
 8. First pass is static asset/composite proof, then short locked/travel/locked motion check, then approved preview or requested runtime. Preserve existing project and fix the smallest offending layer. Never re-render entire film solely because a skill changed.
 
+9. **One face per person.** Never lay a fixed head over a painted figure that keeps its own: cut the painted head off along the neck first, in every walking step, and check nose, hat and beard at full size.
+10. **Feet on something.** Everybody who stands, walks or runs gets a visible painted ground (street, boards, earth, bank, boat) with a contact shadow, and the feet are on it in every frame. Nobody hovers on bare wash. A walking picture travels at the speed of its steps.
+11. **Few full-colour scenes.** Parchment with one colour wash is the normal look; roughly one complete-colour scene per 1.5 minutes, each a new place.
+12. Check every generated picture before use: one hat, two arms, five fingers, right age, right direction, nothing cut off. Repaint faults; do not animate over them.
+
 ## Workflow
 1. Locate original editable project, VO, reference evidence, existing approved models and previous exports. Inventory source and edits; do not guess a missing file. Fill templates/project-inputs.md and cue-sheet.csv.
 2. Establish cue timings from actual source audio, action, transition, asset coverage and camera state; mark untimed if missing. Draw a world plan (world-layout.csv). Use OPEN, IMMERSIVE_BUILD, IMMERSIVE_HOLD or HANDOFF per cue.

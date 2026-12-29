@@ -7,7 +7,7 @@ DARK=(.14,.12,.14);PAL_=(.88,.95,.98);DK=(.10,.08,.09)
 def nightT(*a,**k): return Text(*a,col=PAL_,edge=DK,**k)
 # ================================================================ is it the Ripper?
 @scene(493.9,sfx=[('murmur',494.3,.25),('knock',496.9,.2),('murmur',498.5,.2)],cam=(-30,0,1.0,30,0,1.07),go=(0,1))
-def _(): return [BG('#A8682F','#E0B077',2450,0,0,493.8,1080),Man([(494.1,'pub'),(at('question',497),'pub_b'),(499.6,'pub')],0,500,1000,gr=False),MG(Text('is this the ripper?',0,-430,104,F(at('ripper',495)),col=RED))]
+def _(): return [BG('#A8682F','#E0B077',2450,0,0,493.8,1080),Man([(494.1,'pub'),(499.6,'pub')],0,505,850,gr=False),MG(Text('is this the ripper?',0,-425,96,F(at('ripper',495)),col=RED))]
 @scene(501.7,sfx=[('quill',502.2,.22),('quill',505,.22),('page',507.4,.2),('quill',509,.2)],cam=(0,0,1.0,40,0,1.08))
 def _(): return [BG('#4F6E62','#A9BFAE',2350,0,0,501.6,1080),Man([(502.0,'bonddesk')],-120,500,940,gr=False),Tag('DR THOMAS BOND',480,-380,620,at('Thomas',505),'gold')]
 @scene(512.2,sfx=[('page',512.6,.25),('thud',513.4,.2),('page',516,.2)],cam=(0,0,1.0,-30,0,1.06),go=(1,1))
@@ -48,16 +48,16 @@ def _():
 @scene(568.8,sfx=[('heart',569.2,.3),('heart',573.4,.25)],cam=(-50,0,1.0,50,0,1.06))
 def _(): return [BG('#7A5A6B','#C4A7B2',2500,0,0,568.7,1080),*[P('fl4a' if i%2==0 else 'fl4b',-690+460*i,190,400,569.0+.3*i,live=0,flip=i>1) for i in range(4)],MG(Text('heads never found',0,360,120,F(at('heads',574.6)),col=RED))]
 @scene(576.8,sfx=[('steps',577.6,.25),('boom',577,.3),('steps',580.4,.25)],cam=(0,0,1.0,0,0,1.06))
-def _(): return [BG('#7E2126','#B4544A',1330,-560,0,576.7,1080),BG('#2B4A55','#6F939A',1330,560,0,576.9,1080),Ground(445,576.8,(.34,.34,.40),h=230,kind='stone'),Man([(577.0,'ripst')],-520,490,820,kind='sil'),Walk('mw',150,490,790,577.2,584.4,rate=.52),MG(Stroke([(0,-520),(-30,-200),(24,120),(0,520)],F(577.0),10,14,INKC),Text('two killers',0,-425,120,F(at('Two',576.8)),col=PAL_,edge=DK))]
+def _(): return [BG('#7E2126','#B4544A',1330,-560,0,576.7,1080),BG('#2B4A55','#6F939A',1330,560,0,576.9,1080),Ground(445,576.8,(.34,.34,.40),h=230,kind='stone'),Man([(577.0,'ripst')],-520,490,820,kind='sil'),Walk('mw',1090,490,790,577.0,584.4,dir=-1,rate=.38),MG(Stroke([(-6,-330),(-30,-200),(24,120),(0,520)],F(577.0),10,14,INKC),Text('two killers',0,-425,120,F(at('Two',576.8)),col=PAL_,edge=DK))]
 @scene(583.8,sfx=[('birds',585,.2),('birds',589,.2)],cam=(-60,10,1.0,60,-10,1.10))
-def _(): return [Full('dawnst',583.8),Birds(585,593,8,-300,1,18,DARK,spread=(600,120)),MG(Text('silence',0,-330,120,F(at('stop',592)),col=PAL_,edge=DK))]
+def _(): return [Full('dawnst',583.8),Birds(584.5,591,8,-300,1,20,DARK,spread=(600,120)),MG(Text('silence',0,-330,120,F(at('stop',592)),col=PAL_,edge=DK))]
 @scene(593.2,sfx=[('birds',593.4,.2)],cam=(-30,0,1.0,60,0,1.05))
 def _(): return [BG('#E2B65A','#F6E3A8',2450,0,0,593.1,1080),Ground(440,593.2,(.50,.66,.78),h=240,kind='stone'),Man([(593.4,'hoopkids')],-160,490,640,path=lambda t:(120*max(0,t-594.),-10*abs(math.sin(t*8))),gr=False)]
 @scene(596.1,sfx=[('steps',596.4,.35),('heart',597.4,.3)],cam=(-60,0,1.0,60,0,1.10))
 def _(): return [BG('#1E2733','#5C6C7A',2550,0,0,596.0,1100),Ground(440,596.1,(.36,.38,.40),h=250,kind='stone'),P('wallend',620,450,-880,596.2,live=0,free=True),Walk('mw',-520,490,860,596.2,600.4,rate=.75),MG(nightT('does not stop',60,-420,120,F(at('stop',598))))]
 # ================================================================ Elizabeth Jackson
 @scene(599.4,sfx=[('water',599.8,.3),('water',604,.3),('hammer',606,.08)],cam=(-50,0,1.0,60,0,1.07))
-def _(): return [BG('#8FAFB8','#D3E0DA',2600,0,40,599.3,1080),P('towerbr',220,300,1250,599.6,live=0),water(230,540,599.7,(.28,.40,.44)),Float('parcel',-440,380,330,at('torso',603),16),Tag('4 JUNE 1889',-560,-400,440,at('June',601),'red'),Tag('HORSELYDOWN',-520,-270,520,at('Horsley',605.8),'blue'),Birds(600,608.5,8,-330,1,18,WHITE,ink=(.25,.22,.2))]
+def _(): return [BG('#8FAFB8','#D3E0DA',2600,0,40,599.3,1080),P('towerbr',220,300,1250,599.6,live=0),water(230,540,599.7,(.28,.40,.44)),Float('parcel',-440,380,330,at('torso',603),16),Tag('4 JUNE 1889',-560,-400,440,at('June',601),'red'),Tag('HORSELYDOWN',-520,-270,520,at('Horsley',605.8),'blue'),Birds(602.5,610,7,-330,-1,18,WHITE,ink=(.25,.22,.2),spread=(420,110))]
 @scene(608.8,sfx=[('water',609.2,.25)],cam=(180,0,1.10,-190,20,1.14))
 def _():
     e,b=at('east',614.8),at('Battersea',615.9);return [Map(608.8),Pin('horsley',609.4,'HORSELYDOWN',120,150,50),MG(along('limehouse','battersea',611.6,4.2,14)),Pin('limehouse',e,'EAST END',30,-150,56),Pin('battersea',b,'BATTERSEA',-40,160,56)]
@@ -91,9 +91,9 @@ def _():
         if i==2: I+=[MG(Flame(x,400-560*.985+4,135,F(o)),Glow(x,-150,360,F(o),(.30,.72,1.),.5))]
     return I+[MG(nightT('the only one identified',0,-430,92,F(at('identified',667.8))))]
 @scene(669.6,sfx=[('page',670.2,.2),('quill',673,.18),('page',677,.18)],cam=(0,0,1.0,30,0,1.08))
-def _(): return [BG('#5C7D93','#B7CDD6',2400,0,0,669.5,1080),Man([(669.9,'twodocs')],0,520,880,gr=False),Tag('CHARLES HEBBERT',560,-440,600,at('Charles',674),'gold'),Tag('THOMAS BOND',-560,-440,480,at('Bond',672.8),'gold')]
+def _(): return [BG('#5C7D93','#B7CDD6',2400,0,0,669.5,1080),Man([(669.9,'twodocs')],0,520,850,gr=False),Tag('CHARLES HEBBERT',540,-405,600,at('Charles',674),'gold'),Tag('THOMAS BOND',-540,-405,480,at('Bond',672.8),'gold')]
 @scene(681.0,sfx=[('clang',682.4,.1),('steps',683,.12)],cam=(-30,0,1.0,40,0,1.07))
-def _(): return [BG('#A8433C','#DD9C84',2350,0,0,680.9,1080),Ground(445,681.0,(.50,.56,.66),h=230,kind='stone'),Man([(681.3,'butcher'),(684.6,'butcher_b')],-280,490,880),MG(Text('a butcher?',420,-120,130,F(at('butcher',686)),col=INKC))]
+def _(): return [BG('#A8433C','#DD9C84',2350,0,0,680.9,1080),Ground(445,681.0,(.50,.56,.66),h=230,kind='stone'),Man([(681.3,'butcher')],-280,490,880),MG(Text('a butcher?',420,-120,130,F(at('butcher',686)),col=INKC))]
 @scene(687.0,sfx=[('horsewalk',687.3,.3),('cart',688,.12),('horsewalk',691.4,.25)],cam=(-30,0,1.0,60,0,1.05))
 def _(): return [BG('#BC9356','#E8CF9C',2550,0,0,686.9,1080),Ground(440,687.0,(.46,.60,.72),h=250,kind='stone'),Man([(687.2,'knacker')],-160,490,700,path=lambda t:(max(0,t-688.3)*55,0)),MG(Text('or a knacker?',0,-420,120,F(at('nacker',687.4)),col=INKC)),Birds(688,694,6,-200,-1,16,CROW)]
 @scene(694.2,sfx=[('steps',694.5,.25),('thud',at('nowhere',697),.3)],cam=(0,30,1.0,0,-20,1.08))
@@ -114,15 +114,15 @@ def _():
     return [BG('#3E5C78','#9DB4C6',2400,0,0,697.8,1080),Leaf([('SEPTEMBER','10')],-440,20,440,(698.3,)),Cx(circ,f-.4),MG(Text('1889',430,20,170,F(at('1889',700.6)),col=INKC))]
 @scene(705.0,sfx=[('steps',705.4,.35),('steps',708.4,.35),('bellfar',706,.25),('steps',711.4,.3)],cam=(-80,10,1.0,80,0,1.08))
 def _():
-    w=Walk('ms',-820,430,520,705.0,717.6,rate=.62);return [Full('pinchin',705.0),w,Tag('WILLIAM PENNETT',430,-330,620,at('William',709),'gold'),Tag('PINCHIN STREET',-430,-410,580,at('Pinchin',712.8),'red'),MG(Text('5:15 am',-600,-260,100,F(at('quarter',706)),col=PAL_,edge=DK))]
+    w=Walk('ms',-820,430,520,705.0,717.6,rate=.5);return [Full('pinchin',705.0),w,Tag('WILLIAM PENNETT',430,-330,620,at('William',709),'gold'),Tag('PINCHIN STREET',-430,-385,540,at('Pinchin',712.8),'red'),MG(Text('5:15 am',-600,-260,100,F(at('quarter',706)),col=PAL_,edge=DK))]
 @scene(717.9,sfx=[('steps',718.2,.2),('heart',720.6,.35),('click',at('shines',722.6),.4)],cam=(-60,0,1.0,80,20,1.14))
 def _():
     s_=at('shines',722.6);return [BG('#1D2B40','#5A7088',2550,0,0,717.8,1100),Ground(435,717.9,(.42,.42,.42),h=270,kind='stone'),P('railarch',370,455,1080,718.1,live=0),P('bundle',430,470,330,at('bundle',721)-.3,dur=.5,live=0),Man([(718.4,'pclantern')],-520,490,800),cone(-285,-95,250,470,640,330,s_,.34)]
-@scene(724.6,sfx=[('gasp',725,.12),('handbell',726,.10),('handbell',728,.08)],cam=(0,0,1.0,30,0,1.07))
+@scene(724.6,sfx=[('gasp',725,.12),('quill',726,.15),('quill',729,.15)],cam=(0,0,1.0,30,0,1.07))
 def _():
     a,b,c_=at('head',727.2),at('legs',728.2),at('bruises',731.4);return [BG('#34415C','#8493AC',2450,0,0,724.5,1080),Ground(445,724.6,(.46,.46,.48),h=230,kind='stone'),Man([(724.8,'pcwhistle')],-430,490,860),sheet(420,0,620,760,726.0,.02,lines_=0,title=('REPORT',76)),MG(Text('no head',420,-150,80,F(a),col=INKC,edge=None),Text('no legs',420,-30,80,F(b),col=INKC,edge=None),Text('bruises',420,90,80,F(c_),col=RED,edge=None),Text('beaten',420,210,80,F(at('beating',733.4)),col=RED,edge=None))]
 @scene(736.2,sfx=[('gasp',736.5,.2),('door',737.6,.2),('runcrowd',736.6,.12)],cam=(-20,0,1.0,20,0,1.08))
-def _(): return [BG('#A33A2E','#DF8E70',2350,0,0,736.1,1080),Man([(736.4,'shutwoman'),(at('Jack',738.6)+.3,'shutwoman_b')],-400,470,820,gr=False),MG(Text('jack is back!',430,-40,140,F(at('Jack',738.6)),col=INKC))]
+def _(): return [BG('#A33A2E','#DF8E70',2350,0,0,736.1,1080),Man([(736.4,'shutwoman')],-400,470,820,gr=False),MG(Text('jack is back!',420,-40,112,F(at('Jack',738.6)),col=INKC))]
 @scene(740.7,sfx=[('steps',741,.12),('drum',744.8,.15)],cam=(-30,0,1.0,30,0,1.08))
 def _():
     d=at("doesn't",750.4);return [BG('#5D7F78','#B5CABD',2350,0,0,740.6,1080),Ground(445,740.7,(.56,.62,.62),h=230,kind='stone'),Man([(741.0,'swanson'),(d,'swanson_b')],-280,490,900),Tag('CHIEF INSPECTOR',420,-300,600,at('Chief',743.8),'blue'),Tag('DONALD SWANSON',420,-170,620,at('Donald',745),'gold'),MG(Text('not the ripper',420,60,110,F(at('ripper',752)),col=RED))]
@@ -133,7 +133,7 @@ def _():
 @scene(761.2,sfx=[('stamp',763,.2)],cam=(0,0,1.0,20,0,1.06))
 def _(): return [BG('#6F6AA0','#C1BEDA',2300,0,0,761.1,1080),Ground(445,761.2,(.62,.58,.60),h=230,kind='stone'),Man([(761.4,'monro')],-240,490,880),MG(Text('he agrees',420,-60,120,F(at('agrees',763.4)),col=INKC),tick(420,130,80,at('agrees',763.4)+.3))]
 @scene(764.8,sfx=[('quill',766,.22),('quill',769,.22),('page',772,.2)],cam=(-20,0,1.0,30,0,1.07))
-def _(): return [BG('#86563A','#CFA583',2350,0,0,764.7,1080),Man([(765.1,'macn')],-160,500,980,gr=False),Tag('SIR MELVILLE MACNAGHTEN',420,-420,860,at('Melville',767),'gold'),MG(Text('years later',-560,-300,90,F(765.1),col=INKC))]
+def _(): return [BG('#86563A','#CFA583',2350,0,0,764.7,1080),Man([(765.1,'macn')],-160,500,980,gr=False),Tag('SIR MELVILLE MACNAGHTEN',420,-420,860,at('Melville',767),'gold'),MG(Text('years later',-620,-300,78,F(765.1),col=INKC))]
 @scene(773.7,sfx=[('quill',774+3.*i,.22) for i in range(6)],cam=(0,-40,1.0,0,40,1.06))
 def _():
     L=[('The Rainham mystery of 1887,',774.3,INKC),('the Whitehall mystery...',at('Whitehall',778),INKC),("portions of a woman's body",at('portions',780.6),INKC),('found under New Scotland Yard',at('found',782.4),INKC),('were of a similar type',at('similar',786),RED),('to the later Thames',at('Thames',789),INKC),('and Pinchin Street crimes.',at('Pynchon',790.6),INKC)]
@@ -193,7 +193,7 @@ def _(): return [BG('#121116','#322D36',2550,0,0,900.0,1100,rough=.45),MG(Glow(0
 def _(): return [BG('#E0B45A','#F7E4AE',2400,0,0,903.9,1080),Man([(904.3,'lizface')],-330,545,980,gr=False),Tag('ELIZABETH JACKSON',430,-90,760,at('Elizabeth',908.2),'gold'),MG(Text('her name came back',430,90,84,F(at('back',910.8)),col=INKC))]
 # ================================================================ today
 @scene(912.1,sfx=[('bellfar',912.6,.35),('birds',914,.18)],cam=(-80,20,1.0,90,-10,1.10),go=(1,-1))
-def _(): return [Full('embank',912.1),Birds(912.4,918.4,9,-340,1,18,WHITE,ink=(.25,.22,.2)),Tag('TODAY',-560,-400,340,912.6,'red')]
+def _(): return [Full('embank',912.1),Birds(912.4,918.4,9,-400,-1,18,WHITE,ink=(.25,.22,.2)),Tag('TODAY',-560,-370,340,912.6,'red')]
 @scene(918.3,sfx=[('thud',918.8,.2)],cam=(0,0,1.0,0,0,1.07))
 def _(): return [BG('#5E82A0','#BCD0DC',2200,0,0,918.2,1080),Ground(440,918.3,(.54,.62,.66),h=230),P('helmetbox',0,480,880,918.6,live=0),MG(Text('moved out',0,-390,120,F(at('moved',919.4)),col=INKC))]
 @scene(921.3,sfx=[('steps',922,.25),('steps',925,.25),('steps',928,.2),('rumble',at('dark',931),.3)],cam=(0,-120,1.0,0,-40,1.0),keys=[(927.6,0,-110,1.03),(930.4,0,130,1.03)])
