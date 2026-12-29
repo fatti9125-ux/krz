@@ -57,7 +57,7 @@ def _(): return [BG('#E2B65A','#F6E3A8',2450,0,0,593.1,1080),Ground(440,593.2,(.
 def _(): return [BG('#1E2733','#5C6C7A',2550,0,0,596.0,1100),Ground(440,596.1,(.36,.38,.40),h=250,kind='stone'),P('wallend',620,450,-880,596.2,live=0,free=True),Walk('mw',-520,490,860,596.2,600.4,rate=.75),MG(nightT('does not stop',60,-420,120,F(at('stop',598))))]
 # ================================================================ Elizabeth Jackson
 @scene(599.4,sfx=[('water',599.8,.3),('water',604,.3),('hammer',606,.08)],cam=(-50,0,1.0,60,0,1.07))
-def _(): return [BG('#8FAFB8','#D3E0DA',2600,0,40,599.3,1080),P('towerbr',220,300,1250,599.6,live=0),water(230,540,599.7,(.28,.40,.44)),Float('parcel',-440,380,330,at('torso',603),16),Tag('4 JUNE 1889',-560,-400,440,at('June',601),'red'),Tag('HORSELYDOWN',-520,-270,520,at('Horsley',605.8),'blue'),Birds(602.5,610,7,-330,-1,18,WHITE,ink=(.25,.22,.2),spread=(420,110))]
+def _(): return [BG('#8FAFB8','#D3E0DA',2600,0,40,599.3,1080),P('towerbr',220,300,1250,599.6,live=0),water(230,540,599.7,(.28,.40,.44)),Float('parcel',-440,380,330,at('torso',603),16),Tag('4 JUNE 1889',-560,-400,440,at('June',601),'red'),Tag('HORSELYDOWN',-520,-270,520,at('Horsley',605.8),'blue'),Birds(604.6,612,7,-330,-1,18,WHITE,ink=(.25,.22,.2),spread=(420,110))]
 @scene(608.8,sfx=[('water',609.2,.25)],cam=(180,0,1.10,-190,20,1.14))
 def _():
     e,b=at('east',614.8),at('Battersea',615.9);return [Map(608.8),Pin('horsley',609.4,'HORSELYDOWN',120,150,50),MG(along('limehouse','battersea',611.6,4.2,14)),Pin('limehouse',e,'EAST END',30,-150,56),Pin('battersea',b,'BATTERSEA',-40,160,56)]
