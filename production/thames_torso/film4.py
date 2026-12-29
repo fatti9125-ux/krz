@@ -190,7 +190,7 @@ def _():
 @scene(900.1,sfx=[('wind',900.4,.2)],cam=(0,0,1.0,0,-20,1.14))
 def _(): return [BG('#121116','#322D36',2550,0,0,900.0,1100,rough=.45),MG(Glow(0,-110,420,F(900.8),(.25,.62,1.),.45)),*candle1(0,430,520,900.2),MG(nightT('the darkest part',0,-430,100,F(at('darkest',901.6))))]
 @scene(904.0,sfx=[('birds',909,.15)],cam=(-20,0,1.0,30,0,1.09))
-def _(): return [BG('#E0B45A','#F7E4AE',2400,0,0,903.9,1080),Man([(904.3,'lizface')],-330,545,980,gr=False),Tag('ELIZABETH JACKSON',430,-90,760,at('Elizabeth',908.2),'gold'),MG(Text('her name came back',430,90,84,F(at('back',910.8)),col=INKC))]
+def _(): return [BG('#E0B45A','#F7E4AE',2400,0,0,903.9,1080),Man([(904.3,'lizface')],-330,590,1040,gr=False),Tag('ELIZABETH JACKSON',430,-90,760,at('Elizabeth',908.2),'gold'),MG(Text('her name came back',430,90,84,F(at('back',910.8)),col=INKC))]
 # ================================================================ today
 @scene(912.1,sfx=[('bellfar',912.6,.35),('birds',914,.18)],cam=(-80,20,1.0,90,-10,1.10),go=(1,-1))
 def _(): return [Full('embank',912.1),Birds(912.4,918.4,9,-400,-1,18,WHITE,ink=(.25,.22,.2)),Tag('TODAY',-560,-370,340,912.6,'red')]
