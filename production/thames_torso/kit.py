@@ -76,10 +76,33 @@ class Chalk:
         tot*=np.clip((fa*1.2-s.n2)/.14,0,1);ed=np.clip(tot-cv2.erode(tot,np.ones((9,9))),0,1);v=np.clip(tot*(.13+.30*s.hat)+ed,0,1)*(.72+.5*(s.n-.4));v=np.clip(v,0,1);put(c,np.dstack([v*.93,v*.97,v*1.,v]).astype(np.float32),A@np.diag([1/s.S,1/s.S,1.]))
     def hipY(s,p): return p.p['pel'][1]+(p.ground-p.p['pel'][1])*.18
 
+@functools.lru_cache(1)
+def _shade():
+    y,x=np.mgrid[-1:1:80j,-1:1:240j];a=np.clip(1-np.hypot(x,y),0,1)**.8*.42;return np.dstack([a*.13,a*.09,a*.09,a]).astype(np.float32)
+def shadow(c,cam,x,y,w,op=1.):
+    """Soft contact shadow: what stands, stands on something."""
+    put(c,_shade(),cam@np.array([[w/120.,0,x-w],[0,w/120.*.55,y-w*.18],[0,0,1.]]),op)
+class Ground:
+    """A painted strip of ground: a rough brush edge, a wash that fades out downwards, a few pebbles or paving lines. y = where the feet are."""
+    def __init__(s,y,t,col=(.50,.62,.72),x=0,w=2500,h=330,kind='earth',up=26):
+        s.o=(O[0]+x,O[1]+y);s.t=F(t);s.w,s.h,s.up=w,h,up;s.sfx=[];n1,n2=1250,190;r=rng(f'gr{x}{y}{t}');e=noise(1,n1,60,r,4)[0];yy=np.arange(n2)[:,None]/n2;xx=np.linspace(-1,1,n1)[None];n=noise(n2,n1,90,r,4);top=.05+.05*e[None];a=np.clip((yy-top)/.02,0,1)*np.clip((1.02-yy-.35*n)/.55,0,1)*np.clip((1-abs(xx)-.10*n)*5,0,1);col=np.array(col,np.float32);c=col*(1+(n[...,None]-.5)*.30);l=np.exp(-((yy-top-.012)/.011)**2)*np.clip((noise(1,n1,34,r,3)-.24)*6,0,1)*np.clip((1-abs(xx))*5,0,1)
+        im=np.dstack([np.clip(c,0,1)*a[...,None]*.80,a*.80]).astype(np.float32);k=np.zeros((n2,n1),np.uint8)
+        if kind=='stone':
+            for j in range(5):
+                Y=int(n2*(.16+.13*j+.02*j*j));cv2.line(k,(60,Y),(n1-60,Y+int(r.integers(-2,3))),110,1,cv2.LINE_AA)
+                for X in range(40+int(r.integers(0,50)),n1-40,58+12*j): cv2.line(k,(X,Y),(X+int((X-n1/2)*.03),Y+int(n2*(.13+.03*j))),110,1,cv2.LINE_AA)
+        else:
+            for _ in range(46): X,Y=int(r.uniform(60,n1-60)),int(n2*r.uniform(.16,.62));cv2.ellipse(k,(X,Y),(int(r.uniform(3,9)),2),0,180,360,150,1,cv2.LINE_AA)
+        l=np.maximum(l*.85,k.astype(np.float32)/255*a)[...,None].astype(np.float32);s.p=im*(1-l)+np.dstack([np.ones((n2,n1,3),np.float32)*np.array(INK,np.float32),np.ones((n2,n1),np.float32)])*l;s.n=ranked(np.repeat(noise(1,n1,200,r,3),n2,0)*.4+abs(xx)*.6,np.ones((n2,n1),bool))
+    def draw(s,c,f,cam):
+        u=(f-s.t+8)/14
+        if u<=0: return
+        p=s.p if u>=1.3 else s.p*np.clip((u*1.2-s.n)/.15,0,1)[...,None].astype(np.float32);put(c,p,cam@np.array([[s.w/1250.,0,s.o[0]-s.w/2],[0,s.h/190.,s.o[1]-s.up-s.h*.07],[0,0,1.]]))
 class Man:
     """A person painted in one or more natural poses. poses = [(second, picture)], the first is painted in; later ones take over with a small wind-up and settle, as in Paris Wolves.
     Head and arms move at puppet.py joints, eyes blink. path(t) -> (dx,dy) carries the whole person. cut=True: is simply there (takes over from a walk)."""
-    def __init__(s,poses,x,y,h,t1=None,flip=False,dur=.8,path=None,shade=None,cut=False,cues=(),kind='ink',seeds=4):
+    def __init__(s,poses,x,y,h,t1=None,flip=False,dur=.8,path=None,shade=None,cut=False,cues=(),kind='ink',seeds=4,gr=True,fade=False):
+        s.gr=gr;s.fo=fade
         s.P=[(F(t),k) for t,k in poses];s.k0=poses[0][1];s.x,s.y,s.h=O[0]+x,O[1]+y,h;s.t1=F(t1) if t1 else 10**9;s.fl=flip;s.path=path;s.sh=shade;s.cut=cut;s.cues=cues;s.kind=kind;s.R={};s.sfx=[] if cut else [('brush',poses[0][0]-.12,.10)]
         a=art(s.k0,kind);s.b0=art(s.k0,kind,box=True);s.q=h/a.shape[0];s.a0=a;s.t0=s.P[0][0]-(0 if cut else 7);s.on=s.t0+(0 if cut else int(dur*24)+4)
         if not cut:
@@ -90,14 +113,15 @@ class Man:
     def draw(s,c,f,cam):
         if not s.t0<=f<s.t1 or show.STUB: return
         t=f/24;dx,dy=s.path(t) if s.path else (0,0)
+        if s.gr: shadow(c,cam,s.x+dx,s.y+dy-4,s.a0.shape[1]*s.q*.50,min(1,(f-s.t0)/16))
         if f<s.on: s.sp.draw(c,f,cam@mv(dx,dy));return
         T=[p for p in s.P if p[0]<=f] or [s.P[0]];tk,k=T[-1];nx=[p[0] for p in s.P if p[0]>f];z=f-tk if len(T)>1 else 99;y_=nx[0]-f if nx else 99
         sy=(1+.0065*np.sin(t*1.9+s.x))*(1+(.020*np.exp(-z/2.6)*np.cos(z*1.05) if z<14 else 0)-(.014*(4-y_)/4 if y_<4 else 0))
-        r,b=s.rig(k);u=(f-max(tk,s.on))/24;E=[(x-b[0],y-b[1],p) for j,(x,y,p) in enumerate(blink.patches(k)) if blink.shut(s.k0+str(s.t0)+str(j),f)]
+        r,b=s.rig(k);u=(f-max(tk,s.on))/24;op_=min(1,(s.t1-f)/10) if s.t1<10**9 and s.fo else 1;E=[(x-b[0],y-b[1],p) for j,(x,y,p) in enumerate(blink.patches(k)) if blink.shut(s.k0+str(s.t0)+str(j),f)]
         if s.sh is not None: E=[(x,y,np.dstack([s.sh(np.dstack([p[...,:3]/np.maximum(p[...,3:],.01),p[...,3]]))[...,:3]*p[...,3:],p[...,3]])) for x,y,p in E]
         p=r.frame(u,[q-max(tk,s.on)/24 for q in s.cues],seed=k,eyes=E);w0=s.a0.shape[1];q=s.q;fx=np.diag([-1,1,1.])@mv(-w0,0) if s.fl else np.eye(3)
         g=load(s.k0).shape[1]/load(k).shape[1]
-        put(c,p,cam@mv(s.x+dx-w0*q/2,s.y+dy)@np.diag([1,sy,1.])@np.diag([q,q,1.])@mv(0,-s.a0.shape[0])@fx@mv(b[0]*g-s.b0[0],b[1]*g-s.b0[1])@np.diag([g,g,1.])@mv(-r.pad,-r.pad))
+        put(c,p,cam@mv(s.x+dx-w0*q/2,s.y+dy)@np.diag([1,sy,1.])@np.diag([q,q,1.])@mv(0,-s.a0.shape[0])@fx@mv(b[0]*g-s.b0[0],b[1]*g-s.b0[1])@np.diag([g,g,1.])@mv(-r.pad,-r.pad),op_)
 def tone(m,add=(0,0,0)):
     m=np.array(m,np.float32);add=np.array(add,np.float32);return lambda a:np.dstack([np.clip(a[...,:3]*m+add,0,1),a[...,3]]).astype(np.float32)
 def cloth(b,g,r):
@@ -114,7 +138,7 @@ class Walk:
         if not s.t0<=f<s.t1 or show.STUB: return
         L=steps(s.k);a=f-s.t0;p=L[int(((a/s.per+s.ph)%1)*len(L))]
         if s.sh is not None: p=s.sh(np.dstack([p[...,:3]/np.maximum(p[...,3:],.01),p[...,3]]));p=np.dstack([p[...,:3]*p[...,3:],p[...,3]]).astype(np.float32)
-        h,w=p.shape[:2];k=s.w/w;x=s.x+s.v*a;put(c,p,cam@np.array([[k*s.d,0,x-s.d*s.w/2],[0,k,s.y-h*k*.912],[0,0,1.]]))
+        h,w=p.shape[:2];k=s.w/w;x=s.x+s.v*a;shadow(c,cam,x,s.y,s.w*(.30+.05*math.sin(a/s.per*4*math.pi)));put(c,p,cam@np.array([[k*s.d,0,x-s.d*s.w/2],[0,k,s.y-h*k*.912],[0,0,1.]]))
 def candle_(o,k):
     """One steady candle in his fist, drawn over the painted one."""
     h,w=o.shape[:2];g=cv2.imread(f'{fx.RAW}/guide/{k}.png').astype(int);e=g.shape[0]/h;c=(abs(g-np.array([178,222,236])).max(2)<26).astype(np.uint8);c[:, :int(.52*g.shape[1])]=0;c=cv2.morphologyEx(c,cv2.MORPH_OPEN,np.ones((5,5)));n,l,st,_=cv2.connectedComponentsWithStats(c)
@@ -144,14 +168,25 @@ def tidy(k):
     m=(~out).astype(np.uint8);nn,L,st,_=cv2.connectedComponentsWithStats(m)
     if nn>1: m=(L==1+st[1:,4].argmax()).astype(np.uint8)
     a=cv2.GaussianBlur(cv2.erode(m,E(1)).astype(np.float32),(0,0),.9*q)[...,None];return np.dstack([o*a,a]).astype(np.float32)
+NECK=dict(ms=[(-10,160),(50,165),(82,170),(108,178),(135,188),(165,195),(260,195)],mw=[(-10,148),(50,150),(88,155),(115,163),(145,178),(170,185),(260,185)],ww=[(-10,138),(50,140),(95,147),(118,155),(140,178),(160,186),(260,186)],
+ lg=[(-10,156),(50,158),(92,163),(118,168),(140,180),(165,185),(260,185)],mr=[(-10,153),(50,155),(88,162),(112,166),(135,185),(160,203),(260,203)],mc=[(-10,153),(50,155),(80,160),(105,165),(130,175),(155,187),(260,187)])   # collar line of step 0, in a 250 px window round the head
+def headbox(k):
+    """Window round the painted head of one step: x, y, side."""
+    h=cv2.imread(f'{fx.RAW}/guide/{k}_h.png',-1);n=load(k).shape[0];h=cv2.resize(h,(n,n));ys,xs=np.nonzero(h[...,3]>100);d=int(85*n/640);return max(0,(xs.min()+xs.max())//2-d),max(0,(ys.min()+ys.max())//2-d),2*d
+def onehead(kind,L,n):
+    """Every step wears the head that was painted for step 0. The step's own head is taken off completely first, so there is only ever one face."""
+    x0,y0,d=headbox(n[0]);H_=L[0][y0:y0+d,x0:x0+d].copy();e=d/250;Q=np.array(NECK[kind],float)*e;ny=np.interp(np.arange(d),Q[:,0],Q[:,1]);yy=np.arange(d)[:,None]+0.;hm=np.clip((ny[None]-yy)/1.5+.5,0,1).astype(np.float32);G=lambda p:cv2.cvtColor((p[...,:3]+(1-p[...,3:])).astype(np.float32),cv2.COLOR_BGR2GRAY);T=G(H_);ty0,ty1,tx0,tx1=int(.16*d),int(.66*d),int(.18*d),int(.84*d);out=[L[0]]
+    for k,p in zip(n[1:],L[1:]):
+        x,y,_=headbox(k);m=int(.09*d);S=G(p)[max(0,y+ty0-m):y+ty1+m,max(0,x+tx0-m):x+tx1+m];r=cv2.matchTemplate(S,T[ty0:ty1,tx0:tx1],cv2.TM_CCOEFF_NORMED);_,_,_,q=cv2.minMaxLoc(r);X=max(0,x+tx0-m)+q[0]-tx0;Y=max(0,y+ty0-m)+q[1]-ty0;p=p.copy();h,w=p.shape[:2]
+        c=np.arange(w)-X;l=np.interp(c,np.arange(d),ny)+Y;off=np.clip((l[None]-np.arange(h)[:,None])/1.5+.5,0,1);off*=((c>.06*d)&(c<.90*d))[None];p*=(1-off.astype(np.float32))[...,None]
+        a0,b0=max(0,-Y),max(0,-X);h_=(H_*hm[...,None])[a0:min(d,h-Y),b0:min(d,w-X)];R=p[Y+a0:Y+a0+h_.shape[0],X+b0:X+b0+h_.shape[1]];R*=1-h_[...,3:];R+=h_;out.append(p)
+    return out
 @functools.lru_cache(8)
 def steps(kind):
-    """The eight painted steps; on each one sits the same painted head, so the face never changes."""
-    L=[]
-    for i in range(8):
-        p=tidy(dict(mr6='mr2').get(f'{kind}{i}',f'{kind}{i}'));q=cv2.imread(f'{fx.RAW}/guide/{dict(mr6="mr2").get(kind+str(i),kind+str(i))}_h.png',-1)
-        if q is not None: q=cv2.resize(q,(p.shape[1],p.shape[0]),interpolation=cv2.INTER_AREA).astype(np.float32)/255;p=p*(1-q[...,3:])+q
-        L.append(p)
+    """The eight painted steps, all with the same painted head."""
+    n=[dict(mr6='mr2').get(f'{kind}{i}',f'{kind}{i}') for i in range(8)];L=[tidy(k) for k in n]
+    if kind=='mr': x,y,d=headbox('mr0');cv2.circle(L[0],(int(x+.618*d),int(y+.480*d)),max(2,int(.017*d)),(.08,.08,.09,1),-1,cv2.LINE_AA)       # eyes behind the glasses
+    L=onehead(kind,L,n)
     def zone(p,top): a=p[...,3]>.9;a[(slice(int(.56*p.shape[0]),None) if top else slice(0,int(.30*p.shape[0])))]=False;a[(slice(0,0) if top else slice(0,int(.60*p.shape[0])))]=False;return a&(p[...,:3].max(2)>.30)
     for top in(1,0):                                      # one shirt colour, one trouser colour through the whole cycle
         M_=[p[zone(p,top)][:,:3].mean(0) for p in L];T=np.mean(M_,0)

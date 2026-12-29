@@ -33,3 +33,5 @@ CUTS_={}
 import json,os
 _c=os.path.join(os.path.dirname(os.path.abspath(__file__)),'cuts.json')
 if os.path.exists(_c): CUTS_.update({k:[tuple(p) for p in v] for k,v in json.load(open(_c)).items()})
+import living3
+EYES_.update(living3.EY);JOINTS.update(living3.JT)

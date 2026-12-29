@@ -1,7 +1,7 @@
 """Sound: every effect of the film on one stereo bus, dipped under the voice, then the original voiceover on top.
 mix.py VO.wav OUT_mix.wav OUT_sfx.wav"""
 import sys,os,wave,zlib,numpy as np
-import film2 as full,show
+import film4 as full,show
 show.STUB=True
 from sfx import S
 R=48000

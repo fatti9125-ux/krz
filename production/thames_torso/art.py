@@ -125,3 +125,6 @@ _hb=same("bearded labourer in a green hat")+"side view facing right: the end of 
 A['hamm_c']=(832,864,_hb,'hamm',431);A['hamm_d']=(832,864,_hb,'navvy',432)
 _sb=same("carpenter with ginger moustache and brown cap")+"close-up portrait from the waist up, facing right: with one hand he pinches his own nose shut between thumb and finger because of a terrible smell, eyebrows raised, eyes squeezed narrow. His other arm hangs straight down and is not visible. No candle, no plate, only one hand in the picture"+CUT3
 A['smell_c']=(864,768,_sb,'carp',433);A['smell_d']=(864,768,_sb,'carp',434)
+import art3
+NEW3=art3.build(A,MAN,OBJ,same,PAPER,W,N,E3,CUT3)
+for i in(1,2,5,6): A[f'wx{i}']=(640,640,CLEAN+"a strong Victorian labourer walking and pushing, both arms stretched down in front of him, hands closed in fists: one plain loose pale blue shirt without anything over it, completely plain back and shoulders, no straps, no suspenders, no scarf, tan trousers, heavy boots, legs exactly as in the picture.",f'guide/ww{i}',341)
